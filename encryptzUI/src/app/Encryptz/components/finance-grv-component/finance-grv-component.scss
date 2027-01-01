@@ -1,0 +1,30 @@
+// Finance › Vouchers › Goods Received (mock docs/mockups/finance-goods-received.html); the order page's styles come first.
+
+.list .w-ch { width: 140px; } .list .w-ord { width: 150px; } .list .w-q { width: 80px; }
+.ord { display: inline-block; font-family: Consolas, monospace; font-size: 11px; color: var(--fin-pri-ink); background: var(--fin-tint); border-radius: 4px; padding: 1px 6px; }
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fin-muted); margin-left: auto; cursor: pointer; }
+
+table.po {
+  .c-o { width: 92px; padding-top: 13px; } .c-gd { width: 140px; }
+  tr.bad td { background: var(--fin-danger-tint); } tr.bad .c-q .inp { border-color: var(--fin-danger); color: var(--fin-danger-ink); }
+  .bt { display: flex; gap: 6px; margin-top: 6px; .inp { max-width: 150px; } }
+}
+.srl { display: flex !important; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 5px !important; color: var(--fin-warn-ink) !important;
+  &.ok { color: var(--fin-success-ink) !important; } b { color: inherit; } }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-family: Consolas, monospace; font-size: 10.5px; color: var(--fin-ink-2); background: var(--fin-fill);
+  border: 1px solid var(--fin-line); border-radius: 4px; padding: 0 5px;
+  &.big { font-size: 12px; padding: 3px 8px; } .xb { font-size: 10px; padding: 0 2px; } }
+.srl-card { h3 { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; } }
+.srl-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; .inp { width: 220px; min-height: 32px; } }
+.okt { color: var(--fin-success-ink); font-weight: 600; }
+.po-hint .btn { margin-right: 10px; }
+
+.ask.wide { width: min(760px, calc(100vw - 24px)); }
+.op-wrap { max-height: 50vh; overflow: auto; border: 1px solid var(--fin-line-2); border-radius: 6px; margin-bottom: 8px; }
+table.op tr { cursor: pointer; } table.op td { padding-top: 8px; }
+.pri-f { background: var(--fin-pri); border-color: var(--fin-pri); color: var(--fin-on-pri); &:disabled { opacity: .5; } }
+
+@media (max-width: 600px) {
+  .chk { margin-left: 0; }
+  .srl-list .inp { width: 100%; }
+}

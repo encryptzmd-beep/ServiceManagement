@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance colour theme (now and proposed)</title>
+<style>
+  /* The same markup is drawn twice: .now with the colours in use today, .new with the proposed tokens. */
+  .now {
+    --fin-navy: #1b4a7a; --fin-navy-dark: #0f2d4a; --fin-navy-tint: #eef3f9; --fin-accent: #d42b2b; --fin-marker: #d42b2b;
+    --fin-danger: #d42b2b; --fin-danger-tint: #fdecec; --fin-success: #1e7a45; --fin-success-tint: #e3f3ea;
+    --fin-warn: #c77700; --fin-warn-ink: #6b4300; --fin-warn-tint: #fdf1e3; --fin-warn-line: #c77700;
+    --fin-ink: #0f1b3d; --fin-ink-2: #33425c; --fin-muted: #5a6578; --fin-subtle: #8a96a8; --fin-faint: #b4bfcd;
+    --fin-line: #dce3ec; --fin-line-2: #eef1f5; --fin-bg: #eef1f5; --fin-bg-2: #fbfcfd; --fin-head: #f5f8fb;
+    --fin-dr: #0f1b3d; --fin-cr: #0f1b3d; --fin-part-ink: #8a4b00; --fin-part-tint: #fdf1e3;
+  }
+  .new {
+    --fin-navy: #1b4a7a; --fin-navy-dark: #0f2d4a; --fin-navy-tint: #eef3f9; --fin-accent: #d42b2b; --fin-marker: #1b4a7a;
+    --fin-danger: #b42318; --fin-danger-tint: #fdecec; --fin-success: #1e7a45; --fin-success-tint: #e3f3ea;
+    --fin-warn: #8a4b00; --fin-warn-ink: #8a4b00; --fin-warn-tint: #fdf1e3; --fin-warn-line: #f0d9b5;
+    --fin-ink: #0f1b3d; --fin-ink-2: #33425c; --fin-muted: #5a6578; --fin-subtle: #6b7688; --fin-faint: #6b7688;
+    --fin-line: #dce3ec; --fin-line-2: #eef1f5; --fin-bg: #f4f6f9; --fin-bg-2: #fafbfd; --fin-head: #fafbfd;
+    --fin-dr: #1b4a7a; --fin-cr: #33425c; --fin-part-ink: #1b4a7a; --fin-part-tint: #eef3f9;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #e9edf2; padding: 20px; }
+  h1 { font-size: 17px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 14px; font-size: 12.5px; max-width: 1250px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .tag { display: inline-block; font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 6px; margin-bottom: 8px; }
+  .tag.a { background: #fff; color: #5a6578; border: 1px solid #dce3ec; } .tag.b { background: #1b4a7a; color: #fff; }
+
+  /* ── the page, drawn with the tokens ── */
+  .frame { background: var(--fin-bg); border: 1px solid var(--fin-line); border-radius: 12px; overflow: hidden; color: var(--fin-ink); }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid var(--fin-line); padding: 7px 12px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 52px; font-size: 11px; color: var(--fin-navy); font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 14px; } .tb .b small { font: 9.5px Consolas, monospace; color: var(--fin-subtle); }
+  .tb .b.off { color: var(--fin-faint); } .tb .b.cx { color: var(--fin-danger); }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: var(--fin-muted); font-size: 11px; display: block; } .tb .t b { font-size: 15px; }
+  .body { padding: 12px; display: grid; gap: 12px; }
+  .card { background: #fff; border: 1px solid var(--fin-line); border-radius: 10px; }
+  .card h3 { margin: 0; padding: 9px 14px; font-size: 13px; border-bottom: 1px solid var(--fin-line-2); background: var(--fin-head); border-radius: 10px 10px 0 0; }
+  .bar { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--fin-line-2); flex-wrap: wrap; }
+  .find { border: 1px solid var(--fin-line); border-radius: 8px; padding: 6px 9px; width: 170px; color: var(--fin-subtle); font-size: 12px; }
+  .chips { display: inline-flex; border: 1px solid var(--fin-line); border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 5px 9px; font-size: 12px; color: var(--fin-ink-2); border-right: 1px solid var(--fin-line-2); }
+  .chips span:last-child { border-right: 0; } .chips span.on { background: var(--fin-navy); color: #fff; font-weight: 600; }
+  .chips b { font-size: 10px; background: var(--fin-danger); color: #fff; border-radius: 8px; padding: 0 5px; margin-left: 4px; }
+  .new .chips b { background: var(--fin-navy-tint); color: var(--fin-navy); }
+  .new .chips span.on b { background: #fff; color: var(--fin-navy); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: var(--fin-subtle); text-transform: uppercase; letter-spacing: .05em; padding: 7px 8px; border-bottom: 1px solid var(--fin-line-2); font-weight: 700; white-space: nowrap; }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--fin-line-2); font-size: 12.5px; vertical-align: top; }
+  th.r, td.r { text-align: right; } .mono { font-family: Consolas, monospace; } .amt { font: 600 12.5px Consolas, monospace; white-space: nowrap; }
+  a.no { color: var(--fin-navy); font-weight: 600; text-decoration: underline; font-family: Consolas, monospace; }
+  tr.sel td { background: var(--fin-navy-tint); } tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--fin-marker); }
+  tr.bad td { background: #fdf3f3; } tr.bad td:first-child { box-shadow: inset 3px 0 0 var(--fin-danger); }
+  .new tr.bad td { background: var(--fin-danger-tint); }
+  .foot { padding: 8px 12px; font-size: 11px; color: var(--fin-subtle); display: flex; gap: 10px; flex-wrap: wrap; background: var(--fin-bg-2); border-radius: 0 0 10px 10px; }
+  kbd { font: 500 10px Consolas, monospace; border: 1px solid var(--fin-line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--fin-subtle); background: #fff; }
+
+  /* status chips: one set */
+  .stt { font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+  .stt.open { color: var(--fin-warn-ink); background: var(--fin-warn-tint); border: 1px dashed var(--fin-warn-line); }
+  .new .stt.open { border-style: solid; }
+  .stt.part { color: var(--fin-part-ink); background: var(--fin-part-tint); }
+  .stt.done { color: var(--fin-success); background: var(--fin-success-tint); }
+  .stt.can { color: var(--fin-danger); background: var(--fin-danger-tint); }
+  .sk { font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: var(--fin-muted); background: #f1f3f6; }
+  .sk.out { color: var(--fin-navy); background: var(--fin-navy-tint); }
+
+  /* form */
+  .hg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; padding: 10px 14px 12px; }
+  .s2 { grid-column: span 2; }
+  label { display: block; font-size: 11px; font-weight: 600; color: var(--fin-ink-2); margin: 0 0 3px; } .req { color: var(--fin-danger); }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 5px 8px; background: #fff; min-height: 30px; font-size: 12.5px; }
+  .inp.ro { background: var(--fin-bg); color: var(--fin-muted); } .inp.err { border-color: var(--fin-danger); }
+  .hint { font-size: 11px; color: var(--fin-subtle); margin-top: 3px; } .new .hint { color: var(--fin-muted); }
+  .hint.e { color: var(--fin-danger); font-weight: 600; }
+  .banner { margin: 0; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; border: 1px solid; border-left-width: 4px; }
+  .banner.warn { color: var(--fin-warn-ink); background: var(--fin-warn-tint); border-color: var(--fin-warn-line); border-left-color: var(--fin-warn); }
+  .banner.err { color: var(--fin-danger); background: var(--fin-danger-tint); border-color: #f3c7c7; border-left-color: var(--fin-danger); }
+  .banner.info { color: var(--fin-navy); background: var(--fin-navy-tint); border-color: #c9d8ea; border-left-color: var(--fin-navy); }
+  .ord { font: 700 10.5px Consolas, monospace; color: var(--fin-navy); background: var(--fin-navy-tint); border-radius: 4px; padding: 1px 5px; }
+  .it b { display: block; } .it small { color: var(--fin-subtle); font-size: 11px; } .new .it small { color: var(--fin-muted); }
+  .side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .bal .row { display: flex; justify-content: space-between; padding: 5px 14px; font-size: 12px; color: var(--fin-muted); }
+  .bal .row b { color: var(--fin-ink); font-family: Consolas, monospace; }
+  .bal .big { padding: 6px 14px 2px; font: 700 18px Consolas, monospace; }
+  .dr { color: var(--fin-dr); } .cr { color: var(--fin-cr); }
+  .drcr { font: 700 10px "Segoe UI", Arial, sans-serif; border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: 2px; }
+  .new .drcr.d { color: var(--fin-navy); background: var(--fin-navy-tint); } .new .drcr.c { color: var(--fin-ink-2); background: #f1f3f6; }
+  .now .drcr { color: inherit; background: none; padding: 0; font-family: Consolas, monospace; font-size: inherit; }
+  .btns { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--fin-line-2); }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; background: #fff; color: var(--fin-ink-2); }
+  .btn.pri { background: var(--fin-navy); border-color: var(--fin-navy); color: #fff; font-weight: 600; }
+  .btn.dng { background: var(--fin-danger); border-color: var(--fin-danger); color: #fff; font-weight: 600; }
+
+  /* swatches */
+  .sw { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; }
+  .sw span { display: flex; align-items: center; gap: 6px; font: 11px Consolas, monospace; color: #33425c; background: #fff; border: 1px solid #dce3ec; border-radius: 6px; padding: 3px 7px 3px 3px; }
+  .sw i { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(0,0,0,.08); display: inline-block; }
+
+  /* phone */
+  .phones { display: flex; gap: 24px; flex-wrap: wrap; }
+  .phone { width: 390px; border: 1px solid #c8d2de; border-radius: 18px; overflow: hidden; background: var(--fin-bg); }
+  .phone .top { background: #fff; border-bottom: 1px solid var(--fin-line); padding: 9px 12px; display: flex; justify-content: space-between; font-size: 12px; }
+  .phone .top b { color: var(--fin-navy); }
+  .vc { display: flex; justify-content: space-between; gap: 8px; background: #fff; border: 1px solid var(--fin-line); border-radius: 10px; padding: 9px 11px; margin: 8px 10px; }
+  .vc.sel { box-shadow: inset 3px 0 0 var(--fin-marker); background: var(--fin-navy-tint); }
+  .vc small { display: block; color: var(--fin-subtle); font-size: 11px; margin-top: 2px; } .new .vc small { color: var(--fin-muted); }
+
+  .notes { background: #fff; border: 1px solid #dce3ec; border-radius: 10px; padding: 12px 16px; font-size: 12.5px; color: #33425c; max-width: 1250px; }
+  .notes li { margin: 3px 0; }
+  .ratio { font: 600 11px Consolas, monospace; }
+  .bad-r { color: #b42318; } .ok-r { color: #1e7a45; }
+</style>
+</head>
+<body>
+<h1>Finance colour theme: now and proposed</h1>
+<p class="lead">The brand colours stay: navy #1b4a7a, sidebar #0f2d4a, red #d42b2b. What changes: one token file for every Finance page (about 18 colours in place of about 60), small text that can be read (4.5:1 or more), red kept for errors only (the selected row marker turns navy), one set of status chips, and Dr / Cr marked. No gradients, glass or blobs; the layout does not change. Left: as it is today. Right: proposed.</p>
+
+<div class="cap">1 · List: Delivery Note (desktop)</div>
+<div class="pair">
+  <div><span class="tag a">Now</span>
+    <div class="frame now">
+      <div class="tb"><span class="b"><i>＋</i>New<small>Alt+N</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b cx"><i>⊘</i>Cancel<small>Alt+D</small></span>
+        <span class="t"><small>Finance › Vouchers</small><b>Delivery Note</b></span></div>
+      <div class="body"><div class="card">
+        <div class="bar"><span class="find">⌕ Find number, customer…</span><span class="chips"><span class="on">Not invoiced<b>3</b></span><span>Part<b>1</b></span><span>Invoiced</span><span>All</span></span></div>
+        <table>
+          <tr><th>Date</th><th>Number</th><th>Customer</th><th class="r">Value</th><th>Stock</th><th>Status</th></tr>
+          <tr class="sel"><td>24-12-2026</td><td><a class="no">DC/0004</a></td><td>Joseph Engineering Works</td><td class="r amt">86,350.00</td><td><span class="sk out">Out</span></td><td><span class="stt open">Not invoiced</span></td></tr>
+          <tr><td>24-12-2026</td><td><a class="no">DC/0003</a></td><td>Kerala Electricals Supply</td><td class="r amt">2,400.00</td><td><span class="sk">Challan</span></td><td><span class="stt part">Part invoiced</span></td></tr>
+          <tr><td>23-12-2026</td><td><a class="no">DC/0002</a></td><td>Mary Thomas Clinic</td><td class="r amt">1,200.00</td><td><span class="sk out">Out</span></td><td><span class="stt done">Invoiced</span></td></tr>
+          <tr><td>22-12-2026</td><td><a class="no">DC/0001</a></td><td>Al Noor Trading LLC</td><td class="r amt">640.00</td><td><span class="sk">Challan</span></td><td><span class="stt can">Cancelled</span></td></tr>
+        </table>
+        <div class="foot"><span>4 DC</span><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span>Newest first. Stock: Out = the DC took the goods out of stock.</span></div>
+      </div></div>
+    </div>
+  </div>
+  <div><span class="tag b">Proposed</span>
+    <div class="frame new">
+      <div class="tb"><span class="b"><i>＋</i>New<small>Alt+N</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b cx"><i>⊘</i>Cancel<small>Alt+D</small></span>
+        <span class="t"><small>Finance › Vouchers</small><b>Delivery Note</b></span></div>
+      <div class="body"><div class="card">
+        <div class="bar"><span class="find">⌕ Find number, customer…</span><span class="chips"><span class="on">Not invoiced<b>3</b></span><span>Part<b>1</b></span><span>Invoiced</span><span>All</span></span></div>
+        <table>
+          <tr><th>Date</th><th>Number</th><th>Customer</th><th class="r">Value</th><th>Stock</th><th>Status</th></tr>
+          <tr class="sel"><td>24-12-2026</td><td><a class="no">DC/0004</a></td><td>Joseph Engineering Works</td><td class="r amt">86,350.00</td><td><span class="sk out">Out</span></td><td><span class="stt open">Not invoiced</span></td></tr>
+          <tr><td>24-12-2026</td><td><a class="no">DC/0003</a></td><td>Kerala Electricals Supply</td><td class="r amt">2,400.00</td><td><span class="sk">Challan</span></td><td><span class="stt part">Part invoiced</span></td></tr>
+          <tr><td>23-12-2026</td><td><a class="no">DC/0002</a></td><td>Mary Thomas Clinic</td><td class="r amt">1,200.00</td><td><span class="sk out">Out</span></td><td><span class="stt done">Invoiced</span></td></tr>
+          <tr><td>22-12-2026</td><td><a class="no">DC/0001</a></td><td>Al Noor Trading LLC</td><td class="r amt">640.00</td><td><span class="sk">Challan</span></td><td><span class="stt can">Cancelled</span></td></tr>
+        </table>
+        <div class="foot"><span>4 DC</span><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span>Newest first. Stock: Out = the DC took the goods out of stock.</span></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">2 · Form: Sales Invoice with a warning, a refusal and the customer card</div>
+<div class="pair">
+  <div><span class="tag a">Now</span>
+    <div class="frame now"><div class="body">
+      <div class="banner warn">⚠ HSN 8415: the rate 18% is not verified yet.</div>
+      <div class="banner err">Compressor relay: 7 is more than is left on DC/0001 (6).</div>
+      <div class="card"><h3>Sales invoice · INV/26-27/0004</h3>
+        <div class="hg">
+          <div class="s2"><label>Customer <span class="req">*</span></label><div class="inp"><b>Joseph Engineering Works</b></div><div class="hint">33AAACJ4521K1ZT · CGST + SGST · <b>Alt+O</b> 2 delivery note lines</div></div>
+          <div><label>Date <span class="req">*</span> <kbd>F2</kbd></label><div class="inp">24-12-2026</div></div>
+          <div><label>Due date</label><div class="inp ro">23-01-2027</div><div class="hint">blank = credit days</div></div>
+        </div>
+        <table>
+          <tr><th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">GST</th><th class="r">Amount</th></tr>
+          <tr class="sel"><td>1</td><td class="it"><b>Split AC 1.5 ton Inverter 5 star <span class="ord">DC/0001</span></b><small>SAC-15 · HSN 8415 · 2 of 2 serials ✓</small></td><td class="r amt">2</td><td class="r amt">41,000.00</td><td class="r amt">18%</td><td class="r amt">96,760.00</td></tr>
+          <tr class="bad"><td>2</td><td class="it"><b>Compressor relay <span class="ord">DC/0001</span></b><small>CR-220 · up to 6</small></td><td class="r"><span class="inp err amt">7</span></td><td class="r amt">240.00</td><td class="r amt">18%</td><td class="r amt">1,982.40</td></tr>
+        </table>
+        <div class="btns"><span class="btn pri">Save Ctrl+A</span><span class="btn">Keep it</span><span class="btn dng">Cancel</span></div>
+      </div>
+      <div class="side">
+        <div class="card bal"><h3>Joseph Engineering Works</h3><div class="big">6,79,680.00 <span class="drcr c">Cr</span></div>
+          <div class="row"><span>This invoice</span><b>98,742.40 <span class="drcr d">Dr</span></b></div><div class="row"><span>After saving</span><b>5,80,937.60 <span class="drcr c">Cr</span></b></div></div>
+        <div class="card bal"><h3>Split AC 1.5 ton · line 1</h3><div class="row"><span>Stock now (Back store)</span><b>14 NOS</b></div><div class="row"><span>After saving</span><b>12 NOS</b></div></div>
+      </div>
+    </div></div>
+  </div>
+  <div><span class="tag b">Proposed</span>
+    <div class="frame new"><div class="body">
+      <div class="banner warn">⚠ HSN 8415: the rate 18% is not verified yet.</div>
+      <div class="banner err">Compressor relay: 7 is more than is left on DC/0001 (6).</div>
+      <div class="card"><h3>Sales invoice · INV/26-27/0004</h3>
+        <div class="hg">
+          <div class="s2"><label>Customer <span class="req">*</span></label><div class="inp"><b>Joseph Engineering Works</b></div><div class="hint">33AAACJ4521K1ZT · CGST + SGST · <b>Alt+O</b> 2 delivery note lines</div></div>
+          <div><label>Date <span class="req">*</span> <kbd>F2</kbd></label><div class="inp">24-12-2026</div></div>
+          <div><label>Due date</label><div class="inp ro">23-01-2027</div><div class="hint">blank = credit days</div></div>
+        </div>
+        <table>
+          <tr><th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">GST</th><th class="r">Amount</th></tr>
+          <tr class="sel"><td>1</td><td class="it"><b>Split AC 1.5 ton Inverter 5 star <span class="ord">DC/0001</span></b><small>SAC-15 · HSN 8415 · 2 of 2 serials ✓</small></td><td class="r amt">2</td><td class="r amt">41,000.00</td><td class="r amt">18%</td><td class="r amt">96,760.00</td></tr>
+          <tr class="bad"><td>2</td><td class="it"><b>Compressor relay <span class="ord">DC/0001</span></b><small>CR-220 · up to 6</small></td><td class="r"><span class="inp err amt">7</span></td><td class="r amt">240.00</td><td class="r amt">18%</td><td class="r amt">1,982.40</td></tr>
+        </table>
+        <div class="btns"><span class="btn pri">Save Ctrl+A</span><span class="btn">Keep it</span><span class="btn dng">Cancel</span></div>
+      </div>
+      <div class="side">
+        <div class="card bal"><h3>Joseph Engineering Works</h3><div class="big cr">6,79,680.00 <span class="drcr c">Cr</span></div>
+          <div class="row"><span>This invoice</span><b class="dr">98,742.40 <span class="drcr d">Dr</span></b></div><div class="row"><span>After saving</span><b class="cr">5,80,937.60 <span class="drcr c">Cr</span></b></div></div>
+        <div class="card bal"><h3>Split AC 1.5 ton · line 1</h3><div class="row"><span>Stock now (Back store)</span><b>14 NOS</b></div><div class="row"><span>After saving</span><b>12 NOS</b></div></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="cap">3 · Phone 390px: the list as cards</div>
+<div class="phones">
+  <div><span class="tag a">Now</span>
+    <div class="phone now"><div class="top"><b>Delivery Note</b><span>4 DC</span></div>
+      <div class="vc sel"><span><b class="mono">DC/0004 · Joseph Engineering Works</b><small>24-12-2026 · KL-64-C-2210 · stock out</small><small><span class="stt open">Not invoiced</span></small></span><span class="amt">86,350.00</span></div>
+      <div class="vc"><span><b class="mono">DC/0003 · Kerala Electricals</b><small>24-12-2026 · challan</small><small><span class="stt part">Part invoiced</span></small></span><span class="amt">2,400.00</span></div>
+      <div class="vc"><span><b class="mono">DC/0002 · Mary Thomas Clinic</b><small>23-12-2026 · stock out</small><small><span class="stt done">Invoiced</span></small></span><span class="amt">1,200.00</span></div>
+    </div>
+  </div>
+  <div><span class="tag b">Proposed</span>
+    <div class="phone new"><div class="top"><b>Delivery Note</b><span>4 DC</span></div>
+      <div class="vc sel"><span><b class="mono">DC/0004 · Joseph Engineering Works</b><small>24-12-2026 · KL-64-C-2210 · stock out</small><small><span class="stt open">Not invoiced</span></small></span><span class="amt">86,350.00</span></div>
+      <div class="vc"><span><b class="mono">DC/0003 · Kerala Electricals</b><small>24-12-2026 · challan</small><small><span class="stt part">Part invoiced</span></small></span><span class="amt">2,400.00</span></div>
+      <div class="vc"><span><b class="mono">DC/0002 · Mary Thomas Clinic</b><small>23-12-2026 · stock out</small><small><span class="stt done">Invoiced</span></small></span><span class="amt">1,200.00</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">4 · The tokens (one file: finance-shell-component/_finance-theme.scss)</div>
+<div class="pair">
+  <div class="card"><h3 style="background:#fafbfd">Brand and meaning</h3><div class="sw">
+    <span><i style="background:#1b4a7a"></i>--fin-navy #1b4a7a</span><span><i style="background:#0f2d4a"></i>--fin-navy-dark #0f2d4a</span><span><i style="background:#eef3f9"></i>--fin-navy-tint #eef3f9</span>
+    <span><i style="background:#d42b2b"></i>--fin-accent #d42b2b (brand only)</span><span><i style="background:#b42318"></i>--fin-danger #b42318</span><span><i style="background:#fdecec"></i>--fin-danger-tint #fdecec</span>
+    <span><i style="background:#1e7a45"></i>--fin-success #1e7a45</span><span><i style="background:#e3f3ea"></i>--fin-success-tint #e3f3ea</span>
+    <span><i style="background:#8a4b00"></i>--fin-warn #8a4b00</span><span><i style="background:#fdf1e3"></i>--fin-warn-tint #fdf1e3</span>
+  </div></div>
+  <div class="card"><h3 style="background:#fafbfd">Text, lines, backgrounds</h3><div class="sw">
+    <span><i style="background:#0f1b3d"></i>--fin-ink #0f1b3d</span><span><i style="background:#33425c"></i>--fin-ink-2 #33425c</span><span><i style="background:#5a6578"></i>--fin-muted #5a6578 <span class="ratio ok-r">5.9:1</span></span>
+    <span><i style="background:#6b7688"></i>--fin-subtle #6b7688 <span class="ratio ok-r">4.6:1</span></span><span><i style="background:#8a96a8"></i>was #8a96a8 <span class="ratio bad-r">3.0:1</span></span><span><i style="background:#b4bfcd"></i>was #b4bfcd <span class="ratio bad-r">1.9:1</span></span>
+    <span><i style="background:#dce3ec"></i>--fin-line #dce3ec</span><span><i style="background:#eef1f5"></i>--fin-line-2 #eef1f5</span><span><i style="background:#f4f6f9"></i>--fin-bg #f4f6f9</span><span><i style="background:#fafbfd"></i>--fin-bg-2 #fafbfd</span>
+  </div></div>
+</div>
+
+<div class="cap">What to look at</div>
+<div class="notes"><ul>
+  <li><b>Selected row</b> (list, invoice line 1, phone card): the marker is navy, so it no longer looks like the red error row (invoice line 2).</li>
+  <li><b>Red</b> is only for errors: the refusal bar, the wrong quantity, required ✱, the Cancel button. The danger red #b42318 is a shade darker than the brand red, which stays on the logo and the active menu.</li>
+  <li><b>Small grey text</b> (column headings, keys, hints, the line under an item) is darker and can be read: 4.6:1 or more in place of 1.9–3.0:1.</li>
+  <li><b>Chip counts</b> are a navy tint instead of a red badge: a count is not an alarm.</li>
+  <li><b>Status chips</b> are one set on every page: Not invoiced / To receive (amber), Part (navy), Done (green), Cancelled (red).</li>
+  <li><b>Dr / Cr</b> get a small tag: Dr navy, Cr grey. Amounts are never red.</li>
+  <li>The warning bar uses one amber (six shades in use today).</li>
+</ul></div>
+</body>
+</html>

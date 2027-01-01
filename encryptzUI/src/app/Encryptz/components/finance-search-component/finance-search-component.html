@@ -1,0 +1,34 @@
+<div class="veil" (mousedown)="$event.preventDefault()" (click)="closed.emit()"></div>
+<div class="dlg" role="dialog" aria-modal="true" aria-label="Search everything" (mousedown)="hold($event)">
+  <div class="q">
+    <span class="material-icons" aria-hidden="true">search</span>
+    <input #box type="text" inputmode="search" enterkeyhint="go" autocomplete="off" spellcheck="false" maxlength="100" placeholder="Ledger, item, voucher number, amount or page"
+      role="combobox" aria-label="Search everything" aria-autocomplete="list" aria-expanded="true" aria-controls="fs-list" [attr.aria-activedescendant]="current()?.id ?? null"
+      [value]="typed()" (input)="onType(box.value)">
+    <kbd>Esc</kbd><button type="button" class="x" (click)="closed.emit()">Close</button>
+  </div>
+  <div class="ls" id="fs-list" role="listbox" aria-label="Found">
+    @for (g of groups(); track g.id) {
+      <div class="s" role="presentation">{{ g.label }}<span>{{ g.count }}</span></div>
+      @for (r of g.rows; track r.key) {
+        <div class="o" role="option" [id]="'fs-' + r.key" [class.on]="current()?.row?.key === r.key" [attr.aria-selected]="current()?.row?.key === r.key" (click)="onClick($event, 'fs-' + r.key)">
+          <span class="ic" aria-hidden="true">{{ r.tile }}</span>
+          <span class="tx"><b>@for (p of parts(r.title); track $index) {@if (p.hit) {<mark>{{ p.t }}</mark>} @else {{{ p.t }}}}</b>
+            <small>@for (p of parts(r.sub); track $index) {@if (p.hit) {<mark>{{ p.t }}</mark>} @else {{{ p.t }}}}</small></span>
+          <span class="rt">@if (r.right) { <b>{{ r.right }}</b> }<small [class.en]="!r.rightSub">{{ r.rightSub || r.enter }}</small></span>
+        </div>
+      }
+      @if (g.more) {
+        <div class="o mo" role="option" [id]="'fs-more-' + g.id" [class.on]="current()?.more === g.id" [attr.aria-selected]="current()?.more === g.id" (click)="onClick($event, 'fs-more-' + g.id)">
+          <span></span><span>{{ moreBusy() === g.id ? 'Searching…' : 'Show more' }}</span></div>
+      }
+    }
+    @if (error()) { <div class="no bad" role="alert">{{ error() }}</div> }
+    @else if (loading()) { <div class="no" role="status">Searching…</div> }
+    @else if (enough() && !groups().length) { <div class="no" role="status">Nothing found for "{{ words() }}" in {{ branch() }}.</div> }
+    @if (!enough()) {
+      <div class="hint">Type at least 2 letters. An amount is found with or without commas: 15000, 15,000.00. Also found: GSTIN, mobile number, item code, barcode, serial number, supplier bill number, cheque number.</div>
+    }
+  </div>
+  <div class="ft"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl+Enter</kbd> change the ledger or item</span><span class="br">{{ branch() }}</span></div>
+</div>

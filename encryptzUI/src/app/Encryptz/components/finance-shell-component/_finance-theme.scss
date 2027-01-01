@@ -1,0 +1,120 @@
+/*
+ * Finance themes (docs/mockups/finance-theme-chooser.html). Every Finance colour is one of these tokens;
+ * the Finance pages never use a colour of their own. The theme is kept against the person (MainDB 121)
+ * and set on <html data-fin-theme="..."> by the Finance shell while a Finance page is open.
+ * Navy (the brand) is the default. Red is for errors only. Prints never use these (finance-print.ts).
+ */
+@mixin navy {
+  --fin-pri: #1b4a7a; --fin-pri-hover: #133a61; --fin-pri-dark: #0f2d4a; --fin-pri-ink: #1b4a7a;
+  --fin-on-pri: #fff; --fin-on-pri-2: #c9d6e4;
+  --fin-tint: #eef3f9; --fin-tint-2: #d3e0ee; --fin-focus: #9db4cd; --fin-marker: #1b4a7a;
+  --fin-alt-ink: #33449a; --fin-alt-tint: #eceffa;
+
+  --fin-side: #0b2239; --fin-side-hover: #16324f; --fin-side-on: #1b4a7a; --fin-side-on-ink: #fff;
+  --fin-side-ink: #9fb3c8; --fin-side-ink-2: #b8cfe6; --fin-side-mute: #5f7894; --fin-side-line: rgba(255, 255, 255, .08);
+  --fin-side-marker: #d42b2b; --fin-side-focus: rgba(255, 255, 255, .6);
+
+  --fin-bg: #f3f5f8; --fin-surface: #fff; --fin-surface-2: #fafbfd; --fin-fill: #f2f4f7;
+  --fin-ink: #0f1b3d; --fin-ink-2: #33425c; --fin-muted: #5a6578; --fin-subtle: #6b7688; --fin-faint: #9aa5b5;
+  --fin-line: #dce3ec; --fin-line-2: #eef1f5; --fin-line-strong: #c8d2de;
+
+  --fin-danger: #c62828; --fin-danger-ink: #b42318; --fin-danger-tint: #fdecec; --fin-danger-line: #f3c2c2;
+  --fin-success: #1e7a45; --fin-success-ink: #1e7a45; --fin-success-tint: #e3f3ea; --fin-success-line: #cfe9da;
+  --fin-warn: #c77700; --fin-warn-ink: #8a4b00; --fin-warn-tint: #fdf1e3; --fin-warn-line: #f0d9b5;
+  color-scheme: light;
+}
+
+@mixin teal {
+  --fin-pri: #0f766e; --fin-pri-hover: #115e59; --fin-pri-dark: #134e4a; --fin-pri-ink: #0f766e;
+  --fin-on-pri: #fff; --fin-on-pri-2: #c4e6e1;
+  --fin-tint: #e6f4f2; --fin-tint-2: #c4e6e1; --fin-focus: #7fbfb7; --fin-marker: #0f766e;
+  --fin-alt-ink: #3b4b9a; --fin-alt-tint: #eceffa;
+
+  --fin-side: #1f2a37; --fin-side-hover: #2b3949; --fin-side-on: #0f766e; --fin-side-on-ink: #fff;
+  --fin-side-ink: #a9b6c6; --fin-side-ink-2: #cbd5e1; --fin-side-mute: #6b7a8c; --fin-side-line: rgba(255, 255, 255, .08);
+  --fin-side-marker: #5eead4; --fin-side-focus: rgba(255, 255, 255, .6);
+
+  --fin-bg: #f5f7f8; --fin-surface: #fff; --fin-surface-2: #fafbfb; --fin-fill: #f1f3f4;
+  --fin-ink: #111827; --fin-ink-2: #374151; --fin-muted: #4b5563; --fin-subtle: #6b7280; --fin-faint: #9ca3af;
+  --fin-line: #e2e6ea; --fin-line-2: #f0f2f4; --fin-line-strong: #cbd2d9;
+
+  --fin-danger: #c62828; --fin-danger-ink: #b42318; --fin-danger-tint: #fdecec; --fin-danger-line: #f3c2c2;
+  --fin-success: #15803d; --fin-success-ink: #15803d; --fin-success-tint: #e7f5ec; --fin-success-line: #c9e8d4;
+  --fin-warn: #b45309; --fin-warn-ink: #92400e; --fin-warn-tint: #fef3e2; --fin-warn-line: #f5d9a8;
+  color-scheme: light;
+}
+
+@mixin light {
+  --fin-pri: #1d4ed8; --fin-pri-hover: #1e40af; --fin-pri-dark: #1e3a8a; --fin-pri-ink: #1d4ed8;
+  --fin-on-pri: #fff; --fin-on-pri-2: #dbe6fd;
+  --fin-tint: #eef3fe; --fin-tint-2: #c7d7fb; --fin-focus: #93b0f3; --fin-marker: #1d4ed8;
+  --fin-alt-ink: #5b21b6; --fin-alt-tint: #f1ebfd;
+
+  --fin-side: #fff; --fin-side-hover: #f1f5f9; --fin-side-on: #e8effd; --fin-side-on-ink: #1d4ed8;
+  --fin-side-ink: #4b5563; --fin-side-ink-2: #374151; --fin-side-mute: #9ca3af; --fin-side-line: #e5e7eb;
+  --fin-side-marker: #1d4ed8; --fin-side-focus: #93b0f3;
+
+  --fin-bg: #f8fafc; --fin-surface: #fff; --fin-surface-2: #fafbfc; --fin-fill: #f1f5f9;
+  --fin-ink: #111827; --fin-ink-2: #374151; --fin-muted: #4b5563; --fin-subtle: #6b7280; --fin-faint: #9ca3af;
+  --fin-line: #e5e7eb; --fin-line-2: #f1f5f9; --fin-line-strong: #cbd5e1;
+
+  --fin-danger: #c62828; --fin-danger-ink: #b42318; --fin-danger-tint: #fdecec; --fin-danger-line: #f3c2c2;
+  --fin-success: #15803d; --fin-success-ink: #15803d; --fin-success-tint: #e7f5ec; --fin-success-line: #c9e8d4;
+  --fin-warn: #b45309; --fin-warn-ink: #92400e; --fin-warn-tint: #fef3e2; --fin-warn-line: #f5d9a8;
+  color-scheme: light;
+}
+
+@mixin dark {
+  --fin-pri: #2f6fb8; --fin-pri-hover: #3a7cc7; --fin-pri-dark: #1e3a5f; --fin-pri-ink: #7fb0e8;
+  --fin-on-pri: #fff; --fin-on-pri-2: #cfe0f5;
+  --fin-tint: #16263a; --fin-tint-2: #24405f; --fin-focus: #3f6d9e; --fin-marker: #4b8fd6;
+  --fin-alt-ink: #a5b4fc; --fin-alt-tint: #1f2342;
+
+  --fin-side: #0b0f14; --fin-side-hover: #151c26; --fin-side-on: #1e3a5f; --fin-side-on-ink: #e6edf6;
+  --fin-side-ink: #a8b3c2; --fin-side-ink-2: #c3cdd9; --fin-side-mute: #5d6b7d; --fin-side-line: #1e2632;
+  --fin-side-marker: #4b8fd6; --fin-side-focus: rgba(255, 255, 255, .5);
+
+  --fin-bg: #0f141a; --fin-surface: #161c24; --fin-surface-2: #1a212b; --fin-fill: #1f2732;
+  --fin-ink: #e6edf6; --fin-ink-2: #c3cdd9; --fin-muted: #9aa6b6; --fin-subtle: #8592a3; --fin-faint: #5d6b7d;
+  --fin-line: #2a3442; --fin-line-2: #212a36; --fin-line-strong: #3a4657;
+
+  --fin-danger: #c2413a; --fin-danger-ink: #f47067; --fin-danger-tint: #3a1c1c; --fin-danger-line: #6b2a2a;
+  --fin-success: #2f8f57; --fin-success-ink: #57c785; --fin-success-tint: #15291e; --fin-success-line: #2a5a3d;
+  --fin-warn: #c98a2e; --fin-warn-ink: #f0b35a; --fin-warn-tint: #2d2414; --fin-warn-line: #5c4520;
+  color-scheme: dark;
+}
+
+/* The tokens are always defined (Navy), so a Finance part shown before the theme is known still has its colours. */
+:root { @include navy; color-scheme: normal; }
+:root[data-fin-theme='teal'] { @include teal; color-scheme: normal; }
+:root[data-fin-theme='light'] { @include light; color-scheme: normal; }
+:root[data-fin-theme='dark'] { @include dark; color-scheme: normal; }
+/* inputs and date pickers follow the theme only inside Finance */
+:root[data-fin-theme='dark'] .fin-layout, :root[data-fin-theme='dark'] .fin-themed { color-scheme: dark; }
+
+/* Shared parts shown inside Finance (also used by other modules, so themed only inside .fin-layout):
+   the footer and the Find dialog of the toolbar. */
+:root[data-fin-theme] .fin-layout.fin-layout app-footer .footer { background: var(--fin-surface); border-top-color: var(--fin-line); color: var(--fin-subtle); }
+:root[data-fin-theme] .fin-layout.fin-layout app-footer .footer-right a { color: var(--fin-muted); }
+:root[data-fin-theme] .fin-layout.fin-layout app-footer .footer-right a:hover { color: var(--fin-pri-ink); }
+:root[data-fin-theme] .fin-layout.fin-layout app-footer .separator { color: var(--fin-faint); }
+
+:root[data-fin-theme] .fin-layout.fin-layout .tf-dialog { background: var(--fin-surface); color: var(--fin-ink); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-head, :root[data-fin-theme] .fin-layout.fin-layout .tf-filters { border-bottom-color: var(--fin-line); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-head h2, :root[data-fin-theme] .fin-layout.fin-layout .tf-table td { color: var(--fin-ink); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-close { color: var(--fin-muted); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-close:hover { background: var(--fin-fill); color: var(--fin-ink); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-field > span, :root[data-fin-theme] .fin-layout.fin-layout .tf-empty { color: var(--fin-muted); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-field input { background: var(--fin-surface); color: var(--fin-ink); border-color: var(--fin-line-strong); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-field input::placeholder { color: var(--fin-subtle); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-field input:focus { border-color: var(--fin-pri); box-shadow: 0 0 0 3px var(--fin-tint-2); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-search { background: var(--fin-pri); color: var(--fin-on-pri); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-search:hover { background: var(--fin-pri-hover); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-table th { background: var(--fin-surface-2); border-bottom-color: var(--fin-line); color: var(--fin-muted); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-table td { border-bottom-color: var(--fin-line-2); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-table tbody tr:hover { background: var(--fin-fill); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-table tbody tr:focus-visible { background: var(--fin-tint); outline-color: var(--fin-pri); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-no { color: var(--fin-pri-ink); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-status { background: var(--fin-tint); color: var(--fin-pri-ink); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-status[data-status="Cancelled"], :root[data-fin-theme] .fin-layout.fin-layout .tf-status[data-status="Rejected"] { background: var(--fin-danger-tint); color: var(--fin-danger-ink); }
+:root[data-fin-theme] .fin-layout.fin-layout .tf-status[data-status="Delivered"], :root[data-fin-theme] .fin-layout.fin-layout .tf-status[data-status="Despatched"], :root[data-fin-theme] .fin-layout.fin-layout .tf-status[data-status="Converted"], :root[data-fin-theme] .fin-layout.fin-layout .tf-status[data-status="Accepted"] { background: var(--fin-success-tint); color: var(--fin-success-ink); }

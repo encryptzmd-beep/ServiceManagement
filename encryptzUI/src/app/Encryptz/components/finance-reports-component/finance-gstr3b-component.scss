@@ -1,0 +1,10 @@
+/* Finance › GST & TDS › GSTR-3B: the approved mock docs/mockups/finance-gstr3b.html (on top of the styles of GSTR-1). Theme tokens only. */
+.g3 { td.b { font-weight: 700; color: var(--fin-ink); } tr.net td { font-weight: 700; } table.pay td.cash { font-weight: 700; color: var(--fin-ink); } }
+.g3 + .g3 { margin-top: 12px; }
+.oa { width: min(780px, 100%); max-height: calc(100dvh - 120px); overflow: auto; padding: 18px; box-sizing: border-box;
+  h3 { margin: 0 0 4px; font-size: 15px; color: var(--fin-ink); } > p { margin: 0 0 10px; color: var(--fin-muted); font-size: 12.5px; }
+  .row { margin-top: 10px; > b { font-size: 13px; color: var(--fin-ink); } > small { color: var(--fin-muted); margin-left: 6px; } > .link { margin-left: 8px; font-size: 12.5px; } }
+  .f4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 4px; label { font-size: 12px; color: var(--fin-muted); display: grid; gap: 3px; } input { text-align: right; } }
+  .hint { margin-top: 10px; } .act { display: flex; gap: 8px; margin-top: 14px; } }
+
+@media (max-width: 600px) { .oa { padding: 14px; .f4 { grid-template-columns: 1fr 1fr; } } }

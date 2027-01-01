@@ -18,6 +18,12 @@
   &.primary:not(:disabled) { background: #1B4A7A; color: #fff; &:hover { background: #163d65; } }
   &.danger:not(:disabled) { color: #D42B2B; &:hover { background: #f9e8e8; } }
 }
+.tb-key {
+  font: 600 10px Consolas, monospace; color: #5d7fa3; border: 1px solid #d3e0ee; border-bottom-width: 2px;
+  border-radius: 4px; padding: 0 4px; margin-left: 2px;
+}
+.tb-btn.primary:not(:disabled) .tb-key { color: #fff; border-color: #5d7fa3; }
+.tb-btn:disabled .tb-key { color: #b3bccb; border-color: #e2e7ee; }
 .tb-doc { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tb-no { font-size: 14px; font-weight: 700; color: #1a2332; white-space: nowrap; }
 .tb-status {
@@ -28,10 +34,79 @@
 }
 .tb-editing { font-size: 12px; font-weight: 600; color: #c2410c; }
 
+/* ── Ribbon (Finance, keys on): icon above the name, key below; a full-width bar under the header.
+   Finance only, so its colours are the Finance theme tokens (finance-shell-component/_finance-theme.scss). ── */
+.tb.ribbon {
+  margin: 0; border: 0; border-bottom: 1px solid var(--fin-line); background: var(--fin-surface); border-radius: 0; padding: 8px 18px; gap: 0; align-items: center;
+  flex-wrap: nowrap; min-height: 74px;
+  .tb-group { padding: 0; gap: 8px; border-right: 0; position: relative;
+    & + .tb-group { margin-left: 16px; padding-left: 16px; }
+    & + .tb-group::before { content: ""; position: absolute; left: 0; top: 50%; height: 40px; transform: translateY(-50%); border-left: 1px solid var(--fin-line); } }
+  .tb-btn {
+    flex-direction: column; justify-content: center; gap: 4px; height: auto; min-width: 64px; padding: 5px 8px; border-radius: 10px; border: 0;
+    font-size: 11.5px; font-weight: 600; color: var(--fin-ink-2); line-height: 1;
+    .tb-ic { width: 36px; height: 28px; border-radius: 8px; background: var(--fin-tint); color: var(--fin-pri-ink); display: flex; align-items: center; justify-content: center;
+      transition: background .12s, color .12s; }
+    .material-icons { font-size: 18px; }
+    &.icon { width: auto; padding: 4px 6px; }
+    &:hover:not(:disabled) { background: var(--fin-fill); .tb-ic { background: var(--fin-pri); color: var(--fin-on-pri); } }
+    &:focus-visible { outline: 2px solid var(--fin-focus); outline-offset: 0; }
+    &.primary .tb-ic { width: 44px; }
+    &.primary:not(:disabled) { color: var(--fin-pri-ink); font-weight: 700; background: none; &:hover { background: var(--fin-fill); }
+      .tb-ic { background: var(--fin-pri); color: var(--fin-on-pri); box-shadow: 0 2px 6px rgba(15,45,74,.25); }
+      &:hover .tb-ic { background: var(--fin-pri-hover); } }
+    &.back { min-width: 50px; .tb-ic { width: 30px; height: 30px; border-radius: 50%; background: var(--fin-fill); color: var(--fin-ink-2); } }
+    &[data-tb="discard"] .tb-ic { background: var(--fin-fill); color: var(--fin-ink-2); }
+  }
+  .tb-key { border: 0; padding: 0; margin: 0; font: 500 9.5px Inter, "Segoe UI", sans-serif; letter-spacing: .01em; color: var(--fin-subtle); }
+  .tb-btn:disabled { color: var(--fin-faint); background: none; .tb-ic { background: var(--fin-line-2); color: var(--fin-faint); box-shadow: none; } .tb-key { color: var(--fin-faint); } }
+  .tb-btn.danger:not(:disabled) { color: var(--fin-ink-2); .tb-ic { background: var(--fin-tint); color: var(--fin-pri-ink); }
+    &:hover { background: var(--fin-danger-tint); .tb-ic { background: var(--fin-danger); color: var(--fin-on-pri); } } }
+  .tb-doc {
+    flex-direction: row; justify-content: flex-end; align-items: center; gap: 12px; padding: 0 4px 0 16px; text-align: right; min-width: 0; flex-wrap: wrap;
+    .tb-caption { font-size: 11.5px; color: var(--fin-muted); white-space: nowrap; width: 100%; }
+    .tb-no { font-size: 17px; font-weight: 700; color: var(--fin-ink); letter-spacing: -.01em; }
+  }
+  .tb-badges { display: inline-flex; gap: 6px; align-items: center; }
+  .tb-editing { background: var(--fin-warn-tint); color: var(--fin-warn-ink); border: 0; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600;
+    &::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 5px; vertical-align: 1px; } }
+  .tb-status {
+    background: var(--fin-tint); color: var(--fin-pri-ink); font-size: 11.5px; padding: 2px 9px;
+    &[data-status="Cancelled"], &[data-status="Rejected"] { background: var(--fin-danger-tint); color: var(--fin-danger-ink); }
+    &[data-status="Despatched"], &[data-status="Accepted"] { background: var(--fin-success-tint); color: var(--fin-success-ink); }
+    &[data-status="Sent"] { background: var(--fin-warn-tint); color: var(--fin-warn-ink); }
+  }
+}
+.tb-ic { display: contents; }
+.tb.ribbon .tb-btn .tb-ic { display: flex; }
+.tb-badges { display: inline-flex; gap: 8px; align-items: center; }
+
 @media (max-width: 640px) {
   .tb { gap: 6px; }
   .tb-group { border-right: none; padding-right: 0; }
-  .tb-text { display: none; }
+  .tb-text, .tb-key { display: none; }
   .tb-btn { width: 36px; padding: 0; justify-content: center; }
   .tb-doc { margin-left: 0; width: 100%; }
+  .tb.ribbon {
+    padding: 6px 6px 0; flex-wrap: wrap; min-height: 0;
+    .tb-group { padding: 0; gap: 2px; & + .tb-group { margin-left: 3px; padding-left: 3px; } & + .tb-group::before { height: 24px; } }
+    .tb-text, .tb-key { display: none; }
+    .tb-btn { width: auto; min-width: 0; padding: 3px 1px; &.icon { padding: 3px 1px; } .tb-ic { width: 30px; } &.primary .tb-ic { width: 34px; } &.back .tb-ic { width: 28px; height: 28px; } }
+    .tb-doc { display: flex; width: 100%; justify-content: flex-start; text-align: left; padding: 6px 4px 8px; gap: 8px;
+      .tb-caption { display: none; } .tb-no { font-size: 15px; } }
+  }
+}
+
+/* Finance on a small tablet: buttons and title do not fit in one row, so the title stands below them, as on a phone */
+@media (min-width: 641px) and (max-width: 1040px) {
+  .tb.ribbon {
+    flex-wrap: wrap; row-gap: 2px; min-height: 0;
+    .tb-doc { margin-left: 0; width: 100%; justify-content: flex-start; text-align: left; padding: 4px 4px 2px; .tb-caption { display: none; } }
+  }
+}
+@media (min-width: 641px) and (max-width: 850px) {
+  .tb.ribbon {
+    .tb-group { gap: 2px; & + .tb-group { margin-left: 8px; padding-left: 8px; } }
+    .tb-btn:not(.back) { min-width: 54px; padding: 5px 2px; }
+  }
 }

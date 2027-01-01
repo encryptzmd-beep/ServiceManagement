@@ -39,6 +39,7 @@ import { sendWithCode } from '../../Platform/tenants/tenant-helpers';
 import { TenantApplicationsComponent } from '../../Platform/tenants/tenant-applications';
 import { TenantOpenDialogComponent } from '../../Platform/tenants/tenant-open-dialog';
 import { AppChip, chipLabel, chipTone, parseApplications } from '../../Platform/tenants/tenant-applications-helpers';
+import { DialogService } from '../../Services/dialog-service';
 
 type Tab = PlatformTab;
 
@@ -100,6 +101,7 @@ const SECTION_TABS: Tab[] =['companies', 'applications', 'verification', 'projec
   styleUrl: './platform-admin-component.scss',
 })
 export class PlatformAdminComponent implements OnInit {
+  private ask = inject(DialogService);
   private api = inject(PlatformService);
   /** Where the screen runs: the old place (company login) or the platform console. */
   private ctx = inject(PLATFORM_ADMIN_CONTEXT);
@@ -941,15 +943,15 @@ export class PlatformAdminComponent implements OnInit {
   }
 
   /** Which modules a company has is a platform decision: others see the list read-only. */
-  toggleCompanyModule(module: CompanyModule, event?: Event): void {
+  async toggleCompanyModule(module: CompanyModule, event?: Event): Promise<void> {
     const company = this.modulesCompany();
     if (!company || !this.isPlatformAdmin() || this.plansDecide()) { this.redraw(event, module.isEnabled); return; }
 
     if (this.switching().has(module.moduleKey)) { this.redraw(event, module.isEnabled); return; }
 
     const switchOn = !module.isEnabled;
-    if (!switchOn && !window.confirm(
-      `Switch ${module.moduleName} off for ${company.companyName}? Its people will not be able to open it until it is switched on again.`)) {
+    if (!switchOn && !(await this.ask.confirm(
+      `Switch ${module.moduleName} off for ${company.companyName}? Its people will not be able to open it until it is switched on again.`))) {
       this.redraw(event, module.isEnabled);
       return;
     }
@@ -1267,7 +1269,7 @@ export class PlatformAdminComponent implements OnInit {
     return !before ? true : this.appActivePlans() === 0;
   }
 
-  saveApplication(): void {
+  async saveApplication(): Promise<void> {
     const form = this.applicationForm;
     if (!form || this.saving()) return;
 
@@ -1278,8 +1280,8 @@ export class PlatformAdminComponent implements OnInit {
     const before = this.applications().find(a => a.moduleId === form.moduleId);
     const closes = !!before && before.companyCount > 0
       && ((before.isReleased && !form.isReleased) || (before.isActive && !form.isActive));
-    if (closes && !window.confirm(
-      `${before!.companyCount} ${before!.companyCount === 1 ? 'company uses' : 'companies use'} ${before!.moduleName}. Their people will not be able to open it until it is released and active again. Continue?`)) {
+    if (closes && !(await this.ask.confirm(
+      `${before!.companyCount} ${before!.companyCount === 1 ? 'company uses' : 'companies use'} ${before!.moduleName}. Their people will not be able to open it until it is released and active again. Continue?`))) {
       return;
     }
 

@@ -18,6 +18,7 @@ import { jobsMenu } from '../personal-shell-component/jobs-menu';
 import { PersonalShellComponent } from '../personal-shell-component/personal-shell-component';
 import { VerifiedBadgeComponent } from '../verified-badge-component/verified-badge-component';
 import { EscapeClose } from '../shared/escape-close';
+import { DialogService } from '../../Services/dialog-service';
 
 export type JobBoardMode = 'search' | 'applications' | 'saved';
 
@@ -36,6 +37,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
   styleUrls: ['../job-profile-component/job-profile-component.scss', './job-board-component.scss'],
 })
 export class JobBoardComponent implements OnInit {
+  private ask = inject(DialogService);
   private api = inject(JobsService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -257,8 +259,8 @@ export class JobBoardComponent implements OnInit {
     });
   }
 
-  withdraw(application: JobApplication): void {
-    if (!window.confirm(`Withdraw your application for "${application.title}"? ${application.companyName} will no longer see your profile.`)) return;
+  async withdraw(application: JobApplication): Promise<void> {
+    if (!(await this.ask.confirm(`Withdraw your application for "${application.title}"? ${application.companyName} will no longer see your profile.`))) return;
     this.api.withdraw(application.applicationId).subscribe({
       next: res => { this.notify(res.message, res.success); this.load(); },
       error: () => this.notify('Could not withdraw it. Please try again', false),

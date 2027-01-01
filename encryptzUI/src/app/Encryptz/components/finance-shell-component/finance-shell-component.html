@@ -1,0 +1,129 @@
+<div class="fin-layout">
+  <app-header (toggleSidebar)="toggleMenu()" />
+
+  <aside class="fin-side" [class.pinned]="pinned()" [class.full]="pinned()" [class.drawer-open]="drawerOpen()" aria-label="Finance menu">
+    <!-- collapsed: icons only, with a flyout per group (the open menu below is used when pinned and on a phone) -->
+    <nav class="rail">
+      @for (g of menu; track g.id) {
+        <button type="button" class="ri" [class.on]="activeGroup() === g.id" [class.open]="flyout()?.id === g.id"
+          [attr.aria-expanded]="flyout()?.id === g.id" [title]="g.label" (click)="openGroup(g)">
+          <span class="material-icons">{{ g.icon }}</span>
+          <span class="ri-label">{{ g.label }}</span>
+          @if (waitingIn(g); as n) { <span class="wt" [attr.aria-label]="n + ' waiting for your approval'">{{ n > 99 ? '99+' : n }}</span> }
+        </button>
+      }
+      <button type="button" class="ri theme" [class.open]="themeOpen()" aria-haspopup="dialog" [attr.aria-expanded]="themeOpen()"
+        title="Theme: how Finance looks for you" (click)="toggleTheme()">
+        <span class="material-icons">palette</span>
+        <span class="ri-label">Theme</span>
+      </button>
+      <button type="button" class="ri pin" (click)="togglePin()" [title]="pinned() ? 'Collapse the menu' : 'Keep the menu open'">
+        <span class="material-icons">{{ pinned() ? 'keyboard_double_arrow_left' : 'keyboard_double_arrow_right' }}</span>
+        <span class="ri-label">{{ pinned() ? 'Collapse' : 'Expand' }}</span>
+      </button>
+    </nav>
+
+    <!-- open menu (docs/mockups/finance-sidebar.html): find a page, groups with a tile, the open group's pages, the rest folded as "coming soon" -->
+    <nav class="fm" aria-label="Finance pages">
+      <div class="fm-top">
+        <label class="fm-find"><span class="material-icons" aria-hidden="true">search</span>
+          <input #findBox type="search" placeholder="Find a page" aria-label="Find a page" autocomplete="off" [value]="query()"
+            (input)="query.set(findBox.value)" (click)="isPhone() && openSearch()" (keydown)="findKey($event)"></label>
+      </div>
+      <div class="fm-list">
+        @if (query().trim()) {
+          @for (r of found(); track r.item.label; let first = $first) {
+            <a class="ti" [class.first]="first" [routerLink]="r.item.path" routerLinkActive="a" (click)="query.set('')">{{ r.item.label }}<kbd>{{ r.group }}</kbd></a>
+          } @empty { <div class="fm-none">No page called "{{ query().trim() }}"</div> }
+        } @else {
+          @for (g of menu; track g.id) {
+            @if (g.section) { <div class="fm-sec">{{ g.section }}</div> }
+            @if (g.items.length === 1) {
+              @if (g.items[0].path && visible(g.items[0])) {
+                <a class="fg one" [routerLink]="g.items[0].path" routerLinkActive="open"><span class="tile"><span class="material-icons" aria-hidden="true">{{ g.icon }}</span></span>{{ g.label }}</a>
+              } @else if (!g.items[0].path) {
+                <span class="fg one soon" title="Not built yet"><span class="tile"><span class="material-icons" aria-hidden="true">{{ g.icon }}</span></span>{{ g.label }}<span class="cnt">soon</span></span>
+              }
+            } @else {
+              <button type="button" class="fg" [class.open]="isOpen(g)" [class.here]="activeGroup() === g.id" [attr.aria-expanded]="isOpen(g)" (click)="toggleGroup(g)">
+                <span class="tile"><span class="material-icons" aria-hidden="true">{{ g.icon }}</span></span>{{ g.label }}
+                @if (!isOpen(g) && waitingIn(g); as n) { <span class="wt" title="Waiting for your approval">{{ n > 99 ? '99+' : n }}</span> }
+                <span class="cnt">{{ readyOf(g).length || 'soon' }}</span><span class="material-icons chev" aria-hidden="true">chevron_right</span>
+              </button>
+              @if (isOpen(g)) {
+                <div class="fm-items">
+                  @for (i of readyOf(g); track i.label) {
+                    <a class="ti" [routerLink]="i.path" routerLinkActive="a">{{ i.label }}@if (waitingOf(i); as n) { <span class="wt" title="Waiting for your approval">{{ n > 99 ? '99+' : n }}</span> }@if (i.key) { <kbd>{{ i.key }}</kbd> }</a>
+                  }
+                  @if (soonOf(g).length; as n) {
+                    <span class="more" [title]="'Not built yet: ' + soonNames(g)"><span class="material-icons" aria-hidden="true">schedule</span>{{ n }} {{ readyOf(g).length ? 'more ' : '' }}coming soon</span>
+                  }
+                </div>
+              }
+            }
+          }
+        }
+      </div>
+      <div class="fm-foot">
+        <button type="button" class="fb2 theme" [class.on]="themeOpen()" aria-haspopup="dialog" [attr.aria-expanded]="themeOpen()" title="Theme: how Finance looks for you" (click)="toggleTheme()">
+          <span class="material-icons" aria-hidden="true">palette</span>Theme</button>
+        <button type="button" class="fb2 pin" (click)="togglePin()" [title]="pinned() ? 'Collapse the menu' : 'Keep the menu open'">
+          <span class="material-icons" aria-hidden="true">{{ pinned() ? 'keyboard_double_arrow_left' : 'push_pin' }}</span>{{ pinned() ? 'Collapse' : 'Keep open' }}</button>
+      </div>
+    </nav>
+
+    @if (flyout(); as g) {
+      <div class="fly" role="menu" [attr.aria-label]="g.label" (keydown)="flyKey($event)">
+        <div class="fh"><span class="ic"><span class="material-icons" aria-hidden="true">{{ g.icon }}</span></span>
+          <span><b>{{ g.label }}</b><small>{{ readyOf(g).length }} of {{ readyOf(g).length + soonOf(g).length }} ready</small></span></div>
+        <div class="fb">
+          @for (i of readyOf(g); track i.label) {
+            <a class="fi" role="menuitem" [routerLink]="i.path" routerLinkActive="on" (click)="closeFlyout()">
+              <span class="i"><span class="material-icons" aria-hidden="true">{{ i.icon || 'chevron_right' }}</span></span>
+              <span class="t">{{ i.label }}@if (i.hint) { <small>{{ i.hint }}</small> }</span>
+              @if (waitingOf(i); as n) { <span class="wt" title="Waiting for your approval">{{ n > 99 ? '99+' : n }}</span> }
+              @if (i.key) { <kbd>{{ i.key }}</kbd> }
+            </a>
+          }
+          @if (soonOf(g).length) {
+            <div class="sec">Coming soon</div>
+            <div class="soon">
+              @for (i of soonOf(g); track i.label) { <span class="chip" title="Not built yet">{{ i.label }}</span> }
+            </div>
+          }
+        </div>
+        <div class="fk"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
+      </div>
+    }
+  </aside>
+
+  @if (drawerOpen()) {
+    <div class="fin-backdrop" (click)="closeMenus()"></div>
+  }
+
+  @if (themeOpen()) {
+    <div class="tp-shade" (click)="themeOpen.set(false)"></div>
+    <div class="tp" [class.pinned]="pinned()" role="dialog" aria-label="Theme" (keydown)="themeKey($event)">
+      <div class="tp-grab" aria-hidden="true"></div>
+      <div class="tp-h"><b>Theme</b><small>How Finance looks for you. Prints stay black on white.</small></div>
+      <div class="tp-opts" role="radiogroup" aria-label="Theme">
+        @for (t of themes; track t.id) {
+          <button type="button" class="tp-op" [class]="'tp-op p-' + t.id" [class.on]="theme() === t.id" role="radio"
+            [attr.aria-checked]="theme() === t.id" [attr.data-theme]="t.id" (click)="chooseTheme(t.id)">
+            <span class="pv" aria-hidden="true"><span class="s"></span><span class="m"><i class="a"></i><i class="t"></i><i></i><i class="w"></i></span></span>
+            <span class="nm"><span class="rd"></span>{{ t.label }}</span>
+            <small>{{ t.hint }}</small>
+          </button>
+        }
+      </div>
+      <div class="tp-f"><span>Kept for you on every device</span><span class="keys"><kbd>←</kbd> <kbd>→</kbd> choose · <kbd>Esc</kbd> close</span></div>
+    </div>
+  }
+
+  <main class="fin-main" [class.pinned]="pinned()">
+    <div class="fin-content"><app-platform-notices [checklist]="false" />@if (outletOn()) { <router-outlet (activate)="setPage($event)" (deactivate)="setPage(null)" /> }</div>
+    <app-footer />
+  </main>
+
+  @if (searchOpen()) { <app-finance-search [me]="me()" (go)="goFound($event)" (closed)="closeSearch()" /> }
+</div>

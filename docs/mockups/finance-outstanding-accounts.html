@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Finance › Reports › Outstanding, Accounts, Registers</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border: 1px solid #e3e8ef; border-radius: 10px; background: #fff; margin-bottom: 12px; }
+  .strip div { padding: 10px 14px; border-right: 1px solid #eef1f5; } .strip div:last-child { border-right: 0; }
+  .strip small { display: block; color: #6b7a90; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; } .strip b { font: 700 15px Consolas, monospace; color: #14263d; }
+  .strip .red b { color: #d42b2b; }
+  .choose { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; padding: 12px 16px; border-bottom: 1px solid #eef1f5; }
+  .choose .inp { min-width: 120px; }
+  tr.ob td, tr.cb td { background: #f6f8fb; font-weight: 700; } tr.tt td { border-top: 2px solid #d6dde7; font-weight: 700; }
+  .part small { display: block; color: #6b7a90; font-size: 11.5px; }
+  .tabs2 { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid #eef1f5; } .tabs2 span { padding: 9px 12px; font-size: 13px; color: #5a6578; } .tabs2 .on { color: #1b4a7a; font-weight: 700; border-bottom: 2px solid #d42b2b; }
+  .phone .strip { grid-template-columns: 1fr 1fr; } .phone .strip div:nth-child(n+3) { display: none; }
+.od{color:#d42b2b;font-weight:600;margin-left:6px} .pr td{white-space:nowrap}
+.wk{display:flex;align-items:stretch} .rk{width:178px;flex:none;background:#fff;border-left:1px solid #dce3ec;padding:8px 0;font-size:12px}
+.rk h4{margin:8px 12px 4px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8a96a8}
+.rk div{display:flex;justify-content:space-between;padding:5px 12px;color:#1b4a7a;font-weight:600} .rk div:hover{background:#eef3f9}
+.rk div kbd{font:10.5px Consolas,monospace;color:#5a6578;background:#f4f6f9;border:1px solid #dce3ec;border-radius:4px;padding:0 4px}
+.rk div.off{color:#b4bfcd} .rk div.off kbd{color:#b4bfcd}
+tr.dl td{background:#fafbfd;font-size:12px;color:#5a6578;padding-top:3px;padding-bottom:3px} tr.dl td.part{padding-left:28px}
+.altbar{display:flex;gap:12px;align-items:center;background:#0f2d4a;color:#fff;padding:8px 14px;font-size:12.5px} .altbar b{color:#fff} .altbar span.k{margin-left:auto;opacity:.8}
+.newrow td{background:#fff7e0 !important}
+@media (max-width:900px){.rk{display:none}}
+</style><style>
+tr.g td{font-weight:700;color:#0f1b3d} tr.sg td:first-child{padding-left:28px;font-weight:600;color:#1b4a7a}
+tr.l1 td:first-child{padding-left:28px} tr.l2 td:first-child{padding-left:44px} tr.l1 td, tr.l2 td{font-size:12.5px;color:#33425c}
+tr.diff td{color:#d42b2b;font-weight:600;font-style:italic;background:#fff6f6}
+td.amt{text-align:right;font:600 12.5px Consolas,monospace;white-space:nowrap}
+.tog i.onT{background:#1b4a7a} .tog i.onT::after{left:14px}
+.crumb2{padding:10px 16px;border-bottom:1px solid #eef1f5;font-size:13px} .lnk{color:#1b4a7a;text-decoration:underline}
+.diffp{color:#d42b2b;background:#fff6f6}
+</style><style>
+.pl2{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #eef1f5}
+.pl2>div{min-width:0} .pl2>div:first-child{border-right:2px solid #d6dde7}
+.pl2 .h{display:flex;justify-content:space-between;font-size:10.5px;color:#8a96a8;text-transform:uppercase;letter-spacing:.05em;font-weight:700;padding:9px 14px;border-bottom:1px solid #eef1f5}
+.r{display:grid;grid-template-columns:minmax(0,1fr) 120px 130px;gap:8px;padding:7px 14px;border-bottom:1px solid #f2f4f7;font-size:12.5px;align-items:center}
+.r .a{text-align:right;font:12.5px Consolas,monospace;white-space:nowrap} .r.g{font-weight:700;color:#0f1b3d} .r.g .a2{font-weight:700}
+.r.l{color:#33425c} .r.l .n{padding-left:16px} .r.gp{font-weight:700;color:#1e7a45;background:#f3faf6} .r.np{font-weight:700;color:#1e7a45;background:#e3f3ea}
+.r.nl{font-weight:700;color:#d42b2b;background:#fff6f6} .r.tt{border-top:2px solid #d6dde7;font-weight:700;background:#fbfcfd} .r.sel{background:#eef3f9;box-shadow:inset 3px 0 0 #d42b2b}
+.r.sp{height:8px;padding:0;border:0} .r.st small{display:block;color:#8a96a8;font-size:11px;font-weight:400}
+.sec{font-size:10.5px;color:#8a96a8;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:8px 14px;background:#f6f8fb;border-bottom:1px solid #eef1f5}
+.tog i.onT{background:#1b4a7a} .tog i.onT::after{left:14px}
+.crumb2{padding:10px 16px;border-bottom:1px solid #eef1f5;font-size:13px} .lnk{color:#1b4a7a;text-decoration:underline}
+td.amt{text-align:right;font:600 12.5px Consolas,monospace;white-space:nowrap}
+.v .r{grid-template-columns:minmax(0,1fr) auto}
+</style><style>
+.vr td.n{font:600 12.5px Consolas,monospace;color:#1b4a7a} .vr td.a{text-align:right;font:12.5px Consolas,monospace;white-space:nowrap}
+.vr tr.cx td{color:#a0a9b8} .vr tr.cx td.a{text-decoration:line-through}
+.vr tr.oo td.d{color:#d42b2b;font-weight:600} .oo small.why{display:block;color:#d42b2b;font-size:11px}
+.vr td small{display:block;color:#8a96a8;font-size:11px}
+.vr tr.mo td{font-weight:600} .vr tr.mo.empty td{color:#a0a9b8;font-weight:400}
+.ck{display:inline-block;width:14px;height:14px;border:1.5px solid #9aa6b6;border-radius:3px;vertical-align:middle}
+.ck.on{background:#1b4a7a;border-color:#1b4a7a;position:relative} .ck.on::after{content:"";position:absolute;left:3.5px;top:0.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;padding:12px 16px;border-bottom:1px solid #eef1f5;background:#fbfcfd}
+.filters .inp{min-width:140px;font-size:12.5px} .filters .rng{display:flex;gap:4px;align-items:center}
+.filters .rng .inp{min-width:90px}
+.bulk{display:flex;gap:10px;align-items:center;background:#0f2d4a;color:#fff;padding:8px 14px;font-size:12.5px}
+.bulk .btn{background:#fff;color:#1b4a7a;border-color:#fff;padding:4px 12px;font-weight:600} .bulk .lnk2{color:#c9d6e4;text-decoration:underline;margin-left:auto}
+.tag{font-size:10.5px;font-weight:700;border-radius:10px;padding:1px 8px;background:#eef3f9;color:#1b4a7a}
+.tag.cx{background:#f4f6f9;color:#8a96a8}
+.page2{background:#fff;border:1px solid #c8d2de;width:330px;padding:16px;font-size:11px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.page2 .lh{display:flex;gap:8px;align-items:center;border-bottom:2px solid #1b4a7a;padding-bottom:6px;margin-bottom:8px}
+.page2 .lh b{font-size:12px} .page2 .lh i{font-style:normal;width:22px;height:22px;border-radius:4px;background:#1b4a7a;color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700}
+.page2 table td,.page2 table th{padding:3px 4px;font-size:10.5px}
+.phone .vc{padding:10px 12px;border-bottom:1px solid #f2f4f7;display:flex;gap:10px} .phone .vc .l{flex:1;min-width:0} .phone .vc .r{text-align:right;font:600 12.5px Consolas,monospace}
+.phone .vc small{display:block;color:#8a96a8;font-size:11px}
+</style>
+</head><body>
+<style>
+.ag td.a,.ag th.a{text-align:right} .ag td.a{font:12.5px Consolas,monospace;white-space:nowrap} .ag td.od{color:#d42b2b;font-weight:600;margin:0}
+.ag tr.tt td{border-top:2px solid #d6dde7;font-weight:700;background:#fbfcfd} .ag td small{display:block;color:#8a96a8;font-size:11px}
+.ag td.red{color:#d42b2b} .ag td .adv{font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 6px;background:#fff1db;color:#9a5b00}
+.hub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px}
+.tile{border:1px solid #dce3ec;border-radius:10px;padding:12px 14px;background:#fff} .tile b{display:block;color:#1b4a7a;font-size:13.5px} .tile small{color:#5a6578;font-size:12px}
+.tile kbd{float:right} .tile.off{background:#f7f9fb} .tile.off b{color:#9aa5b5} .tile.sel{box-shadow:inset 3px 0 0 #d42b2b;background:#eef3f9}
+.hsec{font-size:10.5px;color:#8a96a8;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:12px 16px 0}
+.letter{background:#fff;border:1px solid #c8d2de;width:520px;padding:18px;font-size:11.5px}
+.letter .lh{display:flex;gap:8px;align-items:center;border-bottom:2px solid #1b4a7a;padding-bottom:6px;margin-bottom:10px} .letter .lh i{font-style:normal;width:26px;height:26px;border-radius:4px;background:#0f2d4a;color:#fff;display:grid;place-items:center;font-weight:700;font-size:11px}
+.letter table td,.letter table th{padding:4px 6px;font-size:11px} .letter th{background:#1b4a7a;color:#fff}
+</style>
+<h1>Finance › Reports › Outstanding, Accounts and Registers</h1>
+<p class="lead">Outstanding (Tally's Receivables / Payables) lists what each party owes the branch and what the branch owes each party, bill by bill, with ageing. Accounts (Ctrl+R) is the account books: Group Summary and Group Vouchers, with links to the books already built. Registers lists the registers there are today (each voucher type), with Sales and Purchase marked Soon. Every page is of the branch chosen at the top.</p>
+
+<div class="cap">1 · Outstanding · Receivables · Party-wise (default) · as on today · ageing by due date</div>
+<div class="frame">
+<div class="tb"><span class="b off"><i>＋</i>New<small>Alt+N</small></span><span class="b off"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="sep"></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+<span class="t"><small>Finance › Reports</small><b>Outstanding</b><span class="pill">as on 21-12-2026</span></span></div>
+<div class="wk"><div style="padding:16px;flex:1;min-width:0">
+<div class="card ag">
+<div class="tabs2"><span class="on">Receivables <small class="muted">F6</small></span><span>Payables <small class="muted">F5</small></span></div>
+<div class="choose">
+<div><label>Show</label><span class="chips"><span class="on">Party-wise</span><span>Bill-wise</span></span></div>
+<div><label>As on</label><div class="inp mono">21-12-2026</div></div>
+<div><label>Ageing by</label><span class="chips"><span class="on">Due date</span><span>Bill date</span></span></div>
+<div><label>Group</label><div class="inp">Sundry Debtors (all)</div></div>
+<div><label>Branch</label><div class="inp dis">Koratty</div></div>
+<span class="tog"><i></i> Overdue only</span>
+</div>
+<div style="padding:12px 16px 0"><div class="strip">
+<div><small>Receivable</small><b>1,05,500.00</b></div>
+<div class="red"><small>Overdue</small><b>45,500.00</b></div>
+<div><small>Not due</small><b>62,500.00</b></div>
+<div><small>Advances held</small><b>2,500.00</b></div>
+<div><small>Parties</small><b>3</b></div>
+</div></div>
+<table>
+<tr><th>Party</th><th class="a">Bills</th><th class="a">Not due</th><th class="a">1–30</th><th class="a">31–60</th><th class="a">61–90</th><th class="a">Over 90</th><th class="a">On account</th><th class="a">Pending</th><th class="a">Ledger balance</th></tr>
+<tr class="sel"><td><b>Mary Thomas Clinic</b><small>Credit 30 days · 9447 112233</small></td><td class="a">3</td><td class="a">40,000.00</td><td class="a">12,500.00</td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a">(2,500.00)</td><td class="a"><b>50,000.00</b></td><td class="a">50,000.00 Dr</td></tr>
+<tr><td><b>ABC HOSPITAL</b><small>Credit 45 days</small></td><td class="a">2</td><td class="a">22,500.00</td><td class="a"></td><td class="a">18,000.00</td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a"><b>40,500.00</b></td><td class="a">40,500.00 Dr</td></tr>
+<tr><td><b>St. Joseph Diagnostics</b><small>not bill-wise</small></td><td class="a">—</td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a red">15,000.00</td><td class="a"></td><td class="a"><b>15,000.00</b></td><td class="a">15,000.00 Dr</td></tr>
+<tr class="tt"><td>Total · 3 parties</td><td class="a">5</td><td class="a">62,500.00</td><td class="a">12,500.00</td><td class="a">18,000.00</td><td class="a"></td><td class="a">15,000.00</td><td class="a">(2,500.00)</td><td class="a">1,05,500.00</td><td class="a">1,05,500.00 Dr</td></tr>
+</table>
+<div class="foot"><span><kbd>Enter</kbd> the party's bills</span><span><kbd>F5</kbd> / <kbd>F6</kbd> payables / receivables</span><span><kbd>Alt+F5</kbd> bill-wise</span><span><kbd>Alt+P</kbd> print</span><span>A party that is not bill-wise shows its balance under the age of its oldest unpaid entry · advances and on-account amounts are in brackets</span></div>
+</div></div>
+<div class="rk"><h4>Open</h4><div>Party's bills <kbd>Enter</kbd></div><div>Ledger report <kbd>Ctrl+L</kbd></div><div>Bill-wise / party-wise <kbd>Alt+F5</kbd></div><div>As on date <kbd>Alt+F2</kbd></div>
+<h4>Show</h4><div>Receivables <kbd>F6</kbd></div><div>Payables <kbd>F5</kbd></div><div>Overdue only <kbd>Ctrl+O</kbd></div>
+<h4>New voucher</h4><div>Receipt <kbd>Alt+6</kbd></div><div>Payment <kbd>Alt+5</kbd></div>
+<h4>Report</h4><div>Print <kbd>Alt+P</kbd></div><div>Party statement <kbd>Ctrl+P</kbd></div><div>Excel</div></div>
+</div></div>
+
+<div class="cap">2 · Enter on Mary Thomas Clinic: her open bills, oldest due first (Esc back to the parties)</div>
+<div class="frame"><div style="padding:16px"><div class="card ag">
+<div class="crumb2"><span class="lnk">Outstanding · Receivables</span> › <b>Mary Thomas Clinic</b> · as on 21-12-2026 <span class="muted" style="margin-left:10px"><kbd>Esc</kbd> back</span></div>
+<table>
+<tr><th>Bill date</th><th>Ref no</th><th>Voucher</th><th>Due on</th><th class="a">Overdue</th><th class="a">Bill amount</th><th class="a">Received</th><th class="a">Pending</th><th>Settled by</th></tr>
+<tr class="sel"><td>05-11-2026</td><td class="sym">INV-0412</td><td>Opening</td><td>05-12-2026</td><td class="a od">16 days</td><td class="a">25,000.00</td><td class="a">12,500.00</td><td class="a"><b>12,500.00</b></td><td>RV/0001</td></tr>
+<tr><td>21-12-2026</td><td class="sym">AMC/1226</td><td class="sym">JV/0004</td><td>20-01-2027</td><td class="a"></td><td class="a">40,000.00</td><td class="a"></td><td class="a"><b>40,000.00</b></td><td></td></tr>
+<tr><td>21-12-2026</td><td class="sym">—</td><td class="sym">RV/0001</td><td></td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a">(2,500.00)</td><td><span class="adv">On account</span></td></tr>
+<tr class="tt"><td colspan="7">Pending · 2 bills</td><td class="a">50,000.00</td><td></td></tr>
+</table>
+<div class="foot"><span><kbd>Enter</kbd> open the voucher</span><span><kbd>F6</kbd> Receipt from her (her bills offered)</span><span><kbd>Ctrl+P</kbd> party statement</span><span><kbd>Ctrl+L</kbd> her Ledger report</span><span><kbd>Esc</kbd> back</span></div>
+</div></div></div>
+
+<div class="cap">3 · Ctrl+P: party statement in the letterhead (print, no e-mail)</div>
+<div class="letter"><div class="lh"><i>ZT</i><div><b>ZELOVA TECHNOLOGIES</b><br>Koratty, Thrissur · GSTIN 32ABCDE1234F1Z5</div></div>
+<b>Statement of account · Mary Thomas Clinic</b> <span class="muted">as on 21-12-2026</span>
+<p style="margin:6px 0">Dear Sir / Madam, the following bills are pending in our books. Kindly arrange payment of the overdue amount.</p>
+<table style="width:100%;border-collapse:collapse"><tr><th>Bill date</th><th>Ref no</th><th>Due on</th><th style="text-align:right">Bill amount</th><th style="text-align:right">Pending</th><th style="text-align:right">Overdue</th></tr>
+<tr><td>05-11-2026</td><td>INV-0412</td><td>05-12-2026</td><td style="text-align:right">25,000.00</td><td style="text-align:right">12,500.00</td><td style="text-align:right">16 days</td></tr>
+<tr><td>21-12-2026</td><td>AMC/1226</td><td>20-01-2027</td><td style="text-align:right">40,000.00</td><td style="text-align:right">40,000.00</td><td></td></tr>
+<tr><td colspan="4">Less: received on account (RV/0001)</td><td style="text-align:right">(2,500.00)</td><td></td></tr>
+<tr><td colspan="4"><b>Total due</b> · of which overdue 12,500.00</td><td style="text-align:right"><b>50,000.00</b></td><td></td></tr></table>
+<p class="muted" style="margin:8px 0 0">Printed by Leo Joseph · 21-12-2026 · page 1 of 1</p></div>
+
+<div class="cap">4 · Alt+F5 Bill-wise: every open bill of every party, oldest due first</div>
+<div class="frame"><div style="padding:16px"><div class="card ag">
+<table>
+<tr><th>Bill date</th><th>Ref no</th><th>Party</th><th>Due on</th><th class="a">Overdue</th><th class="a">Pending</th></tr>
+<tr><td>20-10-2026</td><td class="sym">HB-2210</td><td>ABC HOSPITAL</td><td>04-11-2026</td><td class="a od">47 days</td><td class="a">18,000.00</td></tr>
+<tr><td>05-11-2026</td><td class="sym">INV-0412</td><td>Mary Thomas Clinic</td><td>05-12-2026</td><td class="a od">16 days</td><td class="a">12,500.00</td></tr>
+<tr><td>21-12-2026</td><td class="sym">AMC/1226</td><td>Mary Thomas Clinic</td><td>20-01-2027</td><td class="a"></td><td class="a">40,000.00</td></tr>
+<tr><td>21-12-2026</td><td class="sym">HB-2291</td><td>ABC HOSPITAL</td><td>04-02-2027</td><td class="a"></td><td class="a">22,500.00</td></tr>
+<tr class="tt"><td colspan="5">4 bills · bill-wise parties only</td><td class="a">93,000.00</td></tr>
+</table></div></div></div>
+
+<div class="cap">5 · Accounts (Ctrl+R): the account books</div>
+<div class="frame">
+<div class="tb"><span class="b off"><i>🖶</i>Print</span><span class="t"><small>Finance › Reports</small><b>Accounts</b></span></div>
+<div style="padding:16px"><div class="card">
+<div class="hsec">Books</div>
+<div class="hub">
+<div class="tile sel"><kbd>G</kbd><b>Group Summary</b><small>A group's sub-groups and ledgers: opening, debit, credit, closing</small></div>
+<div class="tile"><kbd>V</kbd><b>Group Vouchers</b><small>Every entry of the ledgers of a group, with the running balance</small></div>
+<div class="tile"><kbd>L</kbd><b>Ledger</b><small>One ledger: entries, running balance, bills</small></div>
+<div class="tile"><kbd>C</kbd><b>Cash / Bank book</b><small>Every cash and bank ledger, in, out and balance</small></div>
+<div class="tile"><kbd>D</kbd><b>Daybook</b><small>Every voucher of a day or period</small></div>
+<div class="tile"><kbd>T</kbd><b>Trial Balance</b><small>Every group and ledger, debit and credit</small></div>
+</div>
+<div class="hsec">Statements</div>
+<div class="hub">
+<div class="tile"><kbd>B</kbd><b>Balance Sheet</b><small>Capital, liabilities and assets as at a date</small></div>
+<div class="tile"><kbd>P</kbd><b>Profit &amp; Loss</b><small>Gross and nett profit of a period</small></div>
+<div class="tile"><kbd>O</kbd><b>Outstanding</b><small>Receivables and payables, bill-wise, ageing</small></div>
+</div>
+<div class="foot"><span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move</span><span><kbd>Enter</kbd> or the letter opens</span><span>A book you have no right to view is not shown</span></div>
+</div></div></div>
+
+<div class="cap">6 · Group Summary · Sundry Debtors · This FY (Enter on a sub-group opens it; on a ledger, its Ledger report)</div>
+<div class="frame"><div style="padding:16px"><div class="card ag">
+<div class="choose"><div><label>Group</label><div class="inp" style="min-width:220px">Sundry Debtors</div></div><div><label>Period</label><span class="chips"><span>This month</span><span class="on">This FY</span><span>From – To</span></span></div><span class="tog"><i></i> Detailed <small class="muted">Alt+F5</small></span></div>
+<div class="crumb2"><span class="lnk">Current Assets</span> › <b>Sundry Debtors</b></div>
+<table>
+<tr><th>Particulars</th><th class="a">Opening</th><th class="a">Debit</th><th class="a">Credit</th><th class="a">Closing</th></tr>
+<tr class="sel"><td>Mary Thomas Clinic</td><td class="a">25,000.00 Dr</td><td class="a">40,000.00</td><td class="a">15,000.00</td><td class="a">50,000.00 Dr</td></tr>
+<tr><td>ABC HOSPITAL</td><td class="a">18,000.00 Dr</td><td class="a">22,500.00</td><td class="a"></td><td class="a">40,500.00 Dr</td></tr>
+<tr><td>St. Joseph Diagnostics</td><td class="a">15,000.00 Dr</td><td class="a"></td><td class="a"></td><td class="a">15,000.00 Dr</td></tr>
+<tr class="tt"><td>Total</td><td class="a">58,000.00 Dr</td><td class="a">62,500.00</td><td class="a">15,000.00</td><td class="a">1,05,500.00 Dr</td></tr>
+</table>
+<div class="foot"><span><kbd>Enter</kbd> open</span><span><kbd>Alt+F1</kbd> group vouchers of this group</span><span><kbd>Esc</kbd> up one group</span><span><kbd>Alt+P</kbd> print</span></div>
+</div></div></div>
+
+<div class="cap">7 · Group Vouchers · Sundry Debtors · December 2026: every entry of its ledgers, oldest first</div>
+<div class="frame"><div style="padding:16px"><div class="card ag">
+<table>
+<tr><th>Date</th><th>Number</th><th>Type</th><th>Ledger</th><th>Against</th><th class="a">Debit</th><th class="a">Credit</th><th class="a">Balance</th></tr>
+<tr class="cb"><td colspan="7">Opening balance (01-12-2026)</td><td class="a">58,000.00 Dr</td></tr>
+<tr><td>21-12-2026</td><td class="sym">RV/0001</td><td>Receipt</td><td>Mary Thomas Clinic</td><td>Federal Bank — Current A/c</td><td class="a"></td><td class="a">15,000.00</td><td class="a">43,000.00 Dr</td></tr>
+<tr class="sel"><td>21-12-2026</td><td class="sym">JV/0004</td><td>Journal</td><td>Mary Thomas Clinic</td><td>Sales</td><td class="a">40,000.00</td><td class="a"></td><td class="a">83,000.00 Dr</td></tr>
+<tr><td>21-12-2026</td><td class="sym">JV/0005</td><td>Journal</td><td>ABC HOSPITAL</td><td>Sales</td><td class="a">22,500.00</td><td class="a"></td><td class="a">1,05,500.00 Dr</td></tr>
+<tr class="tt"><td colspan="5">Total · 3 entries</td><td class="a">62,500.00</td><td class="a">15,000.00</td><td class="a">1,05,500.00 Dr</td></tr>
+</table>
+<div class="foot"><span><kbd>Enter</kbd> open the voucher (Esc comes back)</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span><span>Entries between two ledgers of the same group show once for each ledger</span></div>
+</div></div></div>
+
+<div class="cap">8 · Registers: the voucher registers there are today</div>
+<div class="frame"><div style="padding:16px"><div class="card">
+<div class="hub">
+<div class="tile sel"><b>All vouchers</b><small>Voucher Register, every type</small></div>
+<div class="tile"><b>Receipt register</b><small>Voucher Register, Receipt</small></div>
+<div class="tile"><b>Payment register</b><small>Voucher Register, Payment</small></div>
+<div class="tile"><b>Journal register</b><small>Voucher Register, Journal</small></div>
+<div class="tile"><b>Contra register</b><small>Voucher Register, Contra</small></div>
+<div class="tile off"><b>Sales register</b><small>Soon: with the Sales invoice (GST columns)</small></div>
+<div class="tile off"><b>Purchase register</b><small>Soon: with the Purchase voucher</small></div>
+</div>
+<div class="foot"><span><kbd>Enter</kbd> opens the Voucher Register on that type, by month</span></div>
+</div></div></div>
+<p class="muted">The Reports menu: Accounts, Outstanding and Registers are built; Inventory and Profit stay Soon until Items, Sales and Purchase are built.</p>
+
+<div class="cap">9 · Phone 390px: parties, then a party's bills</div>
+<div class="grid2">
+<div class="frame phone"><div class="tb"><span class="b"><i>🖶</i>Print</span><span class="b"><i>⇩</i>Excel</span><span class="b"><i>⌕</i>Find</span></div>
+<div class="page"><div class="card">
+<div class="tabs2"><span class="on">Receivables</span><span>Payables</span></div>
+<div class="choose" style="padding:10px"><div style="width:100%"><label>Show</label><span class="chips" style="display:flex"><span class="on">Party-wise</span><span>Bill-wise</span></span></div></div>
+<div style="padding:10px 10px 0"><div class="strip"><div><small>Receivable</small><b>1,05,500.00</b></div><div class="red"><small>Overdue</small><b>45,500.00</b></div></div></div>
+<div class="pc sel"><div class="l"><b>Mary Thomas Clinic</b><span class="muted">2 bills · 12,500.00 overdue</span></div><div class="r"><b>50,000.00</b></div></div>
+<div class="pc"><div class="l"><b>ABC HOSPITAL</b><span class="muted">2 bills · 18,000.00 overdue (31–60)</span></div><div class="r"><b>40,500.00</b></div></div>
+<div class="pc"><div class="l"><b>St. Joseph Diagnostics</b><span class="muted">not bill-wise · over 90 days</span></div><div class="r"><b>15,000.00</b></div></div>
+</div></div></div>
+<div class="frame phone"><div class="tb"><span class="b"><i>🖶</i>Statement</span><span class="b"><i>⌕</i>Find</span></div>
+<div class="page"><div class="card">
+<div class="crumb2">‹ <b>Mary Thomas Clinic</b> · 50,000.00</div>
+<div class="vc"><div class="l"><b class="sym">INV-0412</b><small>05-11-2026 · due 05-12-2026</small><small style="color:#d42b2b">16 days overdue</small></div><div class="r">12,500.00</div></div>
+<div class="vc"><div class="l"><b class="sym">AMC/1226</b> · JV/0004<small>21-12-2026 · due 20-01-2027</small></div><div class="r">40,000.00</div></div>
+<div class="vc"><div class="l"><b>On account</b> · RV/0001<small>21-12-2026</small></div><div class="r">(2,500.00)</div></div>
+</div></div></div>
+</div>
+</body></html>

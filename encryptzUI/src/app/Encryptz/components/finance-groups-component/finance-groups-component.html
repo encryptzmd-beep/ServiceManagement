@@ -1,0 +1,111 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="toolbarMode()" [label]="label()" caption="Finance › Masters › Groups"
+      [canNew]="canAdd()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" [cancelLabel]="cancelLabel()"
+      [canPrint]="true" [canDiscard]="editing()" [busy]="busy() || loading()"
+      [previousId]="editing() ? null : position().prev" [nextId]="editing() ? null : position().next"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        <span class="pill navyp">{{ counts().system }} + {{ counts().own }} own</span>
+        @if (readOnly() && !loading()) { <span class="pill navyp">Read only</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+    } @else {
+      <div class="split">
+        <div class="card tree">
+          <div class="bar">
+            <span class="find"><span class="material-icons" aria-hidden="true">search</span>
+              <input class="find-box" type="search" placeholder="Find group…" aria-label="Find group" [ngModel]="search()" (ngModelChange)="search.set($event)" /></span>
+            <span class="nat-chips" role="group" aria-label="Nature">
+              <button type="button" [class.on]="natureFilter() === 0" (click)="setNature(0)">All <small>{{ natureCounts()[0] }}</small></button>
+              @for (s of sections; track s.nature) {
+                <button type="button" [class.on]="natureFilter() === s.nature" (click)="setNature(s.nature)">{{ s.name }} <small>{{ natureCounts()[s.nature] || 0 }}</small></button>
+              }
+            </span>
+            <span class="fold-btns">
+              <button type="button" class="btn sm" (click)="expandAll()" [disabled]="!collapsed().size"><span class="material-icons" aria-hidden="true">unfold_more</span>Expand all</button>
+              <button type="button" class="btn sm" (click)="collapseAll()" [disabled]="!anyOpen()"><span class="material-icons" aria-hidden="true">unfold_less</span>Collapse all</button>
+            </span>
+          </div>
+          <div class="tree-list" role="listbox" aria-label="Groups">
+            @for (s of parts(); track s.nature) {
+              @if (s.firstOfSheet) { <div class="sh">{{ s.sheet }}</div> }
+              <div class="nh {{ s.cls }}">{{ s.name }} <small>{{ s.groups }} {{ s.groups === 1 ? 'group' : 'groups' }} · {{ s.ledgers }} {{ s.ledgers === 1 ? 'ledger' : 'ledgers' }}</small></div>
+              @for (n of s.rows; track n.group.groupId) {
+                <div class="n" role="option" tabindex="-1" [style.padding-left.px]="10 + n.level * 24"
+                     [class.sel]="n.group.groupId === selectedId()" [class.inactive]="!n.group.isActive" [class.primary]="n.level === 0"
+                     [attr.aria-selected]="n.group.groupId === selectedId()" (click)="select(n.group.groupId)">
+                  @for (x of guides(n.level); track x) { <span class="g" [style.left.px]="x" aria-hidden="true"></span> }
+                  @if (parentIds().has(n.group.groupId)) {
+                    <button type="button" class="tw" [attr.aria-label]="(collapsed().has(n.group.groupId) ? 'Open ' : 'Fold ') + n.group.name"
+                            (click)="toggle(n.group.groupId, $event)"><span class="material-icons" aria-hidden="true">{{ collapsed().has(n.group.groupId) ? 'chevron_right' : 'expand_more' }}</span></button>
+                  } @else { <span class="tw" aria-hidden="true"></span> }
+                  <span class="ic {{ s.cls }}" aria-hidden="true">{{ natures[n.group.nature]?.letter }}</span>
+                  <span class="nm">{{ n.group.name }}</span>
+                  @if (n.group.isSystem) { <span class="material-icons lock" title="Standard group: locked">lock</span> } @else { <span class="own">own</span> }
+                  @if (!n.group.isActive) { <span class="pill off">Inactive</span> }
+                  <span class="cnt" [class.z]="!n.group.ledgerCount">{{ n.group.ledgerCount || '—' }}</span>
+                </div>
+              }
+            } @empty { <div class="muted none">No group matches.</div> }
+          </div>
+          <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>←</kbd> <kbd>→</kbd> fold / open</span><span><kbd>Alt+N</kbd> sub-group under the selected one</span></div>
+        </div>
+
+        <aside class="side" [class.on-top]="editing()">
+          @if (editing() && form(); as f) {
+            <div class="card edit-panel">
+              <h3>{{ mode() === 'new' ? 'New sub-group' : 'Group · ' + selected()?.name }}</h3>
+              <label class="f" for="gr-name">Name <span class="req">*</span></label>
+              <input id="gr-name" class="inp" name="groupName" maxlength="100" [ngModel]="f.name" (ngModelChange)="setName($event)" />
+              <label class="f gap" for="gr-under">Under <span class="req">*</span></label>
+              <select id="gr-under" class="inp" name="under" [ngModel]="f.parentGroupId" (ngModelChange)="setParent($event)">
+                @for (n of parents(); track n.group.groupId) { <option [ngValue]="n.group.groupId">{{ n.path }}</option> }
+              </select>
+              @if (mode() === 'edit') { <div class="hint">Only groups of the same nature ({{ natures[parent()?.nature ?? 0]?.name }}).</div> }
+              <label class="f gap">Nature</label>
+              <div class="inp ro">{{ natures[parent()?.nature ?? 0]?.name ?? '—' }} (from the parent)</div>
+              <label class="f gap">Ledger form</label>
+              <div class="inp ro">{{ kinds[parent()?.ledgerKind ?? 0] }} (from the parent)</div>
+              <div class="hint">Ctrl+A saves · Esc discards.</div>
+            </div>
+          } @else if (selected(); as g) {
+            <div class="card sd">
+              <div class="top"><span class="ic big {{ natureCls(g.nature) }}" aria-hidden="true">{{ natures[g.nature]?.letter }}</span>
+                <div class="t"><h2>{{ g.name }} @if (g.isSystem) { <span class="material-icons lock" title="Standard group: locked">lock</span> } @else { <span class="own">own</span> }</h2>
+                  <div class="crumb">{{ selectedPath() }}</div></div></div>
+              <div class="tiles">
+                <div class="tile"><b>{{ g.ledgerCount }}</b><span>Ledgers</span><button type="button" class="link" (click)="ledgersOf(g.groupId)">Open ›</button></div>
+                <div class="tile"><b>{{ subGroups() }}</b><span>Sub-groups</span></div>
+                <div class="tile"><b class="sm">{{ natures[g.nature]?.name }}</b><span>Nature</span></div>
+              </div>
+              <dl class="ro-list">
+                <dt>Ledger form</dt><dd>{{ kinds[g.ledgerKind] }}</dd>
+                <dt>Gross profit</dt><dd>{{ g.affectsGrossProfit ? 'Yes (Trading account)' : 'No' }}</dd>
+                <dt>Status</dt><dd [class.ok]="g.isActive" [class.off]="!g.isActive">● {{ g.isActive ? 'Active' : 'Inactive' }}</dd>
+              </dl>
+              @if (g.isSystem) {
+                <div class="lock-note"><span class="material-icons" aria-hidden="true">lock</span><span>A standard group cannot be renamed, moved or deactivated. Add your own sub-group under it (Alt+N).</span></div>
+              }
+            </div>
+            @if (!g.isSystem) {
+              <div class="card history">
+                <h3>History</h3>
+                <app-finance-history [items]="history()" [changesOf]="historyOf" />
+              </div>
+            }
+          }
+        </aside>
+      </div>
+    }
+  </section>
+</div>

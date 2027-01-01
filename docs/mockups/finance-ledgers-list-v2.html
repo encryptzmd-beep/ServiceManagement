@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance › Masters › Ledgers list (revised look)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1150px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 18px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .box { display: flex; align-items: center; gap: 6px; border: 1px solid #cfd8e3; border-radius: 8px; padding: 0 10px; height: 38px; color: #8a96a8; background: #fff; }
+  .box.find { width: 320px; } .box.grp { width: 230px; } .box .x { margin-left: auto; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 8px 12px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  .tog { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #33425c; }
+  .sw { width: 30px; height: 16px; border-radius: 9px; background: #cfd8e3; position: relative; } .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+  .xl { margin-left: auto; border: 1px solid #dce3ec; border-radius: 8px; padding: 8px 12px; font-weight: 600; color: #1b4a7a; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #5a6578; font-weight: 700; padding: 10px 14px; background: #f7f9fc; border-bottom: 1px solid #e3e9f1; }
+  th.r, td.r { text-align: right; } th .s { color: #1b4a7a; }
+  td { padding: 9px 14px; border-bottom: 1px solid #f0f3f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .nm { display: flex; align-items: center; gap: 10px; }
+  .av { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex: none; }
+  .av.p { background: #dde7f2; color: #1b4a7a; } .av.b { background: #e4e9f7; color: #33449a; } .av.t { background: #f6ecd9; color: #8a5a12; }
+  .av.i { background: #dcefe3; color: #1e7a45; } .av.e { background: #f8dede; color: #b02424; } .av.o { background: #eceff3; color: #5a6578; }
+  .nm b { display: block; font-weight: 600; } .nm small { color: #8a96a8; font-size: 11.5px; }
+  .sys { font-size: 10px; font-weight: 700; color: #8a96a8; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 6px; margin-left: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .ty { font-size: 11.5px; font-weight: 600; border-radius: 10px; padding: 2px 9px; }
+  .ty.p { background: #eaf0f7; color: #1b4a7a; } .ty.b { background: #eceffa; color: #33449a; } .ty.t { background: #fbf3e4; color: #8a5a12; }
+  .ty.i { background: #e9f4ee; color: #1e7a45; } .ty.e { background: #fbeeee; color: #b02424; } .ty.o { background: #f2f4f7; color: #5a6578; }
+  .grp { color: #33425c; } .mono { font-family: Consolas, monospace; font-size: 12px; color: #1b4a7a; } .dash { color: #c0c8d4; }
+  .amt { font-weight: 700; font-variant-numeric: tabular-nums; } .amt small { font-weight: 600; font-size: 10.5px; margin-left: 3px; color: #8a96a8; }
+  .amt.cr { color: #1e7a45; } .amt.z { color: #b4bfcd; font-weight: 400; }
+  .st { font-size: 12px; color: #1e7a45; } .st::before { content: "● "; } .st.off { color: #9aa5b5; }
+  .foot { display: flex; align-items: center; gap: 14px; padding: 10px 16px; font-size: 11.5px; color: #5a6578; background: #fbfcfd; border-top: 1px solid #eef1f5; flex-wrap: wrap; }
+  .foot .cnt { font-weight: 700; color: #33425c; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .phone { width: 390px; }
+  .phone .bar { gap: 8px; } .phone .box.find, .phone .box.grp { width: 100%; } .phone .chips { width: 100%; overflow: hidden; } .phone .chips span { padding: 7px 9px; font-size: 12px; }
+  .lc { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #f0f3f7; }
+  .lc .m { flex: 1; min-width: 0; } .lc .m b { display: block; } .lc .m small { color: #8a96a8; font-size: 11.5px; }
+</style>
+</head>
+<body>
+<h1>Finance › Masters › Ledgers: revised list</h1>
+<p class="lead">The filters sit in the table card's header: search with an icon, type chips, the group box (same height and look, type to search, × clears), Show inactive as a switch, Excel at the right. Each ledger gets a coloured initials tile by type and its alias under the name; "system" becomes a small grey tag. Type is a coloured pill. Balance: Dr navy, Cr green, 0.00 grey. Status a dot. Selected row: red bar. Footer: how many ledgers and the keys.</p>
+
+<div class="cap">Desktop</div>
+<div class="card">
+  <div class="bar">
+    <span class="box find">⌕ Find ledger, alias, GSTIN or mobile…</span>
+    <span class="chips"><span class="on">All</span><span>Parties</span><span>Bank &amp; cash</span><span>Tax</span><span>Income</span><span>Expense</span></span>
+    <span class="box grp">☰ <span style="color:#0f1b3d">All groups</span></span>
+    <span class="tog"><span class="sw"></span> Show inactive</span>
+    <span class="xl">⤓ Excel</span>
+  </div>
+  <table>
+    <thead><tr><th>Ledger <span class="s">▲</span></th><th>Group</th><th>Type</th><th>GSTIN</th><th>Mobile</th><th class="r">Closing balance</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr class="sel"><td><div class="nm"><span class="av p">AH</span><span><b>Anand Hardware Stores</b></span></div></td><td class="grp">Sundry Creditors</td><td><span class="ty p">Party · Supplier</span></td><td class="dash">—</td><td>94470 55120</td><td class="r"><span class="amt z">0.00</span></td><td><span class="st">Active</span></td></tr>
+      <tr><td><div class="nm"><span class="av b">CA</span><span><b>Cash <span class="sys">system</span></b></span></div></td><td class="grp">Cash-in-Hand</td><td><span class="ty b">Cash</span></td><td class="dash">—</td><td class="dash">—</td><td class="r"><span class="amt">12,400.00<small>Dr</small></span></td><td><span class="st">Active</span></td></tr>
+      <tr><td><div class="nm"><span class="av p">KE</span><span><b>Kerala Electricals Supply</b><small>KES</small></span></div></td><td class="grp">Sundry Creditors</td><td><span class="ty p">Party · Both</span></td><td class="mono">32AABCZ1234F1ZT</td><td class="dash">—</td><td class="r"><span class="amt cr">45,000.00<small>Cr</small></span></td><td><span class="st">Active</span></td></tr>
+      <tr><td><div class="nm"><span class="av t">IC</span><span><b>Input CGST <span class="sys">system</span></b></span></div></td><td class="grp">Duties &amp; Taxes</td><td><span class="ty t">Tax · CGST</span></td><td class="dash">—</td><td class="dash">—</td><td class="r"><span class="amt z">0.00</span></td><td><span class="st">Active</span></td></tr>
+      <tr><td><div class="nm"><span class="av i">DR</span><span><b>Discount Received <span class="sys">system</span></b></span></div></td><td class="grp">Indirect Incomes</td><td><span class="ty i">Income</span></td><td class="dash">—</td><td class="dash">—</td><td class="r"><span class="amt z">0.00</span></td><td><span class="st">Active</span></td></tr>
+      <tr><td><div class="nm"><span class="av e">DA</span><span><b>Discount Allowed <span class="sys">system</span></b></span></div></td><td class="grp">Indirect Expenses</td><td><span class="ty e">Expense</span></td><td class="dash">—</td><td class="dash">—</td><td class="r"><span class="amt z">0.00</span></td><td><span class="st">Active</span></td></tr>
+      <tr><td><div class="nm"><span class="av o">OS</span><span><b>Opening Stock <span class="sys">system</span></b></span></div></td><td class="grp">Stock-in-Hand</td><td><span class="ty o">Stock</span></td><td class="dash">—</td><td class="dash">—</td><td class="r"><span class="amt z">0.00</span></td><td><span class="st">Active</span></td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span class="cnt">24 ledgers</span><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new</span><span>Balances are the openings until vouchers are entered.</span></div>
+</div>
+
+<div class="cap">Phone (390px)</div>
+<div class="phone"><div class="card">
+  <div class="bar">
+    <span class="box find">⌕ Find ledger, alias, GSTIN…</span>
+    <span class="chips"><span class="on">All</span><span>Parties</span><span>Bank</span><span>Tax</span><span>Income</span></span>
+    <span class="box grp">☰ <span style="color:#0f1b3d">All groups</span></span>
+    <span class="tog"><span class="sw"></span> Show inactive</span><span class="xl">⤓ Excel</span>
+  </div>
+  <div class="lc"><span class="av p">AH</span><span class="m"><b>Anand Hardware Stores</b><small>Sundry Creditors · Party · Supplier</small></span><span class="amt z">0.00</span></div>
+  <div class="lc"><span class="av b">CA</span><span class="m"><b>Cash <span class="sys">system</span></b><small>Cash-in-Hand · Cash</small></span><span class="amt">12,400.00<small>Dr</small></span></div>
+  <div class="lc"><span class="av p">KE</span><span class="m"><b>Kerala Electricals Supply</b><small>Sundry Creditors · Party · Both</small></span><span class="amt cr">45,000.00<small>Cr</small></span></div>
+</div></div>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="toolbarMode()" [label]="label()" caption="Finance › Masters › Price Lists" editLabel="Edit list"
+      [canNew]="canNew()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="false"
+      [canPrint]="!!list() && !editingList()" [canDiscard]="editingList() || dirty()" [busy]="busy() || loading()"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (canFill()) { <button type="button" class="btn sm fillb" title="Fill rates (Alt+F)" (click)="openFill()"><span class="material-icons" aria-hidden="true">auto_fix_high</span> Fill rates <kbd>Alt+F</kbd></button> }
+        @if (list() && !editingList()) { <button type="button" class="btn sm fillb" title="History" (click)="historyOpen.set(true)"><span class="material-icons" aria-hidden="true">history</span> History</button> }
+        @if (readOnly() && !loading()) { <span class="pill navyp">Read only</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+    } @else {
+      <!-- the lists: one card each, the grid below takes the full width -->
+      <div class="strip" role="listbox" aria-label="Price lists">
+        @for (l of lists(); track l.priceListId) {
+          <button type="button" class="lc" role="option" [class.on]="l.priceListId === listId()" [class.off-l]="!l.isActive" [attr.aria-selected]="l.priceListId === listId()" (click)="pickList(l.priceListId)">
+            <b class="nm">{{ l.name }} @if (l.locationName) {<span class="tag br">{{ l.locationName }}</span> }@if (l.isDefault) {<span class="tag def">Default</span> }@if (!l.isActive) {<span class="tag off">Inactive</span>}</b>
+            <span class="meta">{{ l.rateCount ?? 0 }} {{ (l.rateCount ?? 0) === 1 ? 'rate' : 'rates' }} · {{ l.locationName ? 'one branch' : 'all branches' }} · {{ l.ratesIncludeGst ? 'rates with GST' : 'rates without GST' }}</span>
+          </button>
+        }
+        @if (canNew()) { <button type="button" class="lc add" (click)="onNew()"><span class="material-icons" aria-hidden="true">add</span> New list</button> }
+      </div>
+
+      <div class="card rates">
+        @if (list(); as l) {
+          <div class="bar">
+            <label class="lbl" for="pl-ason">Rates on</label><input id="pl-ason" class="inp" type="date" [ngModel]="asOn()" (ngModelChange)="setAsOn($event)" />
+            <select id="pl-grp" class="inp grp" aria-label="Group" [ngModel]="groupId() ?? ''" (ngModelChange)="setGroup($event)">
+              <option value="">All groups</option>
+              <option [ngValue]="0">Primary (no group)</option>
+              @for (t of tree(); track t.group.itemGroupId) { <option [ngValue]="t.group.itemGroupId">{{ indent(t.depth) }}{{ t.group.name }}</option> }
+            </select>
+            <span class="find"><span class="material-icons" aria-hidden="true">search</span>
+              <input class="find-box" type="search" placeholder="Find code or item" aria-label="Find item" [ngModel]="find()" (ngModelChange)="setFind($event)" /></span>
+            <label class="chk"><input type="checkbox" [ngModel]="withRate()" (ngModelChange)="setWithRate($event)" /> Only items with a list rate</label>
+            <span class="xls">
+              <button type="button" class="btn sm" (click)="onExcel()"><span class="material-icons" aria-hidden="true">download</span> Excel</button>
+              @if (canFill()) {
+                <button type="button" class="btn sm" (click)="openImport()"><span class="material-icons" aria-hidden="true">upload</span> Import</button>
+                <button type="button" class="btn sm" (click)="openFill()"><span class="material-icons" aria-hidden="true">auto_fix_high</span> Fill rates</button>
+              }
+            </span>
+          </div>
+          @if (l.ratesIncludeGst || !l.isActive) {
+            <div class="note slim">@if (!l.isActive) { This list is inactive: vouchers do not use it. }@if (l.ratesIncludeGst) { Rates of this list include GST. }</div>
+          }
+          <div class="head" aria-hidden="true">
+            <span>Code</span><span>Item</span><span>Unit</span><span class="num">Sales rate</span><span class="num">List rate</span><span class="num">Disc %</span><span class="num">Net</span><span class="num">vs sales</span><span>From</span><span>Slabs</span>
+          </div>
+          <div class="rows" role="table" aria-label="Rates">
+            @for (r of rows(); track r.itemId; let i = $index) {
+              <div class="r" role="row" [class.ch]="isChanged(r)">
+                <span class="c-code mono">{{ r.code || '—' }}</span>
+                <span class="c-name"><b>{{ r.name }}</b></span>
+                <span class="c-unit">{{ r.unitSymbol }}</span>
+                <span class="c-item num"><span class="ph">Sales </span>{{ money(r.salesRate) }}</span>
+                <span class="c-rate num">
+                  <input class="rin" type="text" inputmode="decimal" [class.ch]="isRateChanged(r)" [attr.aria-label]="'List rate of ' + r.name" placeholder="sales rate"
+                         [readOnly]="!canChange()" [value]="rateOf(r) ?? ''" (change)="setRate(r, $any($event.target).value)" (keydown.enter)="nextRate($event, i)" />
+                  @if (canChange() && rateOf(r) != null) { <button type="button" class="x clr" title="Clear: back to the item's sales rate" [attr.aria-label]="'Clear the rate of ' + r.name" (click)="clearRate(r)"><span class="material-icons">backspace</span></button> }
+                </span>
+                <span class="c-disc num"><input class="din" type="text" inputmode="decimal" [attr.aria-label]="'Discount % of ' + r.name" placeholder="—"
+                         [readOnly]="!canChange()" [value]="discOf(r) ?? ''" (change)="setDisc(r, $any($event.target).value)" /></span>
+                <span class="c-net num" [class.dim]="rateOf(r) == null"><b>{{ money(netOf(r)) }}</b></span>
+                <span class="c-vs num" [class.dn]="(vsSales(r) ?? 0) < 0" [class.up]="(vsSales(r) ?? 0) > 0">{{ pctText(vsSales(r)) }}</span>
+                <span class="c-from muted">{{ isRateChanged(r) ? dmy(fromDate()) : r.fromDate ? dmy(r.fromDate) : '—' }}</span>
+                <span class="c-slab">
+                  @if (slabsOf(r).length) {
+                    <button type="button" class="link" [attr.aria-expanded]="isOpen(r)" (click)="toggleSlabs(r)">{{ slabsOf(r).length }} {{ slabsOf(r).length === 1 ? 'slab' : 'slabs' }} <span class="material-icons" aria-hidden="true">{{ isOpen(r) ? 'expand_less' : 'expand_more' }}</span></button>
+                  } @else if (canChange()) { <button type="button" class="link" (click)="openSlab(r)">+ Add</button> } @else { <span class="muted">—</span> }
+                </span>
+              </div>
+              @if (isOpen(r)) {
+                @for (s of slabsOf(r); track s.fromQty) {
+                  <div class="r srow" role="row" [class.ch]="s.changed">
+                    <span class="c-code"></span>
+                    <span class="c-name">↳ {{ s.fromQty }} {{ r.unitSymbol }} or more</span>
+                    <span class="c-unit"></span><span class="c-item"></span>
+                    <span class="c-rate num"><input class="sin" type="text" inputmode="decimal" [class.ch]="s.changed" [attr.aria-label]="'Rate from ' + s.fromQty + ' of ' + r.name"
+                         [readOnly]="!canChange()" [value]="s.rate ?? ''" (change)="setSlab(r, s.fromQty, $any($event.target).value, s.discountPct)" /></span>
+                    <span class="c-disc num"><input class="din" type="text" inputmode="decimal" [attr.aria-label]="'Discount % from ' + s.fromQty + ' of ' + r.name" placeholder="—"
+                         [readOnly]="!canChange()" [value]="s.discountPct ?? ''" (change)="setSlab(r, s.fromQty, s.rate, $any($event.target).value)" /></span>
+                    <span class="c-net num">{{ money(netRate(s.rate!, s.discountPct)) }}</span>
+                    <span class="c-vs num" [class.dn]="(vsOf(r, netRate(s.rate!, s.discountPct)) ?? 0) < 0" [class.up]="(vsOf(r, netRate(s.rate!, s.discountPct)) ?? 0) > 0">{{ pctText(vsOf(r, netRate(s.rate!, s.discountPct))) }}</span>
+                    <span class="c-from"></span>
+                    <span class="c-slab">@if (canChange()) { <button type="button" class="x" [attr.aria-label]="'Remove the slab from ' + s.fromQty" (click)="removeSlab(r, s.fromQty)"><span class="material-icons">close</span></button> }</span>
+                  </div>
+                }
+                @if (canChange()) {
+                  @if (slabFor()?.itemId === r.itemId) {
+                    <div class="r srow" role="group" aria-label="New quantity slab">
+                      <span class="c-code"></span>
+                      <span class="c-name slab-f">↳ <input class="inp sm" name="slabQty" placeholder="From qty" inputmode="decimal" [ngModel]="slabFor()!.fromQty" (ngModelChange)="patchSlab({ fromQty: $event })" (keydown.enter)="addSlab(r)" /> {{ r.unitSymbol }} or more</span>
+                      <span class="c-unit"></span><span class="c-item"></span>
+                      <span class="c-rate num"><input class="sin" placeholder="Rate" inputmode="decimal" aria-label="Rate of the slab" [ngModel]="slabFor()!.rate" (ngModelChange)="patchSlab({ rate: $event })" (keydown.enter)="addSlab(r)" /></span>
+                      <span class="c-disc num"><input class="din" placeholder="—" inputmode="decimal" aria-label="Discount % of the slab" [ngModel]="slabFor()!.discountPct" (ngModelChange)="patchSlab({ discountPct: $event })" (keydown.enter)="addSlab(r)" /></span>
+                      <span class="c-add"><button type="button" class="btn sm pri" (click)="addSlab(r)">Add</button><button type="button" class="btn sm" (click)="slabFor.set(null)">Cancel</button>
+                        @if (slabError()) { <span class="hint e">{{ slabError() }}</span> }</span>
+                    </div>
+                  } @else {
+                    <div class="r srow"><span class="c-code"></span><span class="c-name"><button type="button" class="link" (click)="openSlab(r)">+ Slab</button></span></div>
+                  }
+                }
+              }
+            } @empty { <div class="muted none">{{ gridBusy() ? 'Loading…' : withRate() ? 'No item has a rate in this list on ' + dmy(asOn()) + '.' : 'No item matches.' }}</div> }
+            @if (more()) {
+              <div class="more"><button type="button" class="btn sm" [disabled]="gridBusy()" (click)="loadGrid(true)">Show more ({{ rows().length }} of {{ total() }})</button></div>
+            }
+          </div>
+          @if (dirty()) {
+            <div class="save" role="region" aria-label="Changes not saved">
+              <b>{{ changeCount() }} {{ changeCount() === 1 ? 'rate' : 'rates' }} changed</b>
+              <label class="lbl" for="pl-from">New rates count from</label><input id="pl-from" class="inp" type="date" name="fromDate" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event); saveError.set('')" />
+              <span class="lbl old">Older rates stay for older vouchers.</span>
+              @if (saveError()) { <span class="hint e" role="alert">{{ saveError() }}</span> }
+              <span class="btns2"><button type="button" class="btn sm" (click)="onDiscard()">Discard</button>
+                <button type="button" class="btn sm pri" [disabled]="busy()" (click)="onSave()">Save <kbd>Ctrl+A</kbd></button></span>
+            </div>
+          } @else {
+            <div class="foot"><span><kbd>Tab</kbd> / <kbd>Enter</kbd> next rate</span><span><kbd>Ctrl+A</kbd> save</span><span><kbd>Alt+F</kbd> fill rates</span></div>
+          }
+        } @else {
+          <div class="none muted">Make a price list (Alt+N) to give parties their own rates. Without one, vouchers take each item's sales rate.</div>
+        }
+      </div>
+      <div class="hint under">An item without a list rate is sold at its own sales rate. Parties without a list use the default list@if (defaultList(); as d) { ({{ d.name }})}.</div>
+    }
+  </section>
+
+  @if (listForm(); as f) {
+    <div class="veil dv" (click)="onDiscard()"></div>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="pl-form-t">
+      <div class="dh"><h2 id="pl-form-t">{{ f.priceListId === 0 ? 'New price list' : f.name }}</h2>
+        <button type="button" class="x big" aria-label="Close" (click)="onDiscard()"><span class="material-icons">close</span></button></div>
+      <label class="f" for="pl-name">Name <span class="req">*</span></label>
+      <input id="pl-name" class="inp" name="listName" maxlength="60" autocomplete="off" [ngModel]="f.name" (ngModelChange)="patchList({ name: $event })" (keydown.enter)="onSave()" />
+      <label class="f gap">Branches</label>
+      <span class="seg2" role="group" aria-label="Branches">
+        <button type="button" [class.on]="!oneBranch()" (click)="setOneBranch(false)">All branches</button>
+        <button type="button" [class.on]="oneBranch()" (click)="setOneBranch(true)">One branch</button>
+      </span>
+      @if (oneBranch()) {
+        <select class="inp gap8" name="branch" aria-label="Branch" [ngModel]="f.locationId" (ngModelChange)="patchList({ locationId: $event })">
+          @for (b of branches(); track b.locationId) { <option [ngValue]="b.locationId">{{ b.locationName }}</option> }
+        </select>
+      }
+      <label class="chk"><input type="checkbox" [ngModel]="f.ratesIncludeGst" (ngModelChange)="patchList({ ratesIncludeGst: $event })" /> Rates include GST</label>
+      <label class="chk" [class.dim]="oneBranch()"><input type="checkbox" [disabled]="oneBranch()" [ngModel]="f.isDefault" (ngModelChange)="patchList({ isDefault: $event, isActive: $event ? true : f.isActive })" /> Default list (for parties without a list)</label>
+      @if (f.priceListId !== 0) {
+        <label class="chk"><input type="checkbox" [ngModel]="f.isActive" (ngModelChange)="patchList({ isActive: $event })" /> Active</label>
+        @if (f.partyCount) { <div class="hint">{{ f.partyCount }} {{ f.partyCount === 1 ? 'party uses' : 'parties use' }} this list.</div> }
+      }
+      @if (listError()) { <div class="hint e" role="alert">{{ listError() }}</div> }
+      <div class="btns"><button type="button" class="btn" (click)="onDiscard()">Discard</button>
+        <button type="button" class="btn pri" [disabled]="!canSave() || busy()" (click)="onSave()">Save</button></div>
+    </aside>
+  }
+
+  @if (historyOpen() && list(); as l) {
+    <div class="veil dv" (click)="historyOpen.set(false)"></div>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="pl-hist-t">
+      <div class="dh"><h2 id="pl-hist-t">History · {{ l.name }}</h2>
+        <button type="button" class="x big" aria-label="Close" (click)="historyOpen.set(false)"><span class="material-icons">close</span></button></div>
+      <app-finance-history [items]="history()" [changesOf]="historyOf" />
+    </aside>
+  }
+
+  @if (fillOpen() && list(); as l) {
+    <div class="veil" (click)="fillOpen.set(false)"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fill-t">
+      <h2 id="fill-t">Fill rates · {{ l.name }}</h2>
+      <div class="muted">For the {{ total() }} items shown ({{ groupId() == null ? 'all groups' : 'the group chosen' }}{{ find() ? ', found "' + find() + '"' : '' }}).</div>
+      <label class="f gap">Start from</label>
+      <select class="inp" aria-label="Start from" [ngModel]="fill().sourceListId" (ngModelChange)="patchFill({ sourceListId: $event })">
+        <option [ngValue]="null">Item sales rate</option>
+        @for (o of otherLists(); track o.priceListId) { <option [ngValue]="o.priceListId">List: {{ listLabel(o) }}</option> }
+      </select>
+      <div class="row3">
+        <div><label class="f gap">Change</label>
+          <span class="seg2" role="group" aria-label="Up or down">
+            <button type="button" [class.on]="fill().sign === 1" (click)="patchFill({ sign: 1 })">＋</button>
+            <button type="button" [class.on]="fill().sign === -1" (click)="patchFill({ sign: -1 })">－</button>
+          </span></div>
+        <div><label class="f gap" for="fill-pct">By %</label><input id="fill-pct" class="inp" type="number" min="0" max="1000" step="0.01" [ngModel]="fill().percent" (ngModelChange)="patchFill({ percent: $event })" /></div>
+        <div><label class="f gap" for="fill-rnd">Round to</label>
+          <select id="fill-rnd" class="inp" [ngModel]="fill().round" (ngModelChange)="patchFill({ round: $event })">
+            @for (o of roundOptions; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
+          </select></div>
+      </div>
+      <label class="chk"><input type="checkbox" [ngModel]="fill().onlyEmpty" (ngModelChange)="patchFill({ onlyEmpty: $event })" /> Only items without a list rate</label>
+      <div class="note">The rates are marked changed in the grid; nothing is saved until Save.</div>
+      @if (fillError()) { <div class="hint e" role="alert">{{ fillError() }}</div> }
+      <div class="btns"><button type="button" class="btn" (click)="fillOpen.set(false)">Cancel</button>
+        <button type="button" class="btn pri" [disabled]="busy()" (click)="runFill()">Fill rates</button></div>
+    </div>
+  }
+
+  @if (importOpen() && list(); as l) {
+    <div class="veil" (click)="importOpen.set(false)"></div>
+    <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="imp-t">
+      <h2 id="imp-t">Import rates · {{ l.name }}</h2>
+      <div class="muted">An Excel sheet with the columns Code, Rate, Discount %, From qty (row 1 = titles). From qty empty = any quantity. The rates count from {{ dmy(fromDate()) }}.</div>
+      <div class="imp-btns">
+        <label class="btn sm"><span class="material-icons" aria-hidden="true">upload_file</span> Choose file<input type="file" accept=".xlsx" hidden (change)="onFile($event)" /></label>
+        <button type="button" class="link" (click)="template()">Download the template</button>
+      </div>
+      @if (importError()) { <div class="hint e" role="alert">{{ importError() }}</div> }
+      @if (importRowsList().length) {
+        <div class="imp-sum">{{ importReady() }} of {{ importRowsList().length }} rows are ready.</div>
+        <div class="imp">
+          <table>
+            <thead><tr><th>Row</th><th>Code</th><th>Item</th><th class="num">Now</th><th class="num">New</th><th class="num">Disc %</th><th class="num">From qty</th><th></th></tr></thead>
+            <tbody>
+              @for (r of importRowsList(); track r.line) {
+                <tr [class.bad]="!r.ready">
+                  <td>{{ r.line }}</td><td class="mono">{{ r.code || '—' }}</td><td>{{ r.name || '—' }}</td><td class="num">{{ money(r.oldRate) }}</td>
+                  <td class="num">{{ money(r.rate) }}</td><td class="num">{{ r.discountPct ?? '' }}</td><td class="num">{{ r.fromQty ?? '' }}</td>
+                  <td>@if (r.ready) { <span class="ok">Ready</span> } @else { <span class="off">{{ r.problem }}</span> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <div class="btns"><button type="button" class="btn" (click)="importOpen.set(false)">Cancel</button>
+        <button type="button" class="btn pri" [disabled]="importReady() === 0 || busy()" (click)="applyImport()">Mark {{ importReady() }} {{ importReady() === 1 ? 'rate' : 'rates' }} changed</button></div>
+    </div>
+  }
+</div>

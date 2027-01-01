@@ -1,3 +1,4 @@
+import { DialogService } from '../../Services/dialog-service';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { JobAlertsService } from '../../Services/job-alerts-service';
@@ -261,17 +262,17 @@ describe('JobBoardComponent', () => {
     expect(fixture.nativeElement.querySelector('.jb-search')).toBeNull();
   });
 
-  it('withdraws only after the person confirmed, naming the company', () => {
+  it('withdraws only after the person confirmed, naming the company', async () => {
     const fixture = create('applications');
     const c = fixture.componentInstance;
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmSpy = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
 
-    c.withdraw(c.applications()[0]);
+    await c.withdraw(c.applications()[0]);
     expect(calls.some(x => x[0] === 'withdraw')).toBe(false);
     expect(confirmSpy.mock.calls[0][0]).toContain('Hamster A/C will no longer see your profile');
 
-    confirmSpy.mockReturnValue(true);
-    c.withdraw(c.applications()[0]);
+    confirmSpy.mockResolvedValue(true);
+    await c.withdraw(c.applications()[0]);
     expect(calls).toContainEqual(['withdraw', 31]);
     expect(calls.filter(x => x[0] === 'getApplications').length).toBe(2);
     confirmSpy.mockRestore();

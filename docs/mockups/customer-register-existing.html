@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Customer portal: Register with a mobile that is already a customer (mock)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#1e293b;background:#e2e8f0;padding:24px}
+h1{font-size:18px;margin:0 0 4px}.note{color:#475569;margin:0 0 18px;max-width:1000px}h2{font-size:14px;margin:0 0 8px;color:#0f2d4a}
+.row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}.phone{width:390px}
+.card{background:#fff;border:1px solid #cbd5e1;border-top:4px solid #1b4a7a;border-radius:10px;padding:20px}
+.big{font-size:22px;font-weight:700}.sub{color:#64748b;margin-bottom:12px}
+label{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}.in{border:1px solid #cbd5e1;border-radius:8px;height:44px;display:flex;align-items:center;padding:0 12px;color:#1e293b}
+.sb{border:1px solid #1b4a7a;background:#fff;color:#1b4a7a;font:600 13px "Segoe UI",Arial;border-radius:8px;height:44px;width:100%;margin-top:8px}
+.go{border:0;background:#d42b2b;color:#fff;font:600 15px "Segoe UI",Arial;border-radius:8px;height:46px;width:100%;margin-top:18px}.go[disabled]{opacity:.5}
+.info{background:#eef4fa;border:1px solid #b9cde2;border-radius:8px;padding:10px 12px;margin-top:10px;color:#0f2d4a;font-size:13px}
+.ok{background:#ecfdf3;border:1px solid #86c79b;border-radius:8px;padding:10px 12px;margin-top:14px;color:#15803d;font-size:13px}
+.lnk{color:#1b4a7a;font-weight:600;text-decoration:underline}
+</style></head><body>
+<h1>Register here: the mobile is already a customer</h1>
+<p class="note">A customer added by the office registers with the same mobile. The SMS code proves the mobile is theirs; the e-mail and password are then saved on the customer that is there, so the earlier complaints are in My Complaints. Nothing else on the page changes; on a desktop the same card is at the right.</p>
+<div class="row">
+<div class="phone"><h2>1. Register was pressed without the SMS code</h2><div class="card"><div class="big">Create account</div><div class="sub">Arjun Electricals</div>
+<label>Full name</label><div class="in">Rahul Nair</div><label>E-mail</label><div class="in">rahul.nair@example.invalid</div>
+<label>Mobile number</label><div class="in">98470 12345</div>
+<div class="info"><b>You are already a customer here.</b> Enter the SMS code sent to this mobile, and your earlier complaints will be in your account.</div>
+<button class="sb">Send SMS code</button>
+<label>Password</label><div class="in">••••••••</div><button class="go" disabled>Register</button></div></div>
+<div class="phone"><h2>2. The code is typed, Register is pressed</h2><div class="card"><div class="big">Welcome back</div><div class="sub">Sign in to your customer portal</div>
+<div class="ok"><b>Your account is ready.</b> Sign in with your e-mail and the password you chose.</div>
+<label>Email</label><div class="in">rahul.nair@example.invalid</div><label>Password</label><div class="in"></div><button class="go">Sign In</button></div></div>
+<div class="phone"><h2>3. The customer has an e-mail already</h2><div class="card"><div class="big">Create account</div><div class="sub">Arjun Electricals</div>
+<label>Mobile number</label><div class="in">98470 54321</div>
+<div class="info"><b>This mobile has an account already</b>, with the e-mail a•••@example.invalid. <span class="lnk">Sign in</span>, or use Forgot password there. Another e-mail now? Ask Arjun Electricals to change it.</div></div>
+<h2 style="margin-top:20px">4. SMS codes are switched off</h2><div class="card"><div class="info" style="margin-top:0"><b>You are already a customer here.</b> Ask Arjun Electricals to add your e-mail, then use Forgot password on the sign-in page.</div></div></div>
+</div></body></html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Finance › Vouchers › Purchase Order</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1200px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .pill.warn { background: #fdf1e3; color: #8a4b00; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 300px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 8px 8px; border-bottom: 1px solid #eef1f5; font-weight: 700; white-space: nowrap; }
+  td { padding: 7px 8px; border-bottom: 1px solid #f2f4f7; vertical-align: top; }
+  th.r, td.r { text-align: right; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; } .muted { color: #5a6578; font-size: 12px; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 2px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 9px; background: #fff; min-height: 32px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; } .inp.r { text-align: right; }
+  .hint { font-size: 11px; color: #5a6578; margin-top: 3px; } .ok { color: #1e7a45; font-size: 11px; font-weight: 600; }
+  .warnt { color: #8a4b00; font-size: 11px; font-weight: 600; }
+  .vf { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; padding: 16px; align-items: start; }
+  .fc { padding: 0 0 14px; } .fc h3 { margin: 0 0 12px; padding: 11px 16px; font-size: 13.5px; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 12px 12px 0 0; display: flex; gap: 8px; align-items: center; }
+  .hg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 14px; padding: 0 16px; }
+  .s2 { grid-column: span 2; } .s3 { grid-column: span 3; }
+  .next { color: #8a96a8; font-size: 11px; font-weight: 400; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; margin-top: 7px; }
+  .tk { display: inline-block; width: 14px; height: 14px; border: 1px solid #9db4cd; border-radius: 3px; text-align: center; line-height: 12px; font-size: 11px; }
+  .tk.on { background: #1b4a7a; border-color: #1b4a7a; color: #fff; }
+  .lines td { font-size: 12.5px; } .lines .it b { display: block; font-size: 13px; } .lines .it small { color: #5a6578; font-size: 11px; }
+  .tag { font: 700 10px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 5px; margin-left: 4px; }
+  .amt { text-align: right; font: 600 12.5px Consolas, monospace; white-space: nowrap; }
+  tr.cur td { background: #f5f8fb; } tr.cur td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  tr.newl td { color: #8a96a8; } .x { color: #b4bfcd; text-align: center; }
+  .pop { margin: 8px 0 2px; border: 1px solid #c8d2de; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+  .pop h4 { margin: 0; padding: 8px 12px; font-size: 12.5px; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 10px 10px 0 0; display: flex; justify-content: space-between; }
+  .pop .bd { padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .serials { font: 12px/1.7 Consolas, monospace; border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 9px; min-height: 80px; }
+  .pfoot { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 12px; border-top: 1px solid #eef1f5; background: #fbfcfd; border-radius: 0 0 10px 10px; }
+  .sub { display: flex; justify-content: space-between; padding: 6px 16px; font-size: 12.5px; } .sub b { font-family: Consolas, monospace; }
+  .sub.big { font-size: 15px; font-weight: 700; border-top: 2px solid #dce3ec; padding-top: 10px; margin-top: 4px; }
+  .sub.minus b { color: #8a4b00; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 12px; margin-top: 12px; }
+  .side h3 { margin: 0 0 8px; font-size: 13px; } .side { padding: 12px 16px; }
+  .side .row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px dashed #eef1f5; }
+  .side .bigv { font: 700 18px Consolas, monospace; }
+  .post td { font-size: 12px; padding: 5px 8px; } .dc { font: 700 11px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .dc.cr { color: #8a4b00; background: #fdf1e3; }
+  .toast { display: inline-flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #f3c2c2; border-left: 4px solid #d42b2b; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  .toast.w { border-color: #f0d9b5; border-left-color: #c77700; }
+  .cancelled td { color: #9aa5b5; text-decoration: line-through; } .cancelled td.st { text-decoration: none; color: #d42b2b; font-weight: 600; }
+  .st.ok { color: #1e7a45; font-weight: 600; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .nar { padding: 0 16px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .vf { grid-template-columns: 1fr; padding: 10px; gap: 10px; } .phone .hg { grid-template-columns: 1fr 1fr; padding: 0 12px; }
+  .lc { padding: 10px 12px; border-bottom: 1px solid #f2f4f7; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+  .lc b { font-size: 13px; } .lc small { color: #5a6578; font-size: 11.5px; grid-column: 1; }
+  .addl { margin: 10px 12px; text-align: center; border: 1px dashed #9db4cd; border-radius: 8px; padding: 8px; color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .sticky { display: flex; justify-content: space-between; padding: 10px 12px; background: #fbfcfd; border-top: 2px solid #dce3ec; font-size: 13px; font-weight: 700; border-radius: 0 0 12px 12px; }
+  .sheet .hg { padding: 0 12px 12px; }
+</style></head><body>
+<style>
+  .stp { display: flex; gap: 0; align-items: center; padding: 10px 16px; font-size: 12px; color: #8a96a8; flex-wrap: wrap; }
+  .stp span { padding: 3px 10px; border: 1px solid #dce3ec; border-radius: 12px; background: #fff; }
+  .stp span.done { color: #1e7a45; border-color: #bfe3cd; background: #eef8f2; font-weight: 600; }
+  .stp span.now { color: #fff; background: #1b4a7a; border-color: #1b4a7a; font-weight: 600; }
+  .stp i { width: 18px; height: 1px; background: #c8d2de; display: inline-block; }
+  .apv { display: flex; gap: 10px; align-items: center; margin: 16px 16px 0; background: #fdf8ef; border: 1px solid #f0d9b5; border-left: 4px solid #c77700; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #6b4300; }
+  .apv .btn { margin-left: auto; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .pend { font-size: 11px; color: #5a6578; } .pend b { color: #1b4a7a; }
+  .bar2 { height: 5px; border-radius: 3px; background: #eef1f5; overflow: hidden; margin-top: 3px; } .bar2 i { display: block; height: 100%; background: #1e7a45; }
+  .stt { font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; }
+  .stt.open { color: #1b4a7a; background: #eef3f9; } .stt.part { color: #8a4b00; background: #fdf1e3; } .stt.done { color: #1e7a45; background: #e3f3ea; }
+  .stt.apr { color: #6b4300; background: #fdf1e3; border: 1px dashed #c77700; } .stt.sc { color: #5a6578; background: #f1f3f6; } .stt.can { color: #d42b2b; background: #fdecec; }
+</style>
+<h1>Finance › Vouchers › Purchase Order (Alt+F4)</h1>
+<p class="lead">An order to a supplier: items, quantities, rates and the date they are due. It moves no stock and no money. The Goods Received (GRV) and the Purchase bill pick its open lines, so each line shows what is still to come. Above the approval amount set in Finance Settings › Approvals, the order waits for the approver before it can be received.</p>
+
+<div class="cap">Order cycle (each step picks the open lines of the step before; every step can also be made on its own)</div>
+<div class="stp"><span class="now">Purchase Order</span><i></i><span>Goods Received (GRV) · stock in</span><i></i><span>Purchase bill · supplier to pay, GST</span><i></i><span>Purchase Return · stock out, debit note</span></div>
+
+<div class="cap">Desktop · New purchase order · 2 items, one already partly received is shown in the next screen</div>
+<div class="frame">
+  <div class="tb"><span class="b off"><i>＋</i>New<small>Alt+F4</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>↶</i>Discard<small>Esc</small></span><span class="b"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b off"><i>🖶</i>Print<small>Alt+P</small></span><span class="b off"><i>⊘</i>Cancel<small>Alt+D</small></span><span class="sep"></span><span class="b off"><i>‹</i>Previous<small>PgUp</small></span><span class="b off"><i>›</i>Next<small>PgDn</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Vouchers</small><b>New purchase order</b><span class="pill">Editing</span></span></div>
+  <div class="vf">
+    <div>
+      <div class="card fc"><h3>Purchase order</h3>
+        <div class="hg">
+          <div><label>Series</label><div class="inp">Main ▾</div></div>
+          <div><label>Number <span class="next">given on save</span></label><div class="inp mono dis">next: PO/0012</div></div>
+          <div><label>Date <kbd>F2</kbd></label><div class="inp">23-12-2026 📅</div></div>
+          <div><label>Branch</label><div class="inp dis">Koratty</div></div>
+          <div class="s2"><label>Supplier <span class="req">*</span></label><div class="inp"><b>Kerala Electricals Supply</b></div><div class="hint">32AABCZ1234F1ZT · 32 Kerala · CGST + SGST · 30 credit days</div></div>
+          <div><label>Due by <span class="req">*</span></label><div class="inp">30-12-2026</div><div class="hint">Lines can have their own date</div></div>
+          <div><label>Deliver to</label><div class="inp">Main godown ▾</div></div>
+          <div><label>Supplier quote ref</label><div class="inp mono">Q-4471</div></div>
+          <div><label>Payment terms</label><div class="inp">30 days ▾</div></div>
+          <div class="s2"><label>Raised by</label><div class="inp dis">Leo Joseph</div></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <table class="lines">
+          <tr><th style="width:28px">#</th><th>Item</th><th class="r" style="width:70px">Qty</th><th style="width:52px">Unit</th><th class="r" style="width:96px">Rate</th><th class="r" style="width:62px">Disc %</th><th class="r" style="width:62px">GST</th><th class="r" style="width:110px">Amount</th><th style="width:100px">Due by</th><th style="width:24px"></th></tr>
+          <tr><td class="muted">1</td><td class="it"><b>Compressor relay</b><small>CR-220 · stock 5 NOS · reorder 10 · last rate 180.00</small></td><td class="amt">20</td><td>NOS</td><td class="amt">180.00</td><td class="amt">5</td><td class="amt">18%</td><td class="amt">4,035.60</td><td class="muted">30-12-2026</td><td class="x">✕</td></tr>
+          <tr class="cur"><td class="muted">2</td><td class="it"><b>Split AC 1.5 ton Inverter 5 star</b><small>SAC-15 · stock 3 NOS · on order 0 · last rate 36,900.00</small></td><td class="amt">4</td><td>NOS</td><td class="amt">36,900.00</td><td class="amt"></td><td class="amt">28%</td><td class="amt">1,88,928.00</td><td class="muted">05-01-2027</td><td class="x">✕</td></tr>
+          <tr class="newl"><td>3</td><td colspan="9">Item: name, code or barcode · <kbd>Alt+C</kbd> new item · <kbd>Alt+R</kbd> add the items below reorder level</td></tr>
+        </table>
+      </div>
+      <div class="two">
+        <div class="card fc"><h3>Terms and narration</h3>
+          <div class="nar"><div class="inp" style="min-height:44px">Deliver to Koratty, Main godown. Freight paid by the supplier. Warranty cards with each AC.</div>
+          <div class="hint">Printed under the lines. Last used: <span class="pill">Freight paid by supplier</span> <span class="pill">Door delivery</span></div></div>
+        </div>
+        <div class="card" style="padding:10px 0 12px">
+          <div class="sub"><span>Gross</span><b>1,51,200.00</b></div>
+          <div class="sub minus"><span>Discount</span><b>−180.00</b></div>
+          <div class="sub"><span>Taxable</span><b>1,51,020.00</b></div>
+          <div class="sub"><span>GST (estimate)</span><b>41,943.60</b></div>
+          <div class="sub big"><span>Order value</span><b>1,92,963.60</b></div>
+          <div class="sub"><span class="warnt">Above 1,00,000.00: needs approval by Accounts Manager</span><span></span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card side"><h3>Kerala Electricals Supply <span class="muted">· supplier</span></h3>
+        <div class="row"><span>Balance at Koratty</span><b>42,500.00 Cr</b></div>
+        <div class="row"><span>Open orders</span><b>1 · 9,440.00</b></div>
+        <div class="row"><span>Goods received, not billed</span><b>0.00</b></div>
+      </div>
+      <div class="card side" style="margin-top:12px"><h3>Split AC 1.5 ton <span class="muted">· line 2</span></h3>
+        <div class="row"><span>Stock (all godowns)</span><b>3 NOS</b></div>
+        <div class="row"><span>On order (open POs)</span><b>0 NOS</b></div>
+        <div class="row"><span>Last 3 purchases</span><b>36,900 · 36,500 · 35,800</b></div>
+      </div>
+      <div class="card side" style="margin-top:12px"><h3>History</h3><div class="muted">A new order has no history yet.</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Desktop · A saved order waiting for approval, then partly received</div>
+<div class="grid2">
+<div class="frame" style="width:760px">
+  <div class="tb"><span class="b"><i>＋</i>New</span><span class="b"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print</span><span class="b"><i>⊘</i>Cancel</span><span class="sep"></span><span class="b"><i>✓</i>Approve<small>Alt+O</small></span><span class="b"><i>↩</i>Send back</span>
+    <span class="t"><small>PO/0012 · 23-12-2026</small><b>Purchase order</b><span class="stt apr">Waiting for approval</span></span></div>
+  <div class="apv">⏳ Order value 1,92,963.60 is above 1,00,000.00: Accounts Manager approves. It cannot be received until then. <span class="btn">Send back with a reason</span><span class="btn pri">Approve</span></div>
+  <div style="padding:16px"><div class="card"><table class="lines">
+    <tr><th>#</th><th>Item</th><th class="r">Ordered</th><th class="r">Received</th><th class="r">Pending</th><th class="r">Rate</th><th class="r">Amount</th></tr>
+    <tr><td class="muted">1</td><td class="it"><b>Compressor relay</b></td><td class="amt">20</td><td class="amt">0</td><td class="amt">20</td><td class="amt">180.00</td><td class="amt">4,035.60</td></tr>
+    <tr><td class="muted">2</td><td class="it"><b>Split AC 1.5 ton Inverter 5 star</b></td><td class="amt">4</td><td class="amt">0</td><td class="amt">4</td><td class="amt">36,900.00</td><td class="amt">1,88,928.00</td></tr>
+  </table></div></div>
+</div>
+<div class="frame" style="width:760px">
+  <div class="tb"><span class="b"><i>＋</i>New</span><span class="b"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print</span><span class="b"><i>⊘</i>Cancel</span><span class="sep"></span><span class="b"><i>⇥</i>Receive<small>Alt+G</small></span><span class="b"><i>✂</i>Short-close</span>
+    <span class="t"><small>PO/0012 · approved by Anitha Mathew</small><b>Purchase order</b><span class="stt part">Partly received</span></span></div>
+  <div style="padding:16px"><div class="card"><table class="lines">
+    <tr><th>#</th><th>Item</th><th class="r">Ordered</th><th class="r">Received</th><th class="r">Pending</th><th style="width:150px">Progress</th></tr>
+    <tr><td class="muted">1</td><td class="it"><b>Compressor relay</b><small>GRV/0021 · 26-12-2026 · 20</small></td><td class="amt">20</td><td class="amt">20</td><td class="amt">0</td><td><div class="pend"><b>Received</b></div><div class="bar2"><i style="width:100%"></i></div></td></tr>
+    <tr><td class="muted">2</td><td class="it"><b>Split AC 1.5 ton Inverter 5 star</b><small>GRV/0021 · 26-12-2026 · 2</small></td><td class="amt">4</td><td class="amt">2</td><td class="amt">2</td><td><div class="pend">2 of 4 · due 05-01-2027</div><div class="bar2"><i style="width:50%"></i></div></td></tr>
+  </table>
+  <div class="foot"><span>Short-close: the pending 2 will not come; asks for a reason, kept in History. The order is then Closed.</span></div></div></div>
+</div>
+</div>
+
+<div class="grid2">
+<div>
+<div class="cap">Refusals and warnings</div>
+<span class="toast">⚠ Choose the supplier.</span><br><br>
+<span class="toast">⚠ Type a quantity above 0 for Compressor relay.</span><br><br>
+<span class="toast">⚠ PO/0012 has goods received (GRV/0021). Change or cancel the GRV first; only the pending quantity can be lowered.</span><br><br>
+<span class="toast">⚠ PO/0012 is waiting for approval: it cannot be received yet.</span><br><br>
+<span class="toast w">⚠ The rate of Split AC 1.5 ton (38,500.00) is 4% above the last purchase (36,900.00).</span><br><br>
+<span class="toast">⚠ Only the Accounts Manager role approves orders above 1,00,000.00.</span>
+</div>
+<div>
+<div class="cap">After approval, a changed order</div>
+<div class="card side" style="width:520px">An approved order that is edited goes back to <b>Waiting for approval</b> when its value rises above the limit or any rate goes up; a lower quantity or a later due date keeps the approval. History lists who approved, sent back (with the reason) and short-closed.</div>
+</div>
+</div>
+
+<div class="cap">Desktop · Finance › Vouchers › Purchase Order (the list)</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>＋</i>New<small>Alt+F4</small></span><span class="b"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⊘</i>Cancel<small>Alt+D</small></span><span class="sep"></span><span class="b"><i>⇥</i>Receive<small>Alt+G</small></span><span class="b"><i>⇩</i>Excel</span>
+    <span class="t"><small>Finance › Vouchers</small><b>Purchase Order</b><span class="pill">Open · 4 orders</span></span></div>
+  <div style="padding:16px"><div class="card">
+    <div class="bar"><span class="find">⌕ Find number, supplier, item, quote ref</span><span class="chips"><span class="on">Open 4</span><span>Waiting approval 1</span><span>Overdue 1</span><span>Closed</span><span>All</span></span><span class="chips"><span>This month</span><span class="on">This FY</span><span>From – To</span></span></div>
+    <table>
+      <tr><th style="width:100px">Date</th><th style="width:100px">Number</th><th>Supplier</th><th style="width:100px">Due by</th><th class="r" style="width:120px">Order value</th><th style="width:170px">Received</th><th style="width:150px">Status</th></tr>
+      <tr class="sel"><td>23-12-2026</td><td class="sym">PO/0012</td><td>Kerala Electricals Supply</td><td>05-01-2027</td><td class="amt">1,92,963.60</td><td><div class="pend">22 of 24</div><div class="bar2"><i style="width:92%"></i></div></td><td><span class="stt part">Partly received</span></td></tr>
+      <tr><td>22-12-2026</td><td class="sym">PO/0011</td><td>Anand Hardware Stores</td><td>24-12-2026</td><td class="amt">1,18,000.00</td><td><div class="pend">0 of 50</div><div class="bar2"><i style="width:0"></i></div></td><td><span class="stt apr">Waiting for approval</span></td></tr>
+      <tr><td>15-12-2026</td><td class="sym">PO/0010</td><td>Kerala Electricals Supply</td><td style="color:#d42b2b;font-weight:600">20-12-2026 · 3 days late</td><td class="amt">9,440.00</td><td><div class="pend">0 of 40</div><div class="bar2"><i style="width:0"></i></div></td><td><span class="stt open">Open</span></td></tr>
+      <tr><td>10-12-2026</td><td class="sym">PO/0009</td><td>Anand Hardware Stores</td><td>12-12-2026</td><td class="amt">23,600.00</td><td><div class="pend">18 of 20 · short-closed</div><div class="bar2"><i style="width:90%"></i></div></td><td><span class="stt sc">Closed</span></td></tr>
+    </table>
+    <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+G</kbd> receive the selected order (opens a GRV with its pending lines)</span><span>Newest number first</span></div>
+  </div></div>
+</div>
+
+<div class="cap">Phone · 390px · new order, and the list</div>
+<div class="grid2">
+<div class="frame phone">
+  <div class="tb"><span class="b off"><i>＋</i>New</span><span class="b"><i>↶</i>Discard</span><span class="b"><i>💾</i>Save</span><span class="b off"><i>🖶</i>Print</span><span class="b off"><i>⊘</i>Cancel</span><span class="b off"><i>‹</i></span><span class="b off"><i>›</i></span></div>
+  <div class="vf">
+    <div class="card fc"><h3>New purchase order <span class="pill">Editing</span></h3>
+      <div class="hg">
+        <div><label>Series</label><div class="inp">Main ▾</div></div>
+        <div><label>Date</label><div class="inp">23-12-2026</div></div>
+        <div style="grid-column: span 2"><label>Supplier</label><div class="inp"><b>Kerala Electricals Supply</b></div></div>
+        <div><label>Due by</label><div class="inp">30-12-2026</div></div>
+        <div><label>Deliver to</label><div class="inp">Main godown ▾</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lc"><b>Compressor relay</b><span class="amt">4,035.60</span><small>20 NOS × 180.00 · 5% off · 18%</small></div>
+      <div class="lc"><b>Split AC 1.5 ton</b><span class="amt">1,88,928.00</span><small>4 NOS × 36,900.00 · 28% · due 05-01-2027</small></div>
+      <div class="addl">＋ Add item</div>
+      <div class="sticky"><span>Order value</span><span>1,92,963.60</span></div>
+    </div>
+  </div>
+</div>
+<div class="frame phone">
+  <div class="vf">
+    <div class="card"><div class="bar"><span class="chips" style="flex:1"><span class="on">Open</span><span>Approval</span><span>Overdue</span><span>All</span></span></div>
+      <div class="lc"><b>PO/0012 · Kerala Electricals</b><span class="amt">1,92,963.60</span><small>23-12 · due 05-01 · 22 of 24 · <span class="stt part">Partly received</span></small></div>
+      <div class="lc"><b>PO/0011 · Anand Hardware</b><span class="amt">1,18,000.00</span><small>22-12 · due 24-12 · <span class="stt apr">Waiting for approval</span></small></div>
+      <div class="lc"><b>PO/0010 · Kerala Electricals</b><span class="amt">9,440.00</span><small>15-12 · <span style="color:#d42b2b">3 days late</span> · <span class="stt open">Open</span></small></div>
+    </div>
+  </div>
+</div>
+</div>
+</body></html>

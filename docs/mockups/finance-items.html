@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance › Masters › Items</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<style>
+  .page.wide { grid-template-columns: minmax(0, 1fr) 460px; }
+  .sec { border-top: 1px solid #eef1f5; margin-top: 12px; padding-top: 4px; }
+  .sec h4 { margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #1b4a7a; display: flex; justify-content: space-between; }
+  .sec h4 small { text-transform: none; letter-spacing: 0; color: #8a96a8; font-weight: 500; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .seg2 { display: inline-flex; border: 1px solid #c8d2de; border-radius: 8px; overflow: hidden; }
+  .seg2 span { padding: 6px 14px; font-size: 12.5px; color: #33425c; border-right: 1px solid #e3e9f1; } .seg2 span:last-child { border-right: 0; }
+  .seg2 span.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  .ck { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #33425c; margin: 8px 0 0; }
+  .ck i { width: 14px; height: 14px; border: 1px solid #9aa8ba; border-radius: 3px; display: inline-block; text-align: center; font: 700 10px/12px Arial; color: #fff; font-style: normal; }
+  .ck i.on { background: #1b4a7a; border-color: #1b4a7a; }
+  .ckrow { display: flex; gap: 18px; flex-wrap: wrap; }
+  .src { font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+  .src.p { background: #eef3f9; color: #1b4a7a; } .src.s { background: #fdf0e3; color: #8a4b0f; } .src.f { background: #f2f4f7; color: #5a6578; }
+  .hsn { font: 600 12px Consolas, monospace; color: #0f1b3d; }
+  .gst { font-weight: 700; white-space: nowrap; } .r { text-align: right; } .dash { color: #b4bfcd; }
+  .utab { width: 100%; font-size: 12.5px; } .utab td { padding: 5px 4px; border-bottom: 1px solid #f2f4f7; } .utab th { padding: 5px 4px; }
+  .link { color: #1b4a7a; font-weight: 600; font-size: 12px; }
+  .shared { font-size: 10px; color: #8a4b0f; background: #fdf0e3; border-radius: 8px; padding: 0 6px; margin-left: 6px; font-weight: 700; }
+  .warn { display: flex; gap: 8px; background: #fef8e7; border: 1px solid #f3e2b0; border-left: 3px solid #c58a00; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #5c4400; margin-top: 10px; }
+  .stat { display: flex; gap: 10px; margin: 10px 0; } .stat div { flex: 1; border: 1px solid #e3e9f1; border-radius: 8px; padding: 8px 10px; } .stat b { display: block; font-size: 17px; }
+  .erp { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; padding: 14px 16px; }
+  .erp .tabs { display: flex; gap: 4px; border-bottom: 1px solid #e3e9f1; margin: 6px 0 12px; }
+  .erp .tabs span { padding: 7px 14px; font-size: 12.5px; color: #5a6578; } .erp .tabs span.on { color: #1b4a7a; font-weight: 700; box-shadow: inset 0 -2px 0 #d42b2b; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 12.5px; } .kv span:nth-child(odd) { color: #5a6578; }
+  .phone .page.wide { grid-template-columns: 1fr; }
+  .phone .row3 { grid-template-columns: 1fr 1fr; }
+  .chips2 { margin-top: 0; }
+</style>
+
+<h1>Finance › Masters › Items</h1>
+<p class="lead">Stock items and services. Every product and spare part of the ERP gets one Finance item, linked to it; items that exist only in Finance (services, consumables) need no product. Name, code, HSN, MRP and sales rate stay the same in both places. GST is not typed on the item: it comes from the HSN master (page 22) for the voucher date. Stock is "—" until stock openings and vouchers come.</p>
+
+<div class="cap">Desktop · the list, a new item being created</div>
+<div class="frame">
+  <div class="tb">
+    <span class="b"><i>＋</i>New<small>Alt+N</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b"><i>⎙</i>Print<small>Alt+P</small></span><span class="b off"><i>⊘</i>Deactivate<small>Alt+D</small></span>
+    <span class="sep"></span><span class="b off"><i>‹</i>Previous<small>PgUp</small></span><span class="b off"><i>›</i>Next<small>PgDn</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span><span class="b"><i>⤓</i>Excel<small>Alt+X</small></span>
+    <span class="t"><small>Finance › Masters</small><b>Items</b><span class="pill">463 items · 38 groups</span></span>
+  </div>
+  <div class="page wide">
+    <div class="card">
+      <div class="bar">
+        <span class="find">⌕ Code, name, part no., barcode, HSN…</span>
+        <span class="chips"><span class="on">All <small>463</small></span><span>Goods <small>451</small></span><span>Services <small>12</small></span></span>
+        <span class="inp" style="min-height:0;padding:6px 10px">Group: All groups ▾</span>
+        <span class="tog"><i></i> Show inactive</span>
+      </div>
+      <div class="bar" style="padding-top:0;border-bottom:1px solid #eef1f5">
+        <span class="chips"><span class="on">Any source</span><span>From products <small>120</small></span><span>From spare parts <small>331</small></span><span>Finance only <small>12</small></span></span>
+      </div>
+      <table>
+        <thead><tr><th>Code</th><th>Name</th><th>Group</th><th>Unit</th><th>HSN/SAC</th><th>GST today</th><th class="r">Stock</th><th class="r">Sales rate</th><th class="r">MRP</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td class="sym">AC-15S</td><td>Split AC 1.5 Ton 5 Star</td><td class="muted">Air conditioners</td><td>NOS</td><td class="hsn">8415</td><td class="gst">18%</td><td class="r dash">—</td><td class="r">42,500.00</td><td class="r">48,990.00</td><td><span class="src p">Product</span></td></tr>
+          <tr><td class="sym">AC-10W</td><td>Window AC 1 Ton</td><td class="muted">Air conditioners</td><td>NOS</td><td class="hsn">8415</td><td class="gst">18%</td><td class="r dash">—</td><td class="r">28,900.00</td><td class="r">32,490.00</td><td><span class="src p">Product</span></td></tr>
+          <tr><td class="sym">SP-0042</td><td>Compressor relay</td><td class="muted">Spare parts</td><td>NOS</td><td class="hsn">8536</td><td class="gst">18%</td><td class="r dash">—</td><td class="r">450.00</td><td class="r">520.00</td><td><span class="src s">Spare part</span></td></tr>
+          <tr><td class="sym">SP-0107</td><td>Copper pipe 1/4 inch</td><td class="muted">Spare parts</td><td>MTR</td><td class="hsn">7411</td><td class="gst">18%</td><td class="r dash">—</td><td class="r">380.00</td><td class="r">—</td><td><span class="src s">Spare part</span></td></tr>
+          <tr><td class="sym">SP-0118</td><td>Refrigerant gas R32 (kg)</td><td class="muted">Spare parts</td><td>KG</td><td class="hsn">2903</td><td class="gst">18%</td><td class="r dash">—</td><td class="r">900.00</td><td class="r">—</td><td><span class="src s">Spare part</span></td></tr>
+          <tr><td class="sym">SRV-INST</td><td>Installation charges</td><td class="muted">Services</td><td>JOB</td><td class="hsn">998717</td><td class="gst">18%</td><td class="r dash">—</td><td class="r">1,500.00</td><td class="r">—</td><td><span class="src f">Finance</span></td></tr>
+          <tr><td class="sym">SRV-AMC</td><td>Annual maintenance contract</td><td class="muted">Services</td><td>NOS</td><td class="hsn">998719</td><td class="gst">18%</td><td class="r dash">—</td><td class="r">3,500.00</td><td class="r">—</td><td><span class="src f">Finance</span></td></tr>
+          <tr class="sel"><td class="sym">SP-0201</td><td>Capacitor 45 MFD</td><td class="muted">Spare parts</td><td>NOS</td><td class="hsn">8532</td><td class="gst">18%</td><td class="r dash">—</td><td class="r">260.00</td><td class="r">300.00</td><td class="muted">not saved</td></tr>
+          <tr><td colspan="10" class="muted">… 100 a page, more load as you scroll</td></tr>
+        </tbody>
+      </table>
+      <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new</span><span><kbd>Ctrl+F</kbd> find</span><span>Stock shows "—" until stock openings (next pages)</span></div>
+    </div>
+
+    <div>
+      <div class="card sd">
+        <h2>New item</h2>
+        <div class="crumb">Finance › Masters › Items</div>
+        <div class="sec" style="border-top:0;margin-top:0">
+          <h4>Basic</h4>
+          <label>Type</label><span class="seg2"><span class="on">Goods</span><span>Service</span></span>
+          <label>Name <span class="req">*</span></label><div class="inp">Capacitor 45 MFD</div>
+          <div class="row2">
+            <div><label>Code</label><div class="inp mono">SP-0201</div></div>
+            <div><label>Barcode</label><div class="inp mono dis">scan or type</div></div>
+          </div>
+          <label>Group <span class="req">*</span></label><div class="inp">Spare parts ▾ <span class="muted" style="float:right">＋ New group  Alt+G</span></div>
+          <label>Description</label><div class="inp dis">Printed under the item when ticked on the voucher</div>
+        </div>
+        <div class="sec">
+          <h4>Units</h4>
+          <div class="row2">
+            <div><label>Base unit <span class="req">*</span></label><div class="inp">NOS · Numbers ▾</div></div>
+            <div><label>GST report unit</label><div class="inp">NOS (UQC NOS) ▾</div></div>
+          </div>
+          <label>Other units</label>
+          <table class="utab"><thead><tr><th>Unit</th><th>1 unit =</th><th>Purchase</th><th>Sales</th></tr></thead>
+            <tbody><tr><td>BOX</td><td>10 NOS</td><td>● default</td><td>○</td></tr><tr><td colspan="4" class="link">＋ Add unit</td></tr></tbody></table>
+        </div>
+        <div class="sec">
+          <h4>Tax <small>rate from the HSN master</small></h4>
+          <div class="row2">
+            <div><label>HSN/SAC</label><div class="inp mono">8532 ▾</div><div class="hint">Electrical capacitors, fixed, variable…</div></div>
+            <div><label>Taxability</label><div class="inp">Taxable ▾</div></div>
+          </div>
+          <div class="note">ⓘ GST today: <b>&nbsp;18%</b>&nbsp;(CGST 9 + SGST 9). A voucher takes the rate of its own date.</div>
+          <label>Input credit</label><div class="inp">Inputs ▾</div>
+        </div>
+        <div class="sec">
+          <h4>Stock and rates</h4>
+          <div class="ckrow"><span class="ck"><i class="on">✓</i>Maintain stock</span><span class="ck"><i></i>Track batch</span><span class="ck"><i></i>Track expiry</span><span class="ck"><i class="on">✓</i>Track serial numbers</span></div>
+          <div class="row2">
+            <div><label>Costing</label><div class="inp">Tenant setting (Average) ▾</div></div>
+            <div><label>Negative stock</label><div class="inp">Tenant setting (Warn) ▾</div></div>
+          </div>
+          <div class="row2">
+            <div><label>Reorder level</label><div class="inp">20</div></div>
+            <div><label>Minimum order qty</label><div class="inp">50</div></div>
+          </div>
+          <div class="row3">
+            <div><label>Purchase rate</label><div class="inp r">180.00</div></div>
+            <div><label>Sales rate</label><div class="inp r">260.00</div></div>
+            <div><label>MRP</label><div class="inp r">300.00</div></div>
+          </div>
+          <span class="ck"><i></i>Rates include GST</span>
+        </div>
+        <div class="btns"><span class="btn">Discard</span><span class="btn pri">Save</span></div>
+      </div>
+      <div class="card side2"><h3>Linked to</h3><div class="muted">Finance only. A spare part made later from the Spare parts screen links itself.</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Desktop · an item from a spare part, open</div>
+<div class="frame">
+  <div class="page wide">
+    <div class="card" style="padding:14px"><div class="muted">(the list as above, with SP-0042 selected)</div></div>
+    <div>
+      <div class="card sd">
+        <h2>Compressor relay</h2>
+        <div class="crumb">SP-0042 · Spare parts · fields marked <span class="shared">shared</span> are also on the Spare parts screen</div>
+        <div class="sec" style="border-top:0;margin-top:0">
+          <h4>Basic</h4>
+          <label>Name <span class="req">*</span><span class="shared">shared</span></label><div class="inp">Compressor relay</div>
+          <div class="row2">
+            <div><label>Code / part no.<span class="shared">shared</span></label><div class="inp mono">SP-0042</div></div>
+            <div><label>Group</label><div class="inp">Spare parts ▾</div></div>
+          </div>
+        </div>
+        <div class="sec">
+          <h4>Units</h4>
+          <div class="row2">
+            <div><label>Base unit 🔒</label><div class="inp dis">NOS</div><div class="hint">Locked: used on vouchers.</div></div>
+            <div><label>GST report unit</label><div class="inp">NOS ▾</div></div>
+          </div>
+        </div>
+        <div class="sec">
+          <h4>Tax</h4>
+          <div class="row2">
+            <div><label>HSN/SAC<span class="shared">shared</span></label><div class="inp mono">8536 ▾</div></div>
+            <div><label>Taxability</label><div class="inp">Taxable ▾</div></div>
+          </div>
+          <div class="note">ⓘ GST today: <b>&nbsp;18%</b>&nbsp;(CGST 9 + SGST 9).</div>
+        </div>
+        <div class="sec">
+          <h4>Stock and rates</h4>
+          <div class="row3">
+            <div><label>Purchase rate</label><div class="inp r">310.00</div></div>
+            <div><label>Sales rate<span class="shared">shared</span></label><div class="inp r">450.00</div></div>
+            <div><label>MRP<span class="shared">shared</span></label><div class="inp r">520.00</div></div>
+          </div>
+        </div>
+        <div class="btns"><span class="btn">Discard</span><span class="btn pri">Save</span></div>
+      </div>
+      <div class="card side2"><h3>Linked to</h3><div><span class="src s">Spare part</span> SP-0042 · Compressor relay &nbsp;<span class="link">Open ›</span></div></div>
+      <div class="card side2"><h3>History</h3>
+        <div class="hist"><b>Altered</b> Anil Kumar · 22-12-2026 · Sales rate 420.00 → 450.00 (on the Spare parts screen)</div>
+        <div class="hist" style="margin-top:6px"><b>Created</b> Diya Menon · 20-12-2026 · from spare parts (Create items)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Finance Settings › Inventory · new card (owner)</div>
+<div class="card" style="padding:14px 16px;max-width:760px">
+  <h3 style="margin:0 0 2px;font-size:14px">Items from products and spare parts</h3>
+  <div class="muted">Makes one Finance item for every product and spare part that has none. Safe to press again.</div>
+  <div class="stat"><div><span class="muted">Products</span><b>120</b></div><div><span class="muted">Spare parts</span><b>340</b></div><div><span class="muted">Items made</span><b>451</b></div><div><span class="muted">Still without an item</span><b>9</b></div></div>
+  <div class="muted">Product categories become item groups (sub-category under its category). Spare parts go under "Spare parts". Base unit NOS. HSN, MRP and sales rate are copied.</div>
+  <div class="warn">⚠ 4 products have their own GST % different from their HSN: GST now comes from the HSN master. <span class="link">&nbsp;See the list ›</span></div>
+  <div class="btns"><span class="btn pri">Create items (9)</span></div>
+</div>
+
+<div class="cap">Spare parts screen (existing) · Finance strip when Finance is on</div>
+<div class="erp" style="max-width:760px">
+  <b>Spare part · Compressor relay</b>
+  <div class="tabs"><span>Details</span><span class="on">Finance</span></div>
+  <div class="kv">
+    <span>Finance item</span><span>Compressor relay <span class="link">Open in Finance ›</span></span>
+    <span>Group</span><span>Spare parts</span>
+    <span>Unit</span><span>NOS</span>
+    <span>HSN · GST today</span><span><span class="hsn">8536</span> · 18% (taxable)</span>
+    <span>Stock</span><span class="dash">— (comes with stock openings)</span>
+  </div>
+  <div class="hint" style="margin-top:10px">One item, the same values everywhere: name, part number, HSN, MRP, sales rate, group and active saved here change the Finance item too, and the GST % here follows the HSN master. When Finance is off, this tab is not shown.</div>
+</div>
+
+<div class="cap">Refusals (shown under the field)</div>
+<div class="card" style="padding:12px 16px;max-width:760px">
+  <div class="err">• Name: "Capacitor 45 MFD" is already an item.</div>
+  <div class="err">• Code: SP-0201 is already used by "Capacitor 45 MFD (old)".</div>
+  <div class="err">• Base unit: locked, the item is used on vouchers or has an opening.</div>
+  <div class="err">• Other units: BOX is already in the list / the factor must be more than 0 / the base unit cannot be added again.</div>
+  <div class="err">• Track expiry needs Track batch. A service cannot maintain stock.</div>
+  <div class="err">• HSN/SAC: 8599 is not in your HSN list. A service needs a SAC (99…).</div>
+  <div class="err">• Track serial numbers cannot be turned off while the item has stock.</div>
+  <div class="err">• Someone else changed this item. Open it again to see the new values.</div>
+</div>
+
+<div class="cap">Phone · 390 px · list and item</div>
+<div class="grid2">
+  <div class="frame phone">
+    <div class="tb"><span class="b"><i>＋</i>New</span><span class="b off"><i>✎</i>Edit</span><span class="b"><i>💾</i>Save</span><span class="b"><i>⎙</i>Print</span><span class="b"><i>⌕</i>Find</span><span class="b"><i>⤓</i>Excel</span></div>
+    <div class="page">
+      <div class="card">
+        <div class="bar"><span class="find">⌕ Code, name, HSN…</span><span class="chips"><span class="on">All</span><span>Goods</span><span>Services</span></span><span class="inp" style="min-height:0;padding:6px 10px;width:100%">Group: All groups ▾</span></div>
+        <div class="pc"><div class="l"><b>Split AC 1.5 Ton 5 Star</b><span class="muted">AC-15S · NOS · HSN 8415 · 18%</span></div><div class="r">42,500.00<br><span class="src p">Product</span></div></div>
+        <div class="pc sel"><div class="l"><b>Compressor relay</b><span class="muted">SP-0042 · NOS · HSN 8536 · 18%</span></div><div class="r">450.00<br><span class="src s">Spare part</span></div></div>
+        <div class="pc"><div class="l"><b>Copper pipe 1/4 inch</b><span class="muted">SP-0107 · MTR · HSN 7411 · 18%</span></div><div class="r">380.00<br><span class="src s">Spare part</span></div></div>
+        <div class="pc"><div class="l"><b>Installation charges</b><span class="muted">SRV-INST · JOB · SAC 998717 · 18%</span></div><div class="r">1,500.00<br><span class="src f">Finance</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="frame phone">
+    <div class="page wide">
+      <div class="card sd">
+        <h2>Compressor relay</h2>
+        <div class="crumb">SP-0042 · Spare parts</div>
+        <div class="sec" style="border-top:0;margin-top:0"><h4>Basic</h4>
+          <label>Type</label><span class="seg2"><span class="on">Goods</span><span>Service</span></span>
+          <label>Name <span class="req">*</span><span class="shared">shared</span></label><div class="inp">Compressor relay</div>
+          <div class="row2"><div><label>Code</label><div class="inp mono">SP-0042</div></div><div><label>Group</label><div class="inp">Spare parts ▾</div></div></div>
+        </div>
+        <div class="sec"><h4>Units <small>NOS</small></h4></div>
+        <div class="sec"><h4>Tax <small>8536 · 18%</small></h4></div>
+        <div class="sec"><h4>Stock and rates <small>450.00</small></h4>
+          <div class="row2"><div><label>Sales rate</label><div class="inp r">450.00</div></div><div><label>MRP</label><div class="inp r">520.00</div></div></div>
+        </div>
+        <div class="btns"><span class="btn">Discard</span><span class="btn pri">Save</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

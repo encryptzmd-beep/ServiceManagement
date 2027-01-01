@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mock: Finance › Audit › Audit Trail, vouchers</title><style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #1b4a7a; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #1b4a7a; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .page.w { grid-template-columns: minmax(0, 1fr) 380px; }
+  .act { font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; }
+  .act.c { color: #1e7a45; background: #e3f3ea; } .act.u { color: #1b4a7a; background: #eef3f9; } .act.d { color: #d42b2b; background: #fdecec; }
+  .typ { font-size: 11px; font-weight: 600; color: #33425c; background: #f0f3f7; border-radius: 10px; padding: 1px 8px; }
+  .sel2 { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #dce3ec; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #33425c; background: #fff; }
+  .cmp { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+  .cmp th { font-size: 10.5px; padding: 6px 8px; } .cmp td { padding: 7px 8px; border-bottom: 1px solid #f2f4f7; vertical-align: top; }
+  .old { color: #8a96a8; text-decoration: line-through; } .new { color: #0f1b3d; font-weight: 600; }
+  .lnk { color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .more { text-align: center; padding: 10px; } .more span { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 16px; font-size: 12.5px; color: #1b4a7a; font-weight: 600; background: #fff; }
+  .mini { font-size: 12px; color: #33425c; padding: 6px 0; border-bottom: 1px solid #f2f4f7; display: flex; justify-content: space-between; gap: 8px; }
+
+  .r { text-align: right; } td.r, .pc .r { font-variant-numeric: tabular-nums; } .act.x { color: #8a5a00; background: #fdf3dc; }
+  .kp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 16px 16px 0; } .kp div { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; padding: 10px 14px; }
+  .kp small { display: block; color: #5a6578; font-size: 11.5px; } .kp b { font-size: 19px; margin-right: 6px; } .kp span { color: #5a6578; font-size: 11.5px; }
+  .late { display: inline-block; margin-top: 6px; color: #8a5a00; background: #fdf3dc; border-radius: 10px; padding: 1px 8px; font-size: 11px; font-weight: 600; }
+  .mini.on { background: #eef3f9; margin: 0 -8px; padding: 6px 8px; border-radius: 6px; } .cmp .old, .cmp .new { min-width: 92px; } td .old, .pc .old { font-size: 11.5px; }
+  .phone .kp { grid-template-columns: 1fr 1fr; padding: 10px 10px 0; gap: 8px; } .phone .cmp td, .phone .cmp th { padding: 7px 5px; } .phone .bar .chips { flex: 1 0 100%; } .phone .bar .sel2 { flex: 1 0 45%; justify-content: space-between; }
+</style></head><body>
+<h1>Finance › Audit › Audit Trail: vouchers</h1>
+<p class="lead">The Audit Trail page gets a second list. <b>Vouchers</b>: every voucher entered, changed, approved or cancelled, by whom and when, with the old and the new value of each field. <b>Masters</b> is the list that is there today, unchanged. Read only. Same right as today ("Finance Audit Trail"); a person sees the vouchers of the branches they may open.</p>
+<div class="cap">Desktop · a change open</div>
+<div class="frame"><div class="tb"><span class="b off"><i>＋</i>New<small>Alt+N</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b off"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b"><i>⎙</i>Print<small>Alt+P</small></span><span class="b off"><i>⊘</i>Cancel<small>Alt+D</small></span><span class="sep"></span><span class="b"><i>‹</i>Previous<small>PgUp</small></span><span class="b"><i>›</i>Next<small>PgDn</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span><span class="t"><small>Finance › Audit</small><b>Audit Trail</b><span class="pill">Last 30 days · 24 changes</span></span></div><div class="kp"><div><small>Changed</small><b>14</b><span>in 9 vouchers</span></div><div><small>Amount changed</small><b>6</b><span>in 5 vouchers</span></div><div><small>Cancelled</small><b>10</b><span>vouchers</span></div><div><small>On a later day</small><b>7</b><span>than the voucher was entered</span></div></div><div class="page w"><div class="card"><div class="bar"><span class="chips"><span class="on">Vouchers</span><span>Masters</span></span><span class="chips"><span>Today</span><span>7 days</span><span class="on">30 days</span><span>This FY</span></span><span class="sel2">📅 02-12-2026 – 31-12-2026</span><span class="sel2">All voucher types ▾</span><span class="sel2">All branches ▾</span><span class="sel2">All users ▾</span><span class="sel2">Changed and cancelled ▾</span><span class="find" style="width:220px">⌕ Find number or party…</span><span class="tog">⤓ Excel</span></div><table><thead><tr><th>When</th><th>User</th><th>Voucher</th><th>Branch</th><th>Voucher date</th><th>Action</th><th class="r">Amount</th><th>What changed</th></tr></thead><tbody><tr class="sel"><td class="muted">31-12-2026 14:05</td><td>Nisha Varghese</td><td><b>INV/26-27/0004</b><br><span class="muted">Sales Invoice</span></td><td>Koratty</td><td>24-12-2026</td><td><span class="act u">Changed</span></td><td class="r"><span class="old">3,115.00</span><br><b>2,549.00</b></td><td class="muted">Amount, Item 1 + 2 more</td></tr><tr class=""><td class="muted">31-12-2026 11:40</td><td>Leo Joseph</td><td><b>PV/0005</b><br><span class="muted">Payment</span></td><td>Koratty</td><td>22-12-2026</td><td><span class="act x">Cancelled</span></td><td class="r"><span class="old">4,200.00</span><br><b>0.00</b></td><td class="muted">Paid twice</td></tr><tr class=""><td class="muted">30-12-2026 17:22</td><td>Nisha Varghese</td><td><b>JV/0004</b><br><span class="muted">Journal</span></td><td>Aluva</td><td>30-12-2026</td><td><span class="act u">Changed</span></td><td class="r"><b>850.00</b></td><td class="muted">Narration</td></tr><tr class=""><td class="muted">29-12-2026 16:10</td><td>Leo Joseph</td><td><b>PI/0017</b><br><span class="muted">Purchase</span></td><td>Koratty</td><td>24-12-2026</td><td><span class="act u">Changed</span></td><td class="r"><span class="old">33,900.00</span><br><b>32,470.00</b></td><td class="muted">Amount, Item 1</td></tr><tr class=""><td class="muted">28-12-2026 10:31</td><td>Nisha Varghese</td><td><b>PO/0005</b><br><span class="muted">Purchase Order</span></td><td>Koratty</td><td>23-12-2026</td><td><span class="act u">Approved</span></td><td class="r"><b>38,700.00</b></td><td class="muted">Approved</td></tr><tr class=""><td class="muted">27-12-2026 20:22</td><td>Nisha Varghese</td><td><b>GT/0003</b><br><span class="muted">Godown Transfer</span></td><td>Koratty</td><td>27-12-2026</td><td><span class="act x">Cancelled</span></td><td class="r"><b>—</b></td><td class="muted">Wrong godown</td></tr></tbody></table><div class="more"><span>Load more</span></div><div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open the voucher</span><span><kbd>Ctrl+F</kbd> find</span></div></div><div><div class="card sd"><h2>INV/26-27/0004 <span class="typ">Sales Invoice</span></h2><div class="crumb">Mary Thomas Clinic · Koratty · 24-12-2026</div>
+<div class="crumb"><span class="act u">Changed</span> by Nisha Varghese · 31-12-2026 14:05 · from 192.168.1.14<br><span class="late">7 days after it was entered</span></div><table class="cmp"><thead><tr><th>Field</th><th>Old</th><th>New</th></tr></thead><tbody>
+<tr><td>Amount</td><td class="old">3,115.00</td><td class="new">2,549.00</td></tr>
+<tr><td>Item 1<br><span class="muted">Compressor relay</span></td><td class="old">10 NOS × 264.00<br>GST 18%<br>3,115.20</td><td class="new">8 NOS × 270.00<br>GST 18%<br>2,548.80</td></tr>
+<tr><td>Round off</td><td class="old">0.20 Dr</td><td class="new">0.20 Cr</td></tr>
+<tr><td>Due date</td><td class="old">23-01-2027</td><td class="new">30-01-2027</td></tr></tbody></table>
+<div style="margin-top:12px"><span class="lnk">↗ Open the voucher</span></div></div>
+<div class="card side2"><h3>All versions of INV/26-27/0004</h3>
+<div class="mini on"><span><span class="act u">Changed</span> 2,549.00 · Nisha Varghese</span><span class="muted">31-12 14:05</span></div>
+<div class="mini"><span><span class="act u">Changed</span> 3,115.00 · Leo Joseph</span><span class="muted">24-12 12:31</span></div>
+<div class="mini"><span><span class="act c">Entered</span> 3,240.00 · Leo Joseph</span><span class="muted">24-12 12:08</span></div></div></div></div></div>
+<div class="cap">A cancelled voucher</div>
+<div class="card sd" style="max-width:380px"><h2>PV/0005 <span class="typ">Payment</span></h2><div class="crumb">Anand Hardware Stores · Koratty · 22-12-2026</div><div class="crumb"><span class="act x">Cancelled</span> by Leo Joseph · 31-12-2026 11:40<br><span class="late">9 days after it was entered</span></div><table class="cmp"><thead><tr><th>Field</th><th>Old</th><th>New</th></tr></thead><tbody><tr><td>Amount</td><td class="old">4,200.00</td><td class="new">0.00</td></tr><tr><td>Reason</td><td></td><td class="new">Paid twice</td></tr></tbody></table></div>
+<div class="cap">Phone · 390px</div>
+<div class="grid2"><div class="frame phone"><div class="tb"><span class="b"><i>⎙</i>Print</span><span class="b"><i>‹</i>Prev</span><span class="b"><i>›</i>Next</span><span class="b"><i>⌕</i>Find</span></div><div class="kp"><div><small>Changed</small><b>14</b><span>in 9 vouchers</span></div><div><small>Amount changed</small><b>6</b><span>in 5 vouchers</span></div><div><small>Cancelled</small><b>10</b><span>vouchers</span></div><div><small>On a later day</small><b>7</b><span>than the voucher was entered</span></div></div><div class="page"><div class="card"><div class="bar"><span class="chips"><span class="on">Vouchers</span><span>Masters</span></span><span class="chips"><span>Today</span><span>7 d</span><span class="on">30 d</span><span>FY</span></span><span class="sel2">All types ▾</span><span class="sel2">All branches ▾</span><span class="sel2">All users ▾</span><span class="sel2">Changed… ▾</span><span class="find">⌕ Find number or party…</span></div><div class="pc sel"><div class="l"><b>INV/26-27/0004</b> <span class="typ">Sales Invoice</span><span class="muted">Nisha Varghese · 31-12 14:05 · Koratty</span><span class="muted">Amount, Item 1 + 2 more</span></div><div class="r"><span class="act u">Changed</span><div style="margin-top:3px"><span class="old">3,115.00</span><br><b>2,549.00</b></div></div></div><div class="pc "><div class="l"><b>PV/0005</b> <span class="typ">Payment</span><span class="muted">Leo Joseph · 31-12 11:40 · Koratty</span><span class="muted">Paid twice</span></div><div class="r"><span class="act x">Cancelled</span><div style="margin-top:3px"><span class="old">4,200.00</span><br><b>0.00</b></div></div></div><div class="pc "><div class="l"><b>JV/0004</b> <span class="typ">Journal</span><span class="muted">Nisha Varghese · 30-12 17:22 · Aluva</span><span class="muted">Narration</span></div><div class="r"><span class="act u">Changed</span><div style="margin-top:3px"><b>850.00</b></div></div></div><div class="pc "><div class="l"><b>PI/0017</b> <span class="typ">Purchase</span><span class="muted">Leo Joseph · 29-12 16:10 · Koratty</span><span class="muted">Amount, Item 1</span></div><div class="r"><span class="act u">Changed</span><div style="margin-top:3px"><span class="old">33,900.00</span><br><b>32,470.00</b></div></div></div><div class="pc "><div class="l"><b>PO/0005</b> <span class="typ">Purchase Order</span><span class="muted">Nisha Varghese · 28-12 10:31 · Koratty</span><span class="muted">Approved</span></div><div class="r"><span class="act u">Approved</span><div style="margin-top:3px"><b>38,700.00</b></div></div></div><div class="pc "><div class="l"><b>GT/0003</b> <span class="typ">Godown Transfer</span><span class="muted">Nisha Varghese · 27-12 20:22 · Koratty</span><span class="muted">Wrong godown</span></div><div class="r"><span class="act x">Cancelled</span><div style="margin-top:3px"><b>—</b></div></div></div></div></div></div>
+<div class="frame phone"><div class="tb"><span class="b"><i>‹</i>Back</span><span class="b"><i>⎙</i>Print</span></div><div class="page"><div><div class="card sd"><h2>INV/26-27/0004 <span class="typ">Sales Invoice</span></h2><div class="crumb">Mary Thomas Clinic · Koratty · 24-12-2026</div>
+<div class="crumb"><span class="act u">Changed</span> by Nisha Varghese · 31-12-2026 14:05 · from 192.168.1.14<br><span class="late">7 days after it was entered</span></div><table class="cmp"><thead><tr><th>Field</th><th>Old</th><th>New</th></tr></thead><tbody>
+<tr><td>Amount</td><td class="old">3,115.00</td><td class="new">2,549.00</td></tr>
+<tr><td>Item 1<br><span class="muted">Compressor relay</span></td><td class="old">10 NOS × 264.00<br>GST 18%<br>3,115.20</td><td class="new">8 NOS × 270.00<br>GST 18%<br>2,548.80</td></tr>
+<tr><td>Round off</td><td class="old">0.20 Dr</td><td class="new">0.20 Cr</td></tr>
+<tr><td>Due date</td><td class="old">23-01-2027</td><td class="new">30-01-2027</td></tr></tbody></table>
+<div style="margin-top:12px"><span class="lnk">↗ Open the voucher</span></div></div>
+<div class="card side2"><h3>All versions of INV/26-27/0004</h3>
+<div class="mini on"><span><span class="act u">Changed</span> 2,549.00 · Nisha Varghese</span><span class="muted">31-12 14:05</span></div>
+<div class="mini"><span><span class="act u">Changed</span> 3,115.00 · Leo Joseph</span><span class="muted">24-12 12:31</span></div>
+<div class="mini"><span><span class="act c">Entered</span> 3,240.00 · Leo Joseph</span><span class="muted">24-12 12:08</span></div></div></div></div></div></div>
+</body></html>

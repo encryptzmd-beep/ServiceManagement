@@ -1,0 +1,9 @@
+/* A Statement template (mock docs/mockups/finance-bank-reconciliation.html, 3a). Theme tokens only. */
+.sb.tf { width: min(980px, 100%); h4 { margin: 16px 0 8px; font-size: 13px; color: var(--fin-ink); } }
+.g2note.top { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; span { flex: 1; overflow-wrap: anywhere; } }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin-top: 12px; }
+.tl { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 8px; font-size: 12.5px; color: var(--fin-muted); .inp.short { width: 90px; } .inp { box-sizing: border-box; } }
+.acc { display: grid; gap: 5px; max-height: 130px; overflow-y: auto; label { color: var(--fin-ink); display: flex; gap: 7px; align-items: center; } }
+.pvw { overflow-x: auto; border: 1px solid var(--fin-line-2); border-radius: 8px; }
+.pvt { width: 100%; border-collapse: collapse; th, td { padding: 6px 10px; border-bottom: 1px solid var(--fin-line-2); text-align: left; font-size: 12.5px; white-space: nowrap; color: var(--fin-ink); vertical-align: top; } th { color: var(--fin-muted); font-size: 11.5px; } .a { text-align: right; font-variant-numeric: tabular-nums; } td.wr { white-space: normal; min-width: 200px; overflow-wrap: anywhere; } }
+@media (max-width: 700px) { .two { grid-template-columns: 1fr; } .tl { grid-template-columns: 118px minmax(0, 1fr); } .g2note.top { flex-wrap: wrap; span { flex: 1 1 100%; } } }

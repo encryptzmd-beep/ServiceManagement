@@ -224,6 +224,124 @@ export const routes: Routes = [
       { path: 'settings', loadComponent: () => import('./Encryptz/components/crm-settings-component/crm-settings-component').then(m => m.CrmSettingsComponent), canActivate: [authGuard], data: { title: 'CRM Settings' } },
     ],
   },
+  // Finance (application ACCOUNTS): its own shell with the collapsed icon menu. It opens with the Gateway, the Finance home (page 60).
+  { path: 'finance', redirectTo: 'finance/gateway', pathMatch: 'full' },
+  {
+    path: 'finance',
+    canActivate: [authGuard],
+    canActivateChild: [scopeGuard],
+    loadComponent: () => import('./Encryptz/components/finance-shell-component/finance-shell-component')
+      .then(m => m.FinanceShellComponent),
+    children: [
+      { path: 'gateway', loadComponent: () => import('./Encryptz/components/finance-gateway-component/finance-gateway-component').then(m => m.FinanceGatewayComponent), canActivate: [authGuard], data: { title: 'Gateway' } },
+      { path: 'settings', redirectTo: 'settings/general', pathMatch: 'full' },
+      { path: 'settings/books-lock', loadComponent: () => import('./Encryptz/components/finance-books-lock-component/finance-books-lock-component').then(m => m.FinanceBooksLockComponent), canActivate: [authGuard], data: { title: 'Books Lock' } },
+      ...['settings/:tab'].map(path => ({ path, loadComponent: () => import('./Encryptz/components/finance-settings-component/finance-settings-component').then(m => m.FinanceSettingsComponent), canActivate: [authGuard], data: { title: 'Finance Settings' } })),
+      // Masters (page 2). A ledger opens in the same page: /finance/masters/ledgers?open=12 (or ?open=new).
+      { path: 'masters', redirectTo: 'masters/ledgers', pathMatch: 'full' },
+      { path: 'masters/ledgers', loadComponent: () => import('./Encryptz/components/finance-ledgers-component/finance-ledgers-component').then(m => m.FinanceLedgersComponent), canActivate: [authGuard], data: { title: 'Ledgers' } },
+      // Opening balances (page 3): ?branch=1&ledger=12 opens that ledger's bills or split rows.
+      { path: 'masters/openings', loadComponent: () => import('./Encryptz/components/finance-openings-component/finance-openings-component').then(m => m.FinanceOpeningsComponent), canActivate: [authGuard], data: { title: 'Opening Balances' } },
+      // Units (page 4): units of measure with their GST UQC and conversion.
+      { path: 'masters/units', loadComponent: () => import('./Encryptz/components/finance-units-component/finance-units-component').then(m => m.FinanceUnitsComponent), canActivate: [authGuard], data: { title: 'Units' } },
+      // Godowns (page 5): godowns of each branch, one default, a per-branch In transit.
+      { path: 'masters/godowns', loadComponent: () => import('./Encryptz/components/finance-godowns-component/finance-godowns-component').then(m => m.FinanceGodownsComponent), canActivate: [authGuard], data: { title: 'Godowns' } },
+      // Salesman (page 6): salesmen of each branch, optional staff-user link.
+      // Audit (page 7): read only; needs View on Finance Audit Trail (the page says so without it).
+      // Voucher Number Gaps (page 58): /finance/audit/number-gaps?y=2026&s=missing
+      { path: 'audit/number-gaps', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-number-gaps-component').then(m => m.FinanceNumberGapsComponent), canActivate: [authGuard], data: { title: 'Voucher Number Gaps' } },
+      // Approvals (page 59): /finance/audit/approvals?s=2&at=R12
+      { path: 'audit/approvals', loadComponent: () => import('./Encryptz/components/finance-approvals-component/finance-approvals-component').then(m => m.FinanceApprovalsComponent), canActivate: [authGuard], data: { title: 'Approvals' } },
+      { path: 'audit/trail', loadComponent: () => import('./Encryptz/components/finance-audit-trail-component/finance-audit-page-component').then(m => m.FinanceAuditPageComponent), canActivate: [authGuard], data: { title: 'Audit Trail' } },
+      { path: 'masters/hsn', loadComponent: () => import('./Encryptz/components/finance-hsn-component/finance-hsn-component').then(m => m.FinanceHsnComponent), canActivate: [authGuard], data: { title: 'HSN / SAC' } },
+      { path: 'masters/items', loadComponent: () => import('./Encryptz/components/finance-items-component/finance-items-component').then(m => m.FinanceItemsComponent), canActivate: [authGuard], data: { title: 'Items' } },
+      { path: 'masters/item-groups', loadComponent: () => import('./Encryptz/components/finance-item-groups-component/finance-item-groups-component').then(m => m.FinanceItemGroupsComponent), canActivate: [authGuard], data: { title: 'Item Groups' } },
+      { path: 'masters/price-lists', loadComponent: () => import('./Encryptz/components/finance-price-lists-component/finance-price-lists-component').then(m => m.FinancePriceListsComponent), canActivate: [authGuard], data: { title: 'Price Lists' } },
+      { path: 'masters/salesman', loadComponent: () => import('./Encryptz/components/finance-salesman-component/finance-salesman-component').then(m => m.FinanceSalesmanComponent), canActivate: [authGuard], data: { title: 'Salesman' } },
+      { path: 'vouchers/journal', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Journal', voucherType: 5, typeName: 'Journal' } },
+      { path: 'vouchers/receipt', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Receipt', voucherType: 3, typeName: 'Receipt' } },
+      { path: 'vouchers/payment', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Payment', voucherType: 4, typeName: 'Payment' } },
+      // Credit / Debit Note (page 21): accounts only; the party first, with its bills, and a reason
+      { path: 'vouchers/credit-note', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Credit Note', voucherType: 7, typeName: 'Credit Note' } },
+      { path: 'vouchers/purchase-order', loadComponent: () => import('./Encryptz/components/finance-orders-component/finance-order-component').then(m => m.FinanceOrderComponent), canActivate: [authGuard], data: { title: 'Purchase Order' } },
+      { path: 'vouchers/purchase', loadComponent: () => import('./Encryptz/components/finance-purchase-component/finance-purchase-component').then(m => m.FinancePurchaseComponent), canActivate: [authGuard], data: { title: 'Purchase' } },
+      { path: 'vouchers/sales-invoice', loadComponent: () => import('./Encryptz/components/finance-sales-invoice-component/finance-sales-invoice-component').then(m => m.FinanceSalesInvoiceComponent), canActivate: [authGuard], data: { title: 'Sales Invoice' } },
+      { path: 'vouchers/purchase-return', loadComponent: () => import('./Encryptz/components/finance-purchase-return-component/finance-purchase-return-component').then(m => m.FinancePurchaseReturnComponent), canActivate: [authGuard], data: { title: 'Purchase Return' } },
+      { path: 'vouchers/sales-return', loadComponent: () => import('./Encryptz/components/finance-sales-return-component/finance-sales-return-component').then(m => m.FinanceSalesReturnComponent), canActivate: [authGuard], data: { title: 'Sales Return' } },
+      { path: 'vouchers/delivery-note', loadComponent: () => import('./Encryptz/components/finance-delivery-note-component/finance-delivery-note-component').then(m => m.FinanceDeliveryNoteComponent), canActivate: [authGuard], data: { title: 'Delivery Note' } },
+      { path: 'vouchers/goods-received', loadComponent: () => import('./Encryptz/components/finance-grv-component/finance-grv-component').then(m => m.FinanceGrvComponent), canActivate: [authGuard], data: { title: 'Goods Received' } },
+      { path: 'vouchers/debit-note', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Debit Note', voucherType: 8, typeName: 'Debit Note' } },
+      // Duplicate and Recurring (page 21): schedules, the Due list and batches
+      { path: 'vouchers/recurring', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-recurring-component').then(m => m.FinanceRecurringComponent), canActivate: [authGuard], data: { title: 'Recurring' } },
+      { path: 'vouchers/contra', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Contra', voucherType: 6, typeName: 'Contra' } },
+      // Voucher Register (page 19): /finance/vouchers/register?p=fy&t=3,4&m=202612&led=39&s=0
+      { path: 'vouchers/register', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-register-component').then(m => m.FinanceVoucherRegisterComponent), canActivate: [authGuard], data: { title: 'Voucher Register' } },
+      // Reports (page 13). The report's state is in the URL: /finance/reports/ledger?ledger=28&p=fy&d=1
+      // Trial Balance (page 15): /finance/reports/trial-balance?p=fy&d=1&o=1&g=3
+      { path: 'reports/trial-balance', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-trial-balance-component').then(m => m.FinanceTrialBalanceComponent), canActivate: [authGuard], data: { title: 'Trial Balance' } },
+      // Outstanding (page 20): /finance/reports/outstanding?s=C&v=b&on=2026-12-21&b=bill&g=27&od=1&pty=39
+      { path: 'reports/outstanding', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-outstanding-component').then(m => m.FinanceOutstandingComponent), canActivate: [authGuard], data: { title: 'Outstanding' } },
+      // Accounts (page 20): the hub (Ctrl+R), Group Summary (the Trial Balance on the Accounts right) and Group Vouchers (?g=27&p=fy)
+      { path: 'reports/accounts', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-report-hub-component').then(m => m.FinanceReportHubComponent), canActivate: [authGuard], data: { title: 'Accounts', hub: 'accounts' } },
+      { path: 'reports/accounts/group-summary', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-trial-balance-component').then(m => m.FinanceTrialBalanceComponent), canActivate: [authGuard], data: { title: 'Group Summary', groupSummary: true } },
+      { path: 'reports/accounts/group-vouchers', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-group-vouchers-component').then(m => m.FinanceGroupVouchersComponent), canActivate: [authGuard], data: { title: 'Group Vouchers' } },
+      { path: 'reports/sales-register', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gst-register-component').then(m => m.FinanceGstRegisterComponent), canActivate: [authGuard], data: { title: 'Sales Register', side: 'sales' } },
+      { path: 'reports/purchase-register', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gst-register-component').then(m => m.FinanceGstRegisterComponent), canActivate: [authGuard], data: { title: 'Purchase Register', side: 'purchase' } },
+      // Physical Stock (page 39): /finance/inventory/physical-stock?open=5 (or ?voucher=, from the Stock Item Ledger)
+      { path: 'inventory/physical-stock', loadComponent: () => import('./Encryptz/components/finance-stock-count-component/finance-stock-count-component').then(m => m.FinanceStockCountComponent), canActivate: [authGuard], data: { title: 'Physical Stock' } },
+      // Job Work (page 44): /finance/inventory/job-work?open=5
+      { path: 'inventory/job-work', loadComponent: () => import('./Encryptz/components/finance-job-work-component/finance-job-work-component').then(m => m.FinanceJobWorkComponent), canActivate: [authGuard], data: { title: 'Job Work' } },
+      // Project Material (page 49): /finance/inventory/project-material?open=5
+      { path: 'inventory/project-material', loadComponent: () => import('./Encryptz/components/finance-project-material-component/finance-project-material-component').then(m => m.FinanceProjectMaterialComponent), canActivate: [authGuard], data: { title: 'Project Material' } },
+      // Branch Transfer (page 43): /finance/inventory/branch-transfer?open=5
+      { path: 'inventory/branch-transfer', loadComponent: () => import('./Encryptz/components/finance-branch-transfer-component/finance-branch-transfer-component').then(m => m.FinanceBranchTransferComponent), canActivate: [authGuard], data: { title: 'Branch Transfer' } },
+      // Godown Transfer (page 40): /finance/inventory/godown-transfer?open=5
+      { path: 'inventory/godown-transfer', loadComponent: () => import('./Encryptz/components/finance-godown-transfer-component/finance-godown-transfer-component').then(m => m.FinanceGodownTransferComponent), canActivate: [authGuard], data: { title: 'Godown Transfer' } },
+      // Stock Journal (page 41): /finance/inventory/stock-journal?open=5
+      { path: 'masters/bom', loadComponent: () => import('./Encryptz/components/finance-bom-component/finance-bom-component').then(m => m.FinanceBomComponent), canActivate: [authGuard], data: { title: 'BOM' } },
+      { path: 'inventory/stock-journal', loadComponent: () => import('./Encryptz/components/finance-stock-journal-component/finance-stock-journal-component').then(m => m.FinanceStockJournalComponent), canActivate: [authGuard], data: { title: 'Stock Journal' } },
+      // Closing Stock (page 38): /finance/inventory/closing-stock?on=2026-12-31&new=1
+      { path: 'inventory/closing-stock', loadComponent: () => import('./Encryptz/components/finance-closing-stock-component/finance-closing-stock-component').then(m => m.FinanceClosingStockComponent), canActivate: [authGuard], data: { title: 'Closing Stock' } },
+      // Batch / Expiry (page 45): /finance/reports/batches?item=9&batch=B1
+      { path: 'reports/batches', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-batch-expiry-component').then(m => m.FinanceBatchExpiryComponent), canActivate: [authGuard], data: { title: 'Batch / Expiry' } },
+      // Serial Tracking (page 46): /finance/reports/serials?item=4&serial=SAC15-T2601
+      { path: 'reports/serials', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-serial-tracking-component').then(m => m.FinanceSerialTrackingComponent), canActivate: [authGuard], data: { title: 'Serial Tracking' } },
+      // Stock Analysis (page 47): /finance/reports/stock-analysis?v=reorder
+      { path: 'reports/stock-analysis', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-stock-analysis-component').then(m => m.FinanceStockAnalysisComponent), canActivate: [authGuard], data: { title: 'Stock Analysis' } },
+      // Gross Profit (page 48): /finance/reports/gross-profit?v=item
+      { path: 'reports/gross-profit', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gross-profit-component').then(m => m.FinanceGrossProfitComponent), canActivate: [authGuard], data: { title: 'Gross Profit' } },
+      // GSTR-1 (page 51): /finance/gst/gstr1?m=202612&s=b2b
+      { path: 'gst/gstr1', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gstr1-component').then(m => m.FinanceGstr1Component), canActivate: [authGuard], data: { title: 'GSTR-1' } },
+      // GSTR-3B (page 52): /finance/gst/gstr3b?m=202612&v=pay
+      { path: 'gst/gstr3b', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gstr3b-component').then(m => m.FinanceGstr3bComponent), canActivate: [authGuard], data: { title: 'GSTR-3B' } },
+      // Filed Returns (page 53): /finance/gst/filed?fy=2026&v=changes
+      { path: 'gst/filed', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gst-filed-component').then(m => m.FinanceGstFiledComponent), canActivate: [authGuard], data: { title: 'Filed Returns' } },
+      // HSN Summary (page 54): /finance/gst/hsn-summary?v=purchases&m=202612
+      { path: 'gst/hsn-summary', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-hsn-summary-component').then(m => m.FinanceHsnSummaryComponent), canActivate: [authGuard], data: { title: 'HSN Summary' } },
+      // Cheque Register (page 57): /finance/banking/cheques?v=issued&s=bounced
+      { path: 'banking/cheques', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-cheque-register-component').then(m => m.FinanceChequeRegisterComponent), canActivate: [authGuard], data: { title: 'Cheque Register' } },
+      // Bank Reconciliation (page 56): /finance/banking/reconciliation?b=<ledger>&d=2026-12-31&v=lines
+      { path: 'banking/reconciliation', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-bank-rec-component').then(m => m.FinanceBankRecComponent), canActivate: [authGuard], data: { title: 'Bank Reconciliation' } },
+      { path: 'banking/templates', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-bank-templates-component').then(m => m.FinanceBankTemplatesComponent), canActivate: [authGuard], data: { title: 'Statement templates' } },
+      // GSTR-2B Reconciliation (page 55): /finance/gst/gstr2b?g=<gstin>&m=202612&v=agreed
+      { path: 'gst/gstr2b', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gstr2b-component').then(m => m.FinanceGstr2bComponent), canActivate: [authGuard], data: { title: 'GSTR-2B Reconciliation' } },
+      // Project Statement (page 50): /finance/reports/project-statement?proj=3
+      { path: 'reports/project-statement', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-project-statement-component').then(m => m.FinanceProjectStatementComponent), canActivate: [authGuard], data: { title: 'Project Statement' } },
+      // Stock Summary and Stock Item Ledger (page 37): /finance/reports/stock-summary?v=items&item=5
+      { path: 'reports/stock-summary', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-stock-summary-component').then(m => m.FinanceStockSummaryComponent), canActivate: [authGuard], data: { title: 'Stock Summary' } },
+      { path: 'reports/registers', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-report-hub-component').then(m => m.FinanceReportHubComponent), canActivate: [authGuard], data: { title: 'Registers', hub: 'registers' } },
+      // Balance Sheet (page 18): /finance/reports/balance-sheet?p=fy&d=1&v=1&g=3
+      { path: 'reports/balance-sheet', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-balance-sheet-component').then(m => m.FinanceBalanceSheetComponent), canActivate: [authGuard], data: { title: 'Balance Sheet' } },
+      // Profit & Loss (page 17): /finance/reports/profit-loss?p=fy&d=1&v=1&g=8
+      { path: 'reports/profit-loss', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-profit-loss-component').then(m => m.FinanceProfitLossComponent), canActivate: [authGuard], data: { title: 'Profit & Loss' } },
+      // Cash / Bank book (page 16): /finance/reports/cash-bank?p=fy&l=28&m=202612
+      { path: 'reports/cash-bank', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-cash-bank-component').then(m => m.FinanceCashBankComponent), canActivate: [authGuard], data: { title: 'Cash / Bank book' } },
+      // Daybook (page 14): /finance/reports/daybook?p=month&t=3,4&c=1&d=1
+      { path: 'reports/daybook', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-daybook-component').then(m => m.FinanceDaybookComponent), canActivate: [authGuard], data: { title: 'Daybook' } },
+      { path: 'reports/ledger', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-ledger-report-component').then(m => m.FinanceLedgerReportComponent), canActivate: [authGuard], data: { title: 'Ledger' } },
+      { path: 'masters/groups', loadComponent: () => import('./Encryptz/components/finance-groups-component/finance-groups-component').then(m => m.FinanceGroupsComponent), canActivate: [authGuard], data: { title: 'Groups' } },
+    ],
+  },
   // Protected routes (with layout)
   {
     path: '',

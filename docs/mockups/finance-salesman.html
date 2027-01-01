@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance › Masters › Salesman</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .br { display: flex; align-items: center; gap: 6px; border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 10px; font-weight: 600; color: #1b4a7a; }
+  .user { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #33425c; }
+  .user i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: #eef3f9; color: #1b4a7a; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+  .code { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+</style>
+</head>
+<body>
+<h1>Finance › Masters › Salesman</h1>
+<p class="lead">Salesmen of each branch, picked on sales vouchers and used in salesman-wise reports. A salesman can be linked to an ERP user (optional): when that user makes a sales voucher, the salesman fills in by itself. Field staff without a login are added without a link. Targets and commission come later. Same layout as Godowns: the branch, the list, and the salesman in the side panel.</p>
+
+<div class="cap">Desktop · a new salesman being created</div>
+<div class="frame">
+  <div class="tb">
+    <span class="b"><i>＋</i>New<small>Alt+N</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b"><i>⎙</i>Print<small>Alt+P</small></span><span class="b off"><i>⊘</i>Deactivate<small>Alt+D</small></span>
+    <span class="sep"></span><span class="b off"><i>‹</i>Previous<small>PgUp</small></span><span class="b off"><i>›</i>Next<small>PgDn</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Masters</small><b>Salesman</b><span class="pill">Koratty · 3 salesmen</span></span>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="bar">
+        <span class="br">🏢 Koratty ▾</span>
+        <span class="find">⌕ Find name, code, mobile or user…</span>
+        <span class="tog"><i></i> Show inactive</span>
+      </div>
+      <table>
+        <thead><tr><th>Salesman</th><th>Code</th><th>Mobile</th><th>ERP user</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><b>Anil Varghese</b></td><td><span class="code">AV</span></td><td>90000 00101</td><td><span class="user"><i>AV</i>anil.v</span></td><td class="ok">● Active</td></tr>
+          <tr><td><b>Deepa Menon</b></td><td><span class="code">DM</span></td><td>90000 00102</td><td class="muted">—</td><td class="ok">● Active</td></tr>
+          <tr class="sel"><td><b>Rahul Krishnan</b> <span class="own">new</span></td><td><span class="code">RK</span></td><td>90000 00103</td><td><span class="user"><i>RK</i>rahul.k</span></td><td class="muted">not saved</td></tr>
+        </tbody>
+      </table>
+      <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new</span><span><kbd>Ctrl+F</kbd> find</span></div>
+    </div>
+    <div>
+      <div class="card sd">
+        <h2>New salesman</h2>
+        <div class="crumb">Finance › Masters › Salesman · Koratty</div>
+        <label>Name <span class="req">*</span></label><div class="inp">Rahul Krishnan</div>
+        <div class="row2">
+          <div><label>Code</label><div class="inp mono">RK</div></div>
+          <div><label>Mobile</label><div class="inp">90000 00103</div></div>
+        </div>
+        <label>E-mail</label><div class="inp">rahul.k@example.invalid</div>
+        <label>ERP user</label><div class="inp">Rahul Krishnan (rahul.k) ▾</div>
+        <div class="hint">Optional. This user's sales vouchers fill in this salesman by themselves.</div>
+        <div class="btns"><span class="btn">Discard</span><span class="btn pri">Save</span></div>
+      </div>
+      <div class="card side2">
+        <h3>History</h3><div class="muted">Saved changes show here.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Refusals (shown under the field)</div>
+<div class="card" style="padding:12px 16px; max-width:760px">
+  <div class="muted">• Name already used in the branch: <span class="err">"Deepa Menon" is already a salesman in Koratty.</span></div>
+  <div class="muted">• Code already used in the branch: <span class="err">Code "AV" is already used in Koratty.</span></div>
+  <div class="muted">• User already linked in the branch: <span class="err">anil.v is already linked to Anil Varghese in Koratty.</span></div>
+  <div class="muted">• Mobile not 10 digits: <span class="err">Enter a 10-digit mobile number.</span></div>
+  <div class="muted">• Saved by someone else meanwhile: <span class="err">This salesman was changed by someone else. Open it again.</span></div>
+</div>
+
+<div class="cap">Phone · 390px</div>
+<div class="grid2">
+  <div class="frame phone">
+    <div class="tb"><span class="b"><i>＋</i>New</span><span class="b off"><i>✎</i>Edit</span><span class="b off"><i>💾</i>Save</span><span class="b"><i>⎙</i>Print</span><span class="b"><i>⌕</i>Find</span></div>
+    <div class="page">
+      <div class="card">
+        <div class="bar">
+          <span class="br" style="width:100%">🏢 Koratty ▾</span>
+          <span class="find">⌕ Find salesman…</span>
+          <span class="tog"><i></i> Inactive</span>
+        </div>
+        <div class="pc sel"><div class="l"><b>Anil Varghese</b> <span class="code">AV</span><span class="muted">anil.v</span></div><div class="r">90000 00101</div></div>
+        <div class="pc"><div class="l"><b>Deepa Menon</b> <span class="code">DM</span><span class="muted">No ERP user</span></div><div class="r">90000 00102</div></div>
+        <div class="pc"><div class="l"><b>Rahul Krishnan</b> <span class="code">RK</span><span class="muted">rahul.k</span></div><div class="r">90000 00103</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="frame phone">
+    <div class="tb"><span class="b"><i>＋</i>New</span><span class="b"><i>↶</i>Discard</span><span class="b"><i>💾</i>Save</span><span class="b off"><i>⎙</i>Print</span><span class="b off"><i>⌕</i>Find</span></div>
+    <div class="page">
+      <div class="card sd">
+        <h2>New salesman</h2>
+        <label>Name <span class="req">*</span></label><div class="inp">Deepa Menon</div>
+        <div class="row2">
+          <div><label>Code</label><div class="inp mono">DM</div></div>
+          <div><label>Mobile</label><div class="inp">90000 00102</div></div>
+        </div>
+        <label>ERP user</label><div class="inp" style="color:#8a96a8">None ▾</div>
+        <div class="btns"><span class="btn">Discard</span><span class="btn pri">Save</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

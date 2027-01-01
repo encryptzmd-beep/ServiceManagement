@@ -1,0 +1,134 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Audit Trail" caption="Finance › Audit"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
+      [canPrint]="!denied() && !loading() && rows().length > 0" [canDiscard]="false" [busy]="loading() || working()"
+      [previousId]="position().prev" [nextId]="position().next"
+      (print)="onPrint()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (!denied() && !loading() && !error()) { <span class="pill navyp">{{ rangeText() }} · {{ countText() }}</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (denied()) {
+      <div class="card denied" role="alert">
+        <span class="material-icons" aria-hidden="true">lock</span>
+        <span>You do not have access to the Audit Trail. Ask the owner to tick <b>Finance Audit Trail</b> in Users &amp; Roles.</span>
+      </div>
+    } @else {
+      <div class="kp" [class.ph-hide]="phoneOpen()">
+        @for (b of boxes(); track b.name) { <div class="card"><small>{{ b.name }}</small><b>{{ b.figure ?? '…' }}</b><span>{{ b.text }}</span></div> }
+      </div>
+
+      <div class="split vt" [class.phone-open]="phoneOpen()">
+        <div class="card list">
+          <div class="bar">
+            <span class="chips lists" role="group" aria-label="List">
+              <button type="button" class="on" aria-pressed="true">Vouchers</button>
+              <button type="button" aria-pressed="false" routerLink="/finance/audit/trail" [queryParams]="{ list: 'masters' }">Masters</button>
+            </span>
+            <span class="chips" role="group" aria-label="Date range">
+              <button type="button" [class.on]="range() === 'today'" (click)="setRange('today')">Today</button>
+              <button type="button" [class.on]="range() === '7'" (click)="setRange('7')">7 days</button>
+              <button type="button" [class.on]="range() === '30'" (click)="setRange('30')">30 days</button>
+              <button type="button" [class.on]="range() === 'fy'" (click)="setRange('fy')">This FY</button>
+            </span>
+            <span class="dates">
+              <input type="date" aria-label="From" [ngModel]="from()" (ngModelChange)="setDates($event, to())" />
+              <span>–</span>
+              <input type="date" aria-label="To" [ngModel]="to()" (ngModelChange)="setDates(from(), $event)" />
+            </span>
+            <select class="sel" aria-label="Voucher type" [ngModel]="type()" (ngModelChange)="setType($event)">
+              <option [ngValue]="0">All voucher types</option>
+              @for (t of choices()?.types ?? []; track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+            </select>
+            @if ((choices()?.branches?.length ?? 0) > 1) {
+              <select class="sel" aria-label="Branch" [ngModel]="branch()" (ngModelChange)="setBranch($event)">
+                <option [ngValue]="0">All branches</option>
+                @for (b of choices()!.branches; track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
+              </select>
+            }
+            <select class="sel" aria-label="User" [ngModel]="user()" (ngModelChange)="setUser($event)">
+              <option [ngValue]="0">All users</option>
+              @for (u of choices()?.users ?? []; track u.id) { <option [ngValue]="u.id">{{ u.name }}</option> }
+            </select>
+            <select class="sel" aria-label="Action" [ngModel]="kind()" (ngModelChange)="setKind($event)">
+              @for (k of kinds; track k.id) { <option [ngValue]="k.id">{{ k.name }}</option> }
+            </select>
+            <span class="find"><span class="material-icons" aria-hidden="true">search</span>
+              <input class="find-box" type="search" placeholder="Find number or party…" aria-label="Find number or party" [ngModel]="search()" (ngModelChange)="setSearch($event)" /></span>
+            <button type="button" class="btn sm xl" title="Excel (Alt+E)" [disabled]="!rows().length || loading() || working()" (click)="onExcel()"><span class="material-icons" aria-hidden="true">download</span>Excel</button>
+          </div>
+
+          @if (loading()) {
+            <div class="state">Loading…</div>
+          } @else if (error()) {
+            <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+          } @else {
+            <div class="head" aria-hidden="true"><span>When</span><span>User</span><span>Voucher</span><span class="c-br">Branch</span><span class="c-dt">Voucher date</span><span>Action</span><span class="num">Amount</span><span>What changed</span></div>
+            <div class="rows" role="listbox" aria-label="Changes of vouchers">
+              @for (r of rows(); track r.auditId) {
+                <div class="r" role="option" tabindex="-1" [class.sel]="r.auditId === selectedId()" [attr.aria-selected]="r.auditId === selectedId()" (click)="select(r.auditId)" (dblclick)="openVoucher(r)">
+                  <span class="c-when">{{ when(r.at) }}</span>
+                  <span class="c-user">{{ r.userName || '—' }}</span>
+                  <span class="c-no"><b>{{ r.voucherNo }}</b><small><i>{{ r.typeName }}</i><em class="nar"> · {{ r.branchName }} · {{ dmy(r.voucherDate) }}</em></small></span>
+                  <span class="c-br">{{ r.branchName }}</span>
+                  <span class="c-dt">{{ dmy(r.voucherDate) }}</span>
+                  <span class="c-act"><span [class]="'act ' + r.action.toLowerCase()">{{ r.actionText }}</span></span>
+                  <span class="c-amt num">@if (r.oldAmount != null) { <s>{{ amount(r.oldAmount) }}</s> }<b>{{ amount(r.amount) }}</b></span>
+                  <span class="c-sum muted" [title]="r.summary">{{ r.summary || '—' }}</span>
+                  <span class="c-sub muted">{{ r.userName || '—' }} · {{ short(r.at) }} · {{ r.branchName }}</span>
+                </div>
+              } @empty {
+                <div class="muted none">No voucher {{ kind() === 'M' ? 'changed or cancelled' : kind() === 'C' ? 'entered' : kind() === 'U' ? 'changed' : kind() === 'X' ? 'cancelled' : kind() === 'E' ? 'approved, sent back or closed' : 'entered or changed' }} in this period{{ filtered() ? ' for these filters' : '' }}.</div>
+              }
+              @if (hasMore()) {
+                <div class="more"><button type="button" class="btn" [disabled]="more()" (click)="loadMore()">{{ more() ? 'Loading…' : 'Load more' }}</button></div>
+              }
+            </div>
+            <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open the voucher</span><span><kbd>Ctrl+F</kbd> find</span></div>
+          }
+        </div>
+
+        <aside class="side">
+          @if (!loading() && !error()) {
+            @if (shown(); as s) {
+              <button type="button" class="btn back" (click)="back()"><span class="material-icons" aria-hidden="true">chevron_left</span>Back</button>
+              <div class="card sd">
+                <h2>{{ s.voucherNo }} <span class="tag">{{ s.typeName }}</span></h2>
+                <div class="crumb">@if (s.party) { {{ s.party }} · }{{ s.branchName }} · {{ dmy(s.voucherDate) }}</div>
+                <div class="crumb"><span [class]="'act ' + s.action.toLowerCase()">{{ s.actionText }}</span> by {{ s.userName || 'unknown' }} · {{ when(s.at) }}@if (s.ip) { · from {{ s.ip }} }</div>
+                @if (later(s); as l) { <span class="late">{{ l }}</span> }
+                @if (s.changes.length) {
+                  <table class="cmp" [class.one]="s.action === 'C'">
+                    <thead><tr><th>Field</th>@if (s.action !== 'C') { <th>Old</th> }<th>{{ s.action === 'C' ? 'Entered' : 'New' }}</th></tr></thead>
+                    <tbody>
+                      @for (c of s.changes; track $index) {
+                        <tr><td>{{ c.field }}@if (c.sub) { <small>{{ c.sub }}</small> }</td>@if (s.action !== 'C') { <td><span class="old">{{ c.old }}</span></td> }<td><span class="new">{{ c.new }}</span></td></tr>
+                      }
+                    </tbody>
+                  </table>
+                } @else { <p class="muted">{{ s.summary || 'Nothing to compare.' }}</p> }
+                <button type="button" class="open" (click)="openVoucher(s)"><span class="material-icons" aria-hidden="true">open_in_new</span>Open the voucher</button>
+              </div>
+              <div class="card others">
+                <h3>All versions of {{ s.voucherNo }}</h3>
+                @for (v of versions(); track v.auditId) {
+                  <button type="button" class="o" [class.on]="v.auditId === s.auditId" [attr.aria-pressed]="v.auditId === s.auditId" (click)="showVersion(v)">
+                    <span [class]="'act ' + v.action.toLowerCase()">{{ v.actionText }}</span>
+                    <span class="t">@if (v.amount != null) { {{ amount(v.amount) }} · }{{ v.userName || '—' }}</span><span class="muted">{{ short(v.at) }}</span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="card muted">Pick a change to see what was changed.</div>
+            }
+          }
+        </aside>
+      </div>
+    }
+  </section>
+</div>

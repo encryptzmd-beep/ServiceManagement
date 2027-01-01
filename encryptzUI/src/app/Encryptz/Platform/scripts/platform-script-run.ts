@@ -4,6 +4,7 @@ import { DbScriptRunDetail, PlatformConsoleApi, apiMessage } from '../platform-a
 import { PlatformSessionService } from '../platform-session';
 import { ToastService } from '../../Services/toast-service';
 import { duration, modeLabel, runActive, targetClass, when } from './script-helpers';
+import { DialogService } from '../../Services/dialog-service';
 
 /** How often an unfinished run is read again. */
 export const RUN_REFRESH_MS = 2000;
@@ -21,6 +22,7 @@ export const RUN_REFRESH_MS = 2000;
   styleUrls: ['../billing/billing.scss', './scripts.scss'],
 })
 export class PlatformScriptRunComponent implements OnInit {
+  private ask = inject(DialogService);
   private api = inject(PlatformConsoleApi);
   private route = inject(ActivatedRoute);
   private toasts = inject(ToastService);
@@ -67,8 +69,8 @@ export class PlatformScriptRunComponent implements OnInit {
     });
   }
 
-  stop(): void {
-    if (this.stopping() || !confirm('Stop this run? Databases already started finish; no new one starts.')) return;
+  async stop(): Promise<void> {
+    if (this.stopping() || !(await this.ask.confirm('Stop this run? Databases already started finish; no new one starts.'))) return;
     this.stopping.set(true);
     this.api.stopDbScriptRun(this.runId).subscribe({
       next: res => {

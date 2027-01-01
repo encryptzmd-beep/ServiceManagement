@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance toolbar (top of every Finance page)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #EEF2F7; color: #0F1B3D; font-size: 13px; }
+  header.doc { background: #0f2d4a; color: #fff; padding: 14px 28px; }
+  header.doc h1 { margin: 0; font-size: 18px; }
+  header.doc p { margin: 4px 0 0; opacity: .85; }
+  .step { padding: 22px 28px 6px; font-size: 14px; font-weight: 700; color: #0f2d4a; }
+  .step small { display: block; font-weight: 400; color: #5A6578; font-size: 12px; margin-top: 2px; }
+  .frame { margin: 8px 28px 10px; border: 1px solid #DCE3EC; border-radius: 10px; overflow: hidden; background: #F5F7FB; }
+  .apphead { height: 46px; background: #fff; border-bottom: 1px solid #DCE3EC; display: flex; align-items: center; padding: 0 18px; gap: 10px; }
+  .apphead b { color: #0F1B3D; } .apphead b span { color: #d42b2b; } .apphead .r { margin-left: auto; color: #5A6578; font-size: 12px; }
+  .row { display: flex; }
+  .rail { width: 56px; background: #0f2d4a; min-height: 150px; }
+  .main { flex: 1; min-width: 0; }
+  .page { padding: 14px 18px; color: #5A6578; }
+  .page h2 { margin: 0 0 4px; font-size: 17px; color: #0F1B3D; }
+  kbd { font: 600 10px Consolas, monospace; }
+  .ico { font-style: normal; font-size: 15px; line-height: 1; }
+
+  /* ── A: ribbon (icon over label, key under) ── */
+  .a { background: #fff; border-bottom: 1px solid #DCE3EC; display: flex; align-items: stretch; padding: 0 10px; box-shadow: 0 1px 2px rgba(15,45,74,.05); }
+  .a .g { display: flex; align-items: stretch; padding: 6px 4px; border-right: 1px solid #EEF1F5; }
+  .a .g:last-of-type { border-right: 0; }
+  .a .b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 64px; padding: 4px 8px; border-radius: 8px; color: #1b4a7a; font-weight: 600; font-size: 12px; }
+  .a .b kbd { color: #8a9ab0; font-weight: 500; }
+  .a .b:hover { background: #eef3f9; }
+  .a .b.pri { background: #1b4a7a; color: #fff; } .a .b.pri kbd { color: #c9d6e4; }
+  .a .b.dis { color: #b9c3d1; } .a .b.dis kbd { color: #d3d9e2; }
+  .a .b.del { color: #d42b2b; } .a .b.del.dis { color: #e9b9b9; }
+  .a .doc { margin-left: auto; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 0 8px; }
+  .a .doc .t { font-weight: 700; font-size: 14px; color: #0F1B3D; }
+  .a .doc .m { font-size: 11.5px; color: #5A6578; display: flex; gap: 6px; align-items: center; }
+  .chip { border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 600; }
+  .chip.edit { background: #FEF3C7; color: #92400E; } .chip.view { background: #eef3f9; color: #1b4a7a; } .chip.off { background: #FEF3C7; color: #92400E; }
+
+  /* ── B: clean bar (title left, grouped pill buttons right) ── */
+  .bb { background: #fff; border-bottom: 1px solid #DCE3EC; display: flex; align-items: center; gap: 12px; padding: 8px 16px; box-shadow: 0 1px 2px rgba(15,45,74,.05); flex-wrap: nowrap; }
+  .bb .doc { display: flex; flex-direction: column; min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; }
+  .bb .doc .c { font-size: 11.5px; color: #5A6578; }
+  .bb .doc .t { font-weight: 700; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+  .bb .grp { flex-shrink: 0; display: inline-flex; border: 1px solid #DCE3EC; border-radius: 9px; overflow: hidden; background: #fff; }
+  .bb .grp .x { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; color: #1b4a7a; font-weight: 600; border-right: 1px solid #EEF1F5; }
+  .bb .grp .x:last-child { border-right: 0; }
+  .bb .grp .x kbd { color: #8a9ab0; border: 1px solid #DCE3EC; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; font-weight: 500; }
+  .bb .grp .x.dis { color: #b9c3d1; } .bb .grp .x.dis kbd { color: #d3d9e2; border-color: #EEF1F5; }
+  .bb .grp .x.del { color: #d42b2b; } .bb .grp .x.del.dis { color: #e9b9b9; }
+  .bb .grp .x.ic { padding: 0 10px; }
+  .bb .save { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 9px; background: #1b4a7a; color: #fff; font-weight: 700; }
+  .bb .save kbd { color: #c9d6e4; border: 1px solid #5d7fa3; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
+  .bb .save.dis { background: #c9d3df; }
+
+  /* phone */
+  .phones { display: flex; gap: 24px; flex-wrap: wrap; margin: 8px 28px 26px; }
+  .phone { width: 390px; border: 1px solid #DCE3EC; border-radius: 10px; overflow: hidden; background: #F5F7FB; }
+  .ptop { background: #fff; border-bottom: 1px solid #DCE3EC; padding: 10px 12px; font-weight: 700; display: flex; justify-content: space-between; }
+  .pa { display: flex; justify-content: space-between; background: #fff; border-bottom: 1px solid #DCE3EC; padding: 4px 6px; }
+  .pa span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10.5px; color: #1b4a7a; font-weight: 600; padding: 4px 2px; min-width: 40px; border-radius: 7px; }
+  .pa span.pri { background: #1b4a7a; color: #fff; } .pa span.dis { color: #b9c3d1; }
+  .pb { background: #fff; border-bottom: 1px solid #DCE3EC; padding: 8px 10px; display: flex; gap: 8px; align-items: center; }
+  .pb .t { font-weight: 700; margin-right: auto; font-size: 13px; }
+  .pb .save { background: #1b4a7a; color: #fff; border-radius: 8px; padding: 7px 14px; font-weight: 700; }
+  .pb .more { border: 1px solid #DCE3EC; border-radius: 8px; padding: 6px 10px; color: #1b4a7a; font-weight: 700; }
+  .pmenu { margin: 0 10px; background: #fff; border: 1px solid #DCE3EC; border-radius: 9px; box-shadow: 0 6px 18px rgba(15,45,74,.12); }
+  .pmenu div { padding: 9px 12px; border-bottom: 1px solid #EEF1F5; display: flex; justify-content: space-between; color: #1b4a7a; font-weight: 600; }
+  .pmenu div.dis { color: #b9c3d1; } .pmenu div:last-child { border-bottom: 0; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Finance toolbar: two looks to choose from</h1>
+  <p>The toolbar sits right under the top header on every Finance page (the "Getting started" strip is gone from Finance). Same buttons and keys in both: New, Edit / Discard, Save, Print, Deactivate, Previous, Next, Find. Grey = not available now. Sales Order and Quotation keep their toolbar as it is.</p>
+</header>
+
+<div class="step">A. Ribbon: icon above the name, key below (closest to Tally's button bar)<small>Big, easy targets; the key is always visible under each button. The page name and its state on the right.</small></div>
+<div class="frame">
+  <div class="apphead"><b>ZELOVA <span>TECHNOLOGIES</span></b> · Koratty<span class="r">Finance ▾ · Leo Joseph</span></div>
+  <div class="row"><div class="rail"></div><div class="main">
+    <div class="a">
+      <div class="g"><span class="b"><i class="ico">＋</i>New<kbd>Alt+N</kbd></span><span class="b"><i class="ico">↶</i>Discard<kbd>Esc</kbd></span><span class="b pri"><i class="ico">💾</i>Save<kbd>Ctrl+A</kbd></span></div>
+      <div class="g"><span class="b dis"><i class="ico">🖨</i>Print<kbd>Alt+P</kbd></span><span class="b del dis"><i class="ico">⊘</i>Deactivate<kbd>Alt+D</kbd></span></div>
+      <div class="g"><span class="b dis"><i class="ico">‹</i>Previous<kbd>PgUp</kbd></span><span class="b dis"><i class="ico">›</i>Next<kbd>PgDn</kbd></span><span class="b"><i class="ico">⌕</i>Find<kbd>Ctrl+F</kbd></span></div>
+      <div class="doc"><span class="t">Finance Settings</span><span class="m">Approvals &amp; printing <span class="chip edit">Editing</span><span class="chip off">Finance: OFF</span></span></div>
+    </div>
+    <div class="page"><h2>Approvals &amp; printing</h2>Page content…</div>
+  </div></div>
+</div>
+
+<div class="step">B. Clean bar: page name on the left, grouped buttons on the right, Save stands out<small>Slimmer (one line), more room for the page. Buttons are joined in groups; Save is a solid navy button at the end.</small></div>
+<div class="frame">
+  <div class="apphead"><b>ZELOVA <span>TECHNOLOGIES</span></b> · Koratty<span class="r">Finance ▾ · Leo Joseph</span></div>
+  <div class="row"><div class="rail"></div><div class="main">
+    <div class="bb">
+      <div class="doc"><span class="c">Finance › Settings › Finance Settings</span><span class="t">Approvals &amp; printing <span class="chip edit">Editing</span><span class="chip off">Finance: OFF</span></span></div>
+      <span class="grp"><span class="x"><i class="ico">＋</i>New <kbd>Alt+N</kbd></span><span class="x"><i class="ico">↶</i>Discard <kbd>Esc</kbd></span></span>
+      <span class="grp"><span class="x dis"><i class="ico">🖨</i>Print <kbd>Alt+P</kbd></span><span class="x del dis"><i class="ico">⊘</i>Deactivate <kbd>Alt+D</kbd></span></span>
+      <span class="grp"><span class="x dis">‹ Prev <kbd>PgUp</kbd></span><span class="x dis">Next › <kbd>PgDn</kbd></span><span class="x"><i class="ico">⌕</i>Find <kbd>Ctrl+F</kbd></span></span>
+      <span class="save"><i class="ico">💾</i>Save <kbd>Ctrl+A</kbd></span>
+    </div>
+    <div class="page"><h2 style="display:none"></h2>Page content (the page title is now in the bar, so the page starts with its first card)…</div>
+  </div></div>
+</div>
+
+<div class="step">Phone (390px)<small>A: one row of icon buttons with short names. B: page name, Save, and a "⋯" menu with the other actions.</small></div>
+<div class="phones">
+  <div class="phone">
+    <div class="ptop">☰ Finance Settings <span class="chip edit">Editing</span></div>
+    <div class="pa"><span><i class="ico">＋</i>New</span><span><i class="ico">↶</i>Discard</span><span class="pri"><i class="ico">💾</i>Save</span><span class="dis"><i class="ico">🖨</i>Print</span><span class="dis"><i class="ico">⊘</i>Deact.</span><span class="dis"><i class="ico">‹</i>Prev</span><span class="dis"><i class="ico">›</i>Next</span><span><i class="ico">⌕</i>Find</span></div>
+    <div class="page">A on a phone</div>
+  </div>
+  <div class="phone">
+    <div class="ptop">☰ Finance Settings <span class="chip edit">Editing</span></div>
+    <div class="pb"><span class="t">Approvals &amp; printing</span><span class="save">💾 Save</span><span class="more">⋯</span></div>
+    <div class="pmenu"><div>＋ New</div><div>↶ Discard</div><div class="dis">🖨 Print</div><div class="dis">⊘ Deactivate</div><div class="dis">‹ Previous</div><div class="dis">› Next</div><div>⌕ Find</div></div>
+    <div class="page">B on a phone, "⋯" open</div>
+  </div>
+</div>
+</body>
+</html>

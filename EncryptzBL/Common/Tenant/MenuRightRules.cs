@@ -19,6 +19,7 @@ namespace EncryptzBL.Common.Tenant
         {
             var p = NormalizePath(path);
             if (p == "crm" || p.StartsWith("crm/")) return "CRM";
+            if (p == "finance" || p.StartsWith("finance/")) return "ACCOUNTS";
             if (p == "consultancy" || p.StartsWith("consultancy/")) return "JOBCONSULTANCY";
             if (p == "hr" || p.StartsWith("hr/")) return "PAYROLL";
             if (Under(p, "sales/warranty")) return "SERVICE";

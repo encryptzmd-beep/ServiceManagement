@@ -1,0 +1,178 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" [label]="open() ? open()!.batchNo || 'No batch' : 'Batch / Expiry'" [caption]="open() ? 'Finance › Reports › Batch / Expiry' : 'Finance › Reports'"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false"
+      [canBack]="!!open()" backLabel="Back to Batch / Expiry" (back)="closeBatch()"
+      [canPrint]="open() ? !!detail() : !!data()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      <span class="tb-chips"><span class="pill navyp">{{ dmy(on()) }}</span></span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else if (!open()) {
+      <!-- 1 · the batches -->
+      @if (data(); as d) {
+        <div class="bcards">
+          @for (c of cards(); track c.id) {
+            <button type="button" class="bc" [class.ex]="c.id === 'expired' && c.batches" [class.on]="card() === c.id" [attr.aria-pressed]="card() === c.id" (click)="setCard(c.id)">
+              <span>{{ c.name }}</span><b>{{ val() ? amt(c.value) : c.batches }}</b><small>{{ val() ? batchesText(c.batches) : c.batches === 1 ? 'batch' : 'batches' }}</small></button>
+          }
+        </div>
+        <div class="card list ss be">
+          <div class="choose">
+            <div class="per"><label>View</label>
+              <span class="chips"><button type="button" [class.on]="view() === 'expiry'" (click)="setView('expiry')">By expiry</button><button type="button" [class.on]="view() === 'item'" (click)="setView('item')">By item</button></span></div>
+            <button type="button" class="xbtn fbtn" [attr.aria-expanded]="filters()" (click)="filters.set(!filters())"><span class="material-icons">tune</span> Filter@if (chosen()) { ({{ chosen() }}) }</button>
+            <div class="fl" [class.show]="filters()">
+              <div class="per pk"><label for="be-group">Group</label>
+                <select id="be-group" name="group" (change)="setGroup($any($event.target).value)">
+                  <option value="" [selected]="groupId() === null">All groups</option>
+                  @for (g of d.groups; track g.itemGroupId) { <option [value]="g.itemGroupId" [selected]="groupId() === g.itemGroupId">{{ g.name }}</option> }
+                  <option value="0" [selected]="groupId() === 0">No group</option>
+                </select></div>
+              @if (d.godowns.length > 1) {
+                <div class="per pk"><label for="be-godown">Godown</label>
+                  <select id="be-godown" name="godown" (change)="setGodown($any($event.target).value)">
+                    <option value="" [selected]="!godownId()">All godowns</option>
+                    @for (g of d.godowns; track g.godownId) { <option [value]="g.godownId" [selected]="godownId() === g.godownId">{{ g.name }}</option> }
+                  </select></div>
+              }
+              <div class="per pk"><label for="be-on">As at</label><input id="be-on" class="on-date" type="date" name="on" [value]="on()" (change)="setOn($any($event.target).value)" /></div>
+              <div class="per pk"><label for="be-soon">Soon</label>
+                <select id="be-soon" name="soon" (change)="setSoon($any($event.target).value)">@for (n of soonDays; track n) { <option [value]="n" [selected]="soon() === n">{{ n }} days</option> }</select></div>
+              <label class="uu"><input type="checkbox" name="used" [checked]="usedUp()" (change)="setUsedUp($any($event.target).checked)" /> Also used up</label>
+            </div>
+          </div>
+          @if (d.updating.length) {
+            <div class="upd"><span class="material-icons">schedule</span><span>Stock values are updating: quantities are right; the value of {{ d.updating.length === 1 ? d.updating[0] : d.updating.length + ' items' }} may still change.</span>
+              <button type="button" class="xbtn" (click)="load()">Refresh</button></div>
+          }
+          <div class="bar">
+            <div class="find"><span class="material-icons">search</span>
+              <input class="find-box" type="text" name="find" placeholder="Find item, batch, supplier" [value]="find()" (input)="setFind($any($event.target).value)" /></div>
+            <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel <small class="hide-ph">Alt+E</small></button>
+          </div>
+
+          <div class="mt-wrap st-wrap">
+            <table class="mt st">
+              <thead><tr>@if (view() === 'item') { <th>Item / batch</th> } @else { <th>Item</th><th>Batch</th> }<th>Godown</th><th>Expiry</th><th>Left</th><th>Came in</th><th class="a">Stock</th>@if (val()) { <th class="a">Cost each</th><th class="a">Value</th> }</tr></thead>
+              <tbody>
+                @for (l of shown(); track l.key; let i = $index) {
+                  @if (l.row; as r) {
+                    <tr class="mo" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openLine(l)">
+                      @if (view() === 'item') { <td class="in"><a class="mono" (click)="$event.stopPropagation(); pick(i); openLine(l)">{{ r.batchNo || 'No batch' }}</a></td> }
+                      @else { <td><b>{{ r.item.name }}</b>@if (r.item.code) { <small class="ln2">{{ r.item.code }}</small> }</td><td><a class="mono" (click)="$event.stopPropagation(); pick(i); openLine(l)">{{ r.batchNo || 'No batch' }}</a></td> }
+                      <td>{{ r.godown }}</td><td class="nw">{{ r.expiryDate ? dmy(r.expiryDate) : '—' }}@if (r.otherExpiry) { <small class="ln2">also {{ dmy(r.otherExpiry) }}</small> }</td>
+                      <td class="nw"><span [class]="'lf ' + (r.bucket === 'none' ? 'nodate' : r.bucket)">{{ leftText(r.days) }}</span></td>
+                      <td>{{ r.inDate ? dmy(r.inDate) : '' }}@if (r.inFrom) { <small class="ln2">{{ r.inFrom }}</small> }</td>
+                      <td class="a qn" [class.neg]="+r.qty < 0">{{ qty(r.qty) }} <small>{{ r.item.unitSymbol }}</small></td>
+                      @if (val()) { <td class="a amt">{{ view() === 'item' ? '' : amt(r.item.rate) }}</td><td class="a amt cl">{{ amt(r.value) }}</td> }
+                    </tr>
+                  } @else {
+                    <tr class="hd" [class.mo]="!!l.item" [class.sel]="i === cursor()" (click)="pick(i); toggle(l)">
+                      <td [attr.colspan]="view() === 'item' ? 5 : 6">@if (l.item) { <button type="button" class="tw" [attr.aria-expanded]="l.open" [attr.aria-label]="(l.open ? 'Close ' : 'Open ') + l.name" (click)="$event.stopPropagation(); pick(i); toggle(l)"><span class="material-icons">{{ l.open ? 'expand_more' : 'chevron_right' }}</span></button> }{{ l.name }}
+                        <small class="cd">{{ l.item?.code ? l.item!.code + ' · ' : '' }}{{ batchesText(l.sum!.batches) }}</small></td>
+                      <td class="a qn">@if (l.item) { {{ qty(l.qty) }} <small>{{ l.item.unitSymbol }}</small> }</td>
+                      @if (val()) { <td class="a amt">{{ l.item ? amt(l.item.rate) : '' }}</td><td class="a amt">{{ amt(l.sum!.value) }}</td> }
+                    </tr>
+                  }
+                } @empty { <tr><td colspan="9" class="none">{{ find() ? 'Nothing matches the find.' : card() || chosen() ? 'No batch for these filters.' : 'No item that tracks batches has stock. Tick Track batch on the item.' }}</td></tr> }
+                @if (shown().length) {
+                  <tr class="tt tot"><td [attr.colspan]="view() === 'item' ? 6 : 7">Total of {{ batchesText(total().batches) }}</td>@if (val()) { <td></td><td class="a amt">{{ amt(total().value) }}</td> }</tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- phone: cards -->
+          <div class="scards">
+            @for (l of shown(); track l.key; let i = $index) {
+              @if (l.row; as r) {
+                <button type="button" class="sc" (click)="pick(i); openLine(l)">
+                  <span class="n">{{ view() === 'item' ? r.batchNo || 'No batch' : r.item.name }}</span><b class="q" [class.neg]="+r.qty < 0">{{ qty(r.qty) }} {{ r.item.unitSymbol }}</b>
+                  <small>{{ view() === 'item' ? '' : (r.batchNo || 'No batch') + ' · ' }}{{ r.godown }}<br />{{ r.expiryDate ? 'Expiry ' + dmy(r.expiryDate) : 'No expiry date' }}</small>
+                  <span class="v">@if (r.expiryDate) { <span [class]="'lf ' + (r.bucket === 'none' ? 'nodate' : r.bucket)">{{ leftText(r.days) }}</span> }@if (val()) { <br />{{ amt(r.value) }} }</span>
+                </button>
+              } @else {
+                <button type="button" class="sc hd" (click)="pick(i); toggle(l)"><span class="n">@if (l.item) { <span class="material-icons">{{ l.open ? 'expand_more' : 'chevron_right' }}</span> }{{ l.name }}</span>
+                  <b class="q">{{ l.item ? qty(l.qty) + ' ' + l.item.unitSymbol : val() ? amt(l.sum!.value) : '' }}</b></button>
+              }
+            } @empty { <div class="none">{{ find() ? 'Nothing matches the find.' : 'Nothing to show.' }}</div> }
+            @if (shown().length && val()) { <div class="stot"><span>Total</span><b>{{ amt(total().value) }}</b></div> }
+          </div>
+
+          @if (lines().length > shown().length) { <div class="more"><button type="button" class="xbtn" (click)="showMore()">Show more ({{ shown().length }} of {{ lines().length }})</button></div> }
+          <div class="foot"><span><kbd>Enter</kbd> the batch: where it came from, where it went</span>@if (view() === 'item') { <span><kbd>→</kbd> <kbd>←</kbd> open / close</span> }<span><kbd>F2</kbd> date</span>
+            @if (val()) { <span>Values are at the cost of the item, as in Stock Summary.</span> }<span>Take expired goods out of the stock on Physical Stock (Wastage).</span></div>
+        </div>
+      } @else { <div class="card none">Loading…</div> }
+    } @else {
+      <!-- 2 · one batch -->
+      @if (detail(); as d) {
+        <div class="one">
+          <div class="side card">
+            <h3>{{ d.item.name }}@if (d.item.code) { <small>{{ d.item.code }}</small> }</h3>
+            <dl>
+              <div><dt>Came from</dt><dd>{{ d.inFrom || '—' }}</dd></div>
+              <div><dt>Came in</dt><dd>{{ d.inDate ? dmy(d.inDate) : '—' }}</dd></div>
+              <div><dt>Expiry</dt><dd>{{ d.expiryDate ? dmy(d.expiryDate) : 'no date' }}</dd></div>
+              @for (r of d.rows; track r.godownId) { <div><dt>{{ godownOf(d, r.godownId) }}</dt><dd [class.neg]="+r.qty < 0">{{ qty(r.qty) }} {{ d.item.unitSymbol }}</dd></div> } @empty { <div><dt>In stock</dt><dd>used up</dd></div> }
+              <div><dt>With customers</dt><dd>{{ qty(sums()!.out) }} {{ d.item.unitSymbol }}</dd></div>
+              @if (d.showValue) { <div class="tv"><dt>Value in stock</dt><dd>{{ amt(sums()!.value) }}</dd></div> }
+            </dl>
+            @if (d.otherExpiry) { <div class="two">⚠ The vouchers of this batch have two expiry dates: {{ dmy(d.otherExpiry) }} and {{ dmy(d.expiryDate) }}. The later one is counted.</div> }
+          </div>
+
+          <div class="card list ss mv">
+            <div class="bar"><b>{{ d.item.name }} · batch {{ d.batchNo || '—' }}</b>
+              <span class="lf {{ days() === null ? 'nodate' : days()! < 0 ? 'expired' : '' }}">{{ d.expiryDate ? (days()! < 0 ? 'expired ' : 'expires ') + dmy(d.expiryDate) + ' · ' + leftText(days()) : 'no expiry date' }}</span>
+              <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel <small class="hide-ph">Alt+E</small></button></div>
+            @if (d.moves > d.lines.length) { <div class="upd"><span class="material-icons">info</span><span>The last {{ d.lines.length }} of {{ d.moves }} movements are shown; the totals and the customers count all.</span></div> }
+            <div class="mt-wrap st-wrap">
+              <table class="mt st">
+                <thead><tr><th>Date</th><th>Number</th><th>Type</th><th>Party</th><th>Godown</th><th class="a">In</th><th class="a">Out</th><th class="a">Balance</th></tr></thead>
+                <tbody>
+                  @for (r of d.lines; track r.stockMoveId; let i = $index) {
+                    <tr class="mo" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openDoc(r)">
+                      <td class="nw">{{ dmy(r.moveDate) }}</td><td class="mono"><a (click)="$event.stopPropagation(); pick(i); openDoc(r)">{{ r.voucherNo }}</a></td><td>{{ typeName(r) }}</td><td>{{ r.partyName }}</td><td>{{ r.godownName }}</td>
+                      <td class="a qn">{{ q0(r.qtyIn) }}</td><td class="a qn">{{ q0(r.qtyOut) }}</td><td class="a qn cl" [class.neg]="+r.balQty < 0">{{ qty(r.balQty) }}</td>
+                    </tr>
+                  }
+                  <tr class="tt tot"><td colspan="5">In stock on {{ dmy(d.on) }}</td><td class="a qn">{{ q0(d.qtyIn) }}</td><td class="a qn">{{ q0(d.qtyOut) }}</td><td class="a qn">{{ qty(sums()!.stock) }} <small>{{ d.item.unitSymbol }}</small></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="scards">
+              @for (r of d.lines; track r.stockMoveId; let i = $index) {
+                <button type="button" class="sc" (click)="pick(i); openDoc(r)"><span class="n">{{ r.partyName || typeName(r) }}</span><b class="q">{{ +r.qtyIn ? '+' + qty(r.qtyIn) : '−' + qty(r.qtyOut) }}</b>
+                  <small>{{ r.voucherNo ? r.voucherNo + ' · ' : '' }}{{ dmy(r.moveDate) }} · {{ typeName(r) }}</small><span class="v">Bal {{ qty(r.balQty) }}</span></button>
+              }
+              <div class="stot"><span>In stock</span><b>{{ qty(sums()!.stock) }} {{ d.item.unitSymbol }}</b></div>
+            </div>
+            <div class="foot"><span><kbd>Enter</kbd> opens the voucher (its Back comes here)</span><span><kbd>Esc</kbd> all batches</span><span>A move between the godowns of the branch is not shown.</span></div>
+          </div>
+
+          <div class="card list ss cu">
+            <div class="bar"><b>Customers with this batch</b></div>
+            @if (d.customers.length) {
+              <div class="mt-wrap st-wrap">
+                <table class="mt st">
+                  <thead><tr><th>Customer</th><th>Phone</th><th class="a">Sold</th><th class="a">Returned</th><th class="a">They have</th></tr></thead>
+                  <tbody>@for (c of d.customers; track c.ledgerId) { <tr><td><b>{{ c.name }}</b></td><td class="nw">{{ c.phone }}</td><td class="a qn">{{ q0(c.sold) }}</td><td class="a qn">{{ q0(c.returned) }}</td><td class="a qn cl">{{ qty(+c.sold - +c.returned) }} <small>{{ d.item.unitSymbol }}</small></td></tr> }</tbody>
+                </table>
+              </div>
+              <div class="scards">@for (c of d.customers; track c.ledgerId) {
+                <div class="sc still"><span class="n">{{ c.name }}</span><b class="q">{{ qty(+c.sold - +c.returned) }} {{ d.item.unitSymbol }}</b><small>@if (c.phone) { <a [href]="'tel:' + c.phone">{{ c.phone }}</a> }</small><span class="v">{{ +c.returned ? qty(c.returned) + ' returned' : '' }}</span></div> }</div>
+            } @else { <div class="none">Nothing of this batch was sold from this branch up to {{ dmy(d.on) }}.</div> }
+          </div>
+        </div>
+      } @else { <div class="card none">Loading…</div> }
+    }
+  </section>
+</div>

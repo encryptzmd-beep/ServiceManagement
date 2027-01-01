@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance › Masters › Ledgers and Groups</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #EEF2F7; color: #0F1B3D; font-size: 13.5px; }
+  header.doc { background: #0f2d4a; color: #fff; padding: 14px 28px; }
+  header.doc h1 { margin: 0; font-size: 18px; } header.doc p { margin: 4px 0 0; opacity: .85; }
+  .step { padding: 22px 28px 6px; font-size: 14px; font-weight: 700; color: #0f2d4a; }
+  .step small { display: block; font-weight: 400; color: #5A6578; font-size: 12px; margin-top: 2px; }
+  .frame { margin: 8px 28px 10px; border: 1px solid #DCE3EC; border-radius: 10px; overflow: hidden; background: #F5F7FB; }
+  .apphead { height: 46px; background: #fff; border-bottom: 1px solid #DCE3EC; display: flex; align-items: center; padding: 0 18px; gap: 10px; }
+  .apphead b span { color: #d42b2b; } .apphead .r { margin-left: auto; color: #5A6578; font-size: 12px; }
+  .row { display: flex; } .rail { width: 56px; background: #0f2d4a; flex-shrink: 0; } .main { flex: 1; min-width: 0; }
+  kbd { font: 500 10px Consolas, monospace; color: #8a9ab0; }
+  .ico { font-style: normal; font-size: 16px; line-height: 1; }
+  /* ribbon toolbar (approved look A) */
+  .tb { background: #fff; border-bottom: 1px solid #DCE3EC; display: flex; align-items: stretch; padding: 0 12px; box-shadow: 0 2px 6px rgba(15,45,74,.06); }
+  .tb .g { display: flex; padding: 6px 4px; border-right: 1px solid #e8edf3; } .tb .g:last-of-type { border-right: 0; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 62px; padding: 4px 8px; border-radius: 10px; color: #1b4a7a; font-weight: 600; font-size: 12px; }
+  .tb .b.pri { background: #1b4a7a; color: #fff; } .tb .b.pri kbd { color: #c9d6e4; }
+  .tb .b.dis { color: #b9c3d1; } .tb .b.dis kbd { color: #d3d9e2; } .tb .b.del { color: #d42b2b; }
+  .tb .doc { margin-left: auto; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 2px; }
+  .tb .doc .c { font-size: 11.5px; color: #6b7890; } .tb .doc .t { font-weight: 700; font-size: 16px; }
+  .chip { border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 600; border: 1px solid transparent; }
+  .chip.edit { background: #FEF3C7; color: #92400E; border-color: #f5d9a8; } .chip.ok { background: #e8f5ee; color: #1E7A45; border-color: #cfe9da; }
+  .chip.navy { background: #eef3f9; color: #1b4a7a; border-color: #d3e0ee; } .chip.sys { background: #f1f3f7; color: #5A6578; border-color: #e1e6ee; }
+  .page { padding: 20px 26px; }
+  h2 { margin: 0 0 4px; font-size: 20px; color: #0f2d4a; } .sub { color: #5A6578; margin-bottom: 16px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .inp { border: 1px solid #cfd8e3; border-radius: 8px; padding: 8px 11px; background: #fff; min-height: 38px; color: #0F1B3D; }
+  .inp.mono { font-family: Consolas, monospace; color: #1b4a7a; } .inp.err { border-color: #d42b2b; }
+  .chips { display: inline-flex; border: 1px solid #cfd8e3; border-radius: 9px; padding: 3px; gap: 2px; background: #f5f7fa; }
+  .chips span { padding: 6px 12px; border-radius: 7px; color: #33425c; } .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; background: #fff; }
+  .tw { border: 1px solid #DCE3EC; border-radius: 10px; overflow: hidden; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid #EEF1F5; text-align: left; white-space: nowrap; }
+  th { font-size: 11px; color: #5A6578; text-transform: uppercase; letter-spacing: .04em; background: #F7F9FC; }
+  th.r, td.r { text-align: right; } td.mono { font-family: Consolas, monospace; color: #1b4a7a; }
+  tr.sel td { background: #eef3f9; } td.muted { color: #8a96a8; }
+  .dr { color: #0F1B3D; } .cr { color: #1E7A45; }
+  .card { background: #fff; border: 1px solid #DCE3EC; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(15,45,74,.05); }
+  .card h3 { margin: 0; padding: 12px 18px; font-size: 14px; border-bottom: 1px solid #EEF1F5; background: #fafbfd; border-radius: 12px 12px 0 0; display: flex; gap: 8px; align-items: center; }
+  .card .in { padding: 16px 18px; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; }
+  .span2 { grid-column: span 2; } .span3 { grid-column: span 3; }
+  label.f { display: block; font-weight: 600; margin: 0 0 6px; font-size: 12.5px; color: #33425c; } .req { color: #d42b2b; }
+  .hint { font-size: 11.5px; color: #5A6578; margin-top: 3px; } .hint.e { color: #d42b2b; }
+  .seg { display: inline-flex; border: 1px solid #cfd8e3; border-radius: 9px; padding: 3px; gap: 2px; background: #f5f7fa; }
+  .seg span { padding: 6px 14px; border-radius: 7px; color: #33425c; } .seg span.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+  .side .bal { font-size: 22px; font-weight: 700; } .side .bal small { font-size: 12px; color: #5A6578; font-weight: 500; }
+  .side .li { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #EEF1F5; font-size: 12.5px; }
+  .note { background: #f3f7fb; border: 1px solid #dfe8f2; border-left: 3px solid #1b4a7a; padding: 10px 14px; font-size: 12.5px; border-radius: 0 8px 8px 0; color: #33425c; }
+  .btn { display: inline-flex; gap: 6px; align-items: center; border: 1px solid #cfd8e3; border-radius: 8px; padding: 6px 12px; background: #fff; color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .btn.navy { background: #1b4a7a; color: #fff; border-color: #1b4a7a; }
+  .tree .n { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 8px; }
+  .tree .n.sel { background: #eef3f9; outline: 1px solid #d3e0ee; } .tree .l1 { padding-left: 30px; } .tree .l2 { padding-left: 54px; }
+  .tree .nat { margin-left: auto; font-size: 11.5px; color: #5A6578; min-width: 70px; text-align: right; } .tree .cnt { font-size: 11.5px; color: #8a96a8; min-width: 70px; text-align: right; }
+  .tree .ic { width: 20px; height: 20px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 10px; font-weight: 700; }
+  .A { background: #1b4a7a; } .L { background: #7a4a1b; } .I { background: #1E7A45; } .E { background: #d42b2b; }
+  .lock { color: #8a96a8; font-size: 11px; }
+  /* phone */
+  .phones { display: flex; gap: 24px; flex-wrap: wrap; margin: 8px 28px 30px; }
+  .phone { width: 390px; border: 1px solid #DCE3EC; border-radius: 10px; overflow: hidden; background: #F5F7FB; }
+  .ptop { background: #fff; border-bottom: 1px solid #DCE3EC; padding: 10px 12px; font-weight: 700; display: flex; justify-content: space-between; }
+  .ptb { display: flex; justify-content: space-between; background: #fff; border-bottom: 1px solid #DCE3EC; padding: 4px 4px; }
+  .ptb span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10.5px; color: #1b4a7a; font-weight: 600; padding: 4px 2px; min-width: 42px; border-radius: 7px; }
+  .ptb span.pri { background: #1b4a7a; color: #fff; } .ptb span.dis { color: #b9c3d1; }
+  .pc { padding: 12px; }
+  .lc { background: #fff; border: 1px solid #DCE3EC; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 10px; }
+  .lc b { display: block; } .lc small { color: #5A6578; } .lc .amt { text-align: right; font-weight: 700; }
+  .pf label.f { margin-top: 10px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Finance › Masters › Ledgers and Groups (Page 2)</h1>
+  <p>Ledgers are the accounts every voucher posts to (customers, suppliers, bank, cash, taxes, sales, expenses …). One form for all of them: its fields follow the group, like Tally. Groups are Tally's 28 groups plus your own sub-groups. Same toolbar and keys as Finance Settings. Balances are 0.00 until vouchers exist.</p>
+</header>
+
+<!-- 1. Ledger list -->
+<div class="step">1. Ledgers: the list (Alt+L)<small>Search name, alias, GSTIN or mobile; filter by type or group; sort on any column; Enter opens; Alt+N new; Excel export.</small></div>
+<div class="frame">
+  <div class="apphead"><b>ZELOVA <span>TECHNOLOGIES</span></b> · Koratty<span class="r">Finance ▾ · Leo Joseph</span></div>
+  <div class="row"><div class="rail"></div><div class="main">
+    <div class="tb">
+      <div class="g"><span class="b"><i class="ico">＋</i>New<kbd>Alt+N</kbd></span><span class="b"><i class="ico">✎</i>Edit<kbd>Alt+E</kbd></span><span class="b dis"><i class="ico">💾</i>Save<kbd>Ctrl+A</kbd></span></div>
+      <div class="g"><span class="b"><i class="ico">🖨</i>Print<kbd>Alt+P</kbd></span><span class="b del"><i class="ico">⊘</i>Deactivate<kbd>Alt+D</kbd></span></div>
+      <div class="g"><span class="b dis"><i class="ico">‹</i>Previous<kbd>PgUp</kbd></span><span class="b"><i class="ico">›</i>Next<kbd>PgDn</kbd></span><span class="b"><i class="ico">⌕</i>Find<kbd>Ctrl+F</kbd></span></div>
+      <div class="doc"><span class="c">Finance › Masters</span><span class="t">Ledgers</span><span><span class="chip navy">214 ledgers</span></span></div>
+    </div>
+    <div class="page">
+      <div class="bar">
+        <span class="inp" style="width:320px;color:#8a96a8">⌕ Find ledger, alias, GSTIN or mobile…</span>
+        <span class="chips"><span class="on">All</span><span>Parties</span><span>Bank &amp; cash</span><span>Tax</span><span>Income</span><span>Expense</span></span>
+        <span class="inp" style="width:220px">Group: All groups ▾</span>
+        <span class="btn" style="margin-left:auto">⤓ Excel</span>
+      </div>
+      <div class="tw"><table>
+        <tr><th>Ledger ▲</th><th>Group</th><th>Type</th><th>GSTIN</th><th>Mobile</th><th class="r">Closing balance</th><th>Status</th></tr>
+        <tr class="sel"><td><b>ABC Hospital, Kochi</b></td><td>Sundry Debtors</td><td>Party · Customer</td><td class="mono">32AABCA1234F1Z5</td><td>98470 12345</td><td class="r dr">1,24,500.00 Dr</td><td><span class="chip ok">Active</span></td></tr>
+        <tr><td><b>Cash</b> <span class="chip sys">system</span></td><td>Cash-in-Hand</td><td>Cash</td><td class="muted">—</td><td class="muted">—</td><td class="r dr">18,240.00 Dr</td><td><span class="chip ok">Active</span></td></tr>
+        <tr><td><b>Federal Bank – 4521</b></td><td>Bank Accounts</td><td>Bank</td><td class="muted">—</td><td class="muted">—</td><td class="r dr">4,62,000.00 Dr</td><td><span class="chip ok">Active</span></td></tr>
+        <tr><td><b>Kerala Electricals Supply</b></td><td>Sundry Creditors</td><td>Party · Both</td><td class="mono">32AAFCK5678M1Z2</td><td>94470 55120</td><td class="r cr">86,300.00 Cr</td><td><span class="chip ok">Active</span></td></tr>
+        <tr><td><b>Output CGST</b> <span class="chip sys">system</span></td><td>Duties &amp; Taxes</td><td>Tax · CGST 9%</td><td class="muted">—</td><td class="muted">—</td><td class="r cr">12,480.00 Cr</td><td><span class="chip ok">Active</span></td></tr>
+        <tr><td><b>Office Rent</b></td><td>Indirect Expenses</td><td>Expense</td><td class="muted">—</td><td class="muted">—</td><td class="r dr">60,000.00 Dr</td><td><span class="chip ok">Active</span></td></tr>
+        <tr><td><b>Sales – Service</b></td><td>Sales Accounts</td><td>Sales</td><td class="muted">—</td><td class="muted">—</td><td class="r cr">3,40,000.00 Cr</td><td><span class="chip ok">Active</span></td></tr>
+      </table></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- 2. Party ledger form -->
+<div class="step">2. Ledger form: a party (group Sundry Debtors / Creditors)<small>Group picker shows the path (Alt+G). The GSTIN is checked at once and fills state and PAN. Role Both = one ledger for buying and selling. Opening per branch. Right panel: balance, last vouchers, History.</small></div>
+<div class="frame">
+  <div class="apphead"><b>ZELOVA <span>TECHNOLOGIES</span></b> · Koratty<span class="r">Finance ▾ · Leo Joseph</span></div>
+  <div class="row"><div class="rail"></div><div class="main">
+    <div class="tb">
+      <div class="g"><span class="b"><i class="ico">＋</i>New<kbd>Alt+N</kbd></span><span class="b"><i class="ico">↶</i>Discard<kbd>Esc</kbd></span><span class="b pri"><i class="ico">💾</i>Save<kbd>Ctrl+A</kbd></span></div>
+      <div class="g"><span class="b dis"><i class="ico">🖨</i>Print<kbd>Alt+P</kbd></span><span class="b del dis"><i class="ico">⊘</i>Deactivate<kbd>Alt+D</kbd></span></div>
+      <div class="g"><span class="b dis"><i class="ico">‹</i>Previous<kbd>PgUp</kbd></span><span class="b dis"><i class="ico">›</i>Next<kbd>PgDn</kbd></span><span class="b"><i class="ico">⌕</i>Find<kbd>Ctrl+F</kbd></span></div>
+      <div class="doc"><span class="c">Finance › Masters › Ledgers</span><span class="t">Kerala Electricals Supply</span><span><span class="chip edit">Editing</span></span></div>
+    </div>
+    <div class="page"><div class="split">
+      <div>
+        <div class="card"><h3>Ledger</h3><div class="in"><div class="grid">
+          <div class="span2"><label class="f">Name <span class="req">*</span></label><div class="inp">Kerala Electricals Supply</div></div>
+          <div><label class="f">Alias</label><div class="inp">KES</div></div>
+          <div class="span2"><label class="f">Group <span class="req">*</span> <kbd>Alt+G</kbd></label><div class="inp">Current Liabilities › <b>Sundry Creditors</b> ▾</div><div class="hint">Party form: a group under Sundry Debtors or Sundry Creditors.</div></div>
+          <div><label class="f">Role</label><div class="seg"><span>Customer</span><span>Supplier</span><span class="on">Both</span></div><div class="hint">Both: you can buy from and sell to them.</div></div>
+        </div></div></div>
+        <div class="card"><h3>GST &amp; tax</h3><div class="in"><div class="grid">
+          <div><label class="f">GSTIN</label><div class="inp mono">32AAFCK5678M1Z2</div><div class="hint">✔ Valid · Kerala</div></div>
+          <div><label class="f">Registration</label><div class="inp">Regular ▾</div></div>
+          <div><label class="f">State (place of supply)</label><div class="inp">32 Kerala</div></div>
+          <div><label class="f">PAN</label><div class="inp mono">AAFCK5678M</div><div class="hint">Taken from the GSTIN.</div></div>
+        </div></div></div>
+        <div class="card"><h3>Contact &amp; address</h3><div class="in"><div class="grid">
+          <div><label class="f">Contact person</label><div class="inp">Suresh Menon</div></div>
+          <div><label class="f">Mobile</label><div class="inp">94470 55120</div></div>
+          <div><label class="f">E-mail</label><div class="inp">accounts@kes.example</div></div>
+          <div class="span2"><label class="f">Billing address</label><div class="inp">MG Road, Thrissur</div></div>
+          <div><label class="f">PIN</label><div class="inp">680001</div></div>
+          <div class="span3"><label class="f">Ship-to addresses</label><div class="inp" style="display:flex;justify-content:space-between">Godown – Ollur, 680306 <span class="btn">+ Add address</span></div></div>
+        </div></div></div>
+        <div class="card"><h3>Credit &amp; bills</h3><div class="in"><div class="grid">
+          <div><label class="f">Bill-wise</label><div class="seg"><span class="on">On</span><span>Off</span></div><div class="hint">Payments are matched to bills.</div></div>
+          <div><label class="f">Credit days</label><div class="inp">30</div></div>
+          <div><label class="f">Credit limit</label><div class="inp">2,00,000.00 · <b>Warn</b> ▾</div><div class="hint">Warn / Block (default from Finance Settings).</div></div>
+        </div></div></div>
+        <div class="card"><h3>Opening balance (as on books start, 01-04-2026)</h3><div class="in">
+          <table><tr><th>Branch</th><th class="r">Amount</th><th>Dr / Cr</th></tr>
+            <tr><td>Koratty</td><td class="r">45,000.00</td><td><span class="seg"><span>Dr</span><span class="on">Cr</span></span></td></tr>
+            <tr><td>Calicut</td><td class="r muted">0.00</td><td class="muted">—</td></tr></table>
+          <div class="hint">Bill-wise openings (which bills are pending) are entered in Opening Balances.</div>
+        </div></div>
+      </div>
+      <div class="side">
+        <div class="card"><h3>Balance</h3><div class="in"><div class="bal">86,300.00 <small>Cr · all branches</small></div>
+          <div class="li"><span>Koratty</span><span>86,300.00 Cr</span></div><div class="li"><span>Calicut</span><span>0.00</span></div></div></div>
+        <div class="card"><h3>Last vouchers</h3><div class="in">
+          <div class="li"><span>PI/0142 · 12-12</span><span>32,400.00 Cr</span></div>
+          <div class="li"><span>PV/0088 · 10-12</span><span>20,000.00 Dr</span></div>
+          <div class="li"><span>INV/26-27/0311 · 02-12</span><span>8,600.00 Dr</span></div>
+          <div class="hint">Opens the ledger report (coming with reports).</div></div></div>
+        <div class="card"><h3>History</h3><div class="in"><div class="li"><span>Credit days 15 → 30</span><span>Leo · 16-12</span></div><div class="li"><span>Created</span><span>Anil · 01-04</span></div></div></div>
+      </div>
+    </div></div>
+  </div></div>
+</div>
+
+<!-- 2b. Revision 2026-12-18: group search, GST registered tick -->
+<div class="step" id="rev2b">2b. Revision: group search and "GST registered"<small>Group: type to search (any part of the path), ↑ ↓ Enter picks. GST: a tick; when off the GST card is hidden and the state (needed for IGST or CGST + SGST) sits in the address card. Registration offers Regular, Composition, SEZ only.</small></div>
+<div class="frame" style="padding:16px 18px">
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px">
+    <div>
+      <div class="card"><h3>Ledger · group search open</h3><div class="in">
+        <label class="f">Group <span class="req">*</span> <kbd>Alt+G</kbd></label>
+        <div class="inp" style="border-color:#1b4a7a;box-shadow:0 0 0 2px #d3e0ee">credi|</div>
+        <div style="border:1px solid #dce3ec;border-radius:8px;margin-top:4px;background:#fff;box-shadow:0 6px 16px rgba(15,45,74,.12)">
+          <div style="padding:8px 12px;background:#eef3f9"><span class="muted">Current Liabilities ›</span> <b>Sundry Creditors</b> <span class="chip navy" style="float:right">Party</span></div>
+          <div style="padding:8px 12px"><span class="muted">Current Liabilities › Sundry Creditors ›</span> <b>Staff Payables</b> <span class="chip navy" style="float:right">Party</span></div>
+          <div style="padding:6px 12px;font-size:11.5px;color:#5a6578;border-top:1px solid #eef1f5">↑ ↓ move · Enter choose · Esc close</div>
+        </div>
+      </div></div>
+    </div>
+    <div>
+      <div class="card"><h3>GST · not registered (tick off)</h3><div class="in">
+        <label style="display:flex;gap:8px;align-items:center;font-weight:600"><span style="width:16px;height:16px;border:1px solid #9aa5b5;border-radius:3px;display:inline-block;background:#fff"></span> GST registered</label>
+        <div class="hint">Off: GSTIN, registration and PAN are not asked. Tick it to enter them.</div>
+      </div></div>
+      <div class="card"><h3>Contact &amp; address (tick off: the state is here)</h3><div class="in"><div class="grid">
+        <div><label class="f">Mobile</label><div class="inp">94470 55120</div></div>
+        <div><label class="f">PIN</label><div class="inp">680001</div></div>
+        <div><label class="f">State</label><div class="inp">32 Kerala ▾</div></div>
+      </div></div></div>
+      <div class="card"><h3>GST &amp; tax (tick on)</h3><div class="in">
+        <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-bottom:10px"><span style="width:16px;height:16px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;background:#1b4a7a;color:#fff;font-size:11px">✓</span> GST registered</label>
+        <div class="grid">
+          <div><label class="f">GSTIN</label><div class="inp mono">32AABCZ1234F1ZT</div><div class="hint">✔ Valid · Kerala</div></div>
+          <div><label class="f">Registration</label><div class="inp">Regular ▾</div><div class="hint">Regular · Composition · SEZ</div></div>
+          <div><label class="f">State</label><div class="inp">32 Kerala</div></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2c. Revision 2026-12-18: History panel -->
+<style>
+  .hx { position: relative; padding-left: 18px; }
+  .hx::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: #e3e9f1; }
+  .he { position: relative; margin-bottom: 14px; }
+  .he::before { content: ""; position: absolute; left: -17px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #1b4a7a; border: 2px solid #fff; box-shadow: 0 0 0 1px #1b4a7a; }
+  .he.c::before { background: #1e7a45; box-shadow: 0 0 0 1px #1e7a45; }
+  .he.d::before { background: #d42b2b; box-shadow: 0 0 0 1px #d42b2b; }
+  .hh { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+  .act { font-weight: 700; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: #e7eef7; color: #1b4a7a; }
+  .he.c .act { background: #e3f3ea; color: #1e7a45; } .he.d .act { background: #fbe9e9; color: #d42b2b; }
+  .who { font-weight: 600; color: #33425c; } .when { color: #8a96a8; margin-left: auto; }
+  .hc { margin-top: 6px; background: #f8fafc; border: 1px solid #eef1f5; border-radius: 8px; padding: 6px 10px; }
+  .hf { display: grid; grid-template-columns: 86px minmax(0,1fr); gap: 8px; padding: 3px 0; font-size: 12px; }
+  .hf .k { color: #5a6578; } .hf s { color: #9aa5b5; } .hf b { color: #0f1b3d; } .hf .ar { color: #9aa5b5; margin: 0 4px; }
+  .more { font-size: 11.5px; color: #1b4a7a; font-weight: 600; padding-top: 4px; }
+</style>
+<div class="step" id="rev2c">2c. Revision: History panel<small>A timeline, newest first. Coloured dot and tag: Created (green), Changed (navy), Deactivated (red). Who and when on one line; the fields in a light box, old struck → new bold. "Created" shows only the values entered. More than 4 fields: "Show 6 more". The same panel on Groups and Finance Settings.</small></div>
+<div class="frame" style="padding:16px 18px">
+  <div class="grid" style="grid-template-columns:320px 320px;gap:24px">
+    <div class="card"><h3>History</h3><div class="in"><div class="hx">
+      <div class="he"><div class="hh"><span class="act">Changed</span><span class="who">Leo Joseph</span><span class="when">18-12-2026 17:09</span></div>
+        <div class="hc"><div class="hf"><span class="k">Opening</span><span><s>—</s><span class="ar">→</span><b>Koratty: 45,000.00 Cr</b></span></div>
+        <div class="hf"><span class="k">Role</span><span><s>Supplier</s><span class="ar">→</span><b>Both</b></span></div></div></div>
+      <div class="he c"><div class="hh"><span class="act">Created</span><span class="who">Leo Joseph</span><span class="when">18-12-2026 16:40</span></div>
+        <div class="hc"><div class="hf"><span class="k">Name</span><b>Kerala Electricals Supply</b></div>
+        <div class="hf"><span class="k">Group</span><b>Sundry Creditors</b></div>
+        <div class="hf"><span class="k">GSTIN</span><b>32AABCZ1234F1ZT</b></div>
+        <div class="hf"><span class="k">Registration</span><b>Regular</b></div>
+        <div class="more">Show 6 more ▾</div></div></div>
+    </div></div></div>
+    <div class="card"><h3>History · deactivated</h3><div class="in"><div class="hx">
+      <div class="he d"><div class="hh"><span class="act">Deactivated</span><span class="who">Anu Mathew</span><span class="when">19-12-2026 10:02</span></div>
+        <div class="hc"><div class="hf"><span class="k">Active</span><span><s>Yes</s><span class="ar">→</span><b>No</b></span></div></div></div>
+      <div class="he"><div class="hh"><span class="act">Changed</span><span class="who">Leo Joseph</span><span class="when">18-12-2026 17:20</span></div>
+        <div class="hc"><div class="hf"><span class="k">Mobile</span><span><s>—</s><span class="ar">→</span><b>94470 55120</b></span></div></div></div>
+    </div></div></div>
+  </div>
+</div>
+
+<!-- 3. Bank / tax variants -->
+<div class="step">3. Same form, other groups: Bank and Tax<small>Only the fields that group needs. Everything else (sales, expense, assets …) shows only Name, Alias, Group, Opening, Notes.</small></div>
+<div class="frame" style="padding:16px 18px">
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px">
+    <div class="card"><h3>Bank (group Bank Accounts)</h3><div class="in"><div class="grid" style="grid-template-columns:1fr 1fr">
+      <div><label class="f">Bank name</label><div class="inp">Federal Bank</div></div><div><label class="f">Account number</label><div class="inp mono">1452 0100 4521</div></div>
+      <div><label class="f">IFSC</label><div class="inp mono">FDRL0001452</div><div class="hint">✔ Federal Bank, Koratty</div></div><div><label class="f">Branch</label><div class="inp">Koratty</div></div>
+    </div></div></div>
+    <div class="card"><h3>Tax (group Duties &amp; Taxes)</h3><div class="in"><div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="span2"><label class="f">Tax type</label><div class="seg"><span class="on">CGST</span><span>SGST</span><span>IGST</span><span>Cess</span><span>TDS</span><span>TCS</span><span>Other</span></div></div>
+      <div><label class="f">Rate %</label><div class="inp">9.000</div></div><div><label class="f">Side</label><div class="seg"><span class="on">Output</span><span>Input</span></div></div>
+    </div></div></div>
+  </div>
+</div>
+
+<!-- 4. Groups -->
+<div class="step">4. Groups (Finance › Masters › Groups)<small>Tally's 28 groups are locked 🔒; your own sub-groups can be added, renamed, moved (same nature) and deactivated when empty. Insert adds a sub-group under the selected one.</small></div>
+<div class="frame">
+  <div class="row"><div class="rail"></div><div class="main">
+    <div class="tb">
+      <div class="g"><span class="b"><i class="ico">＋</i>New sub-group<kbd>Alt+N</kbd></span><span class="b"><i class="ico">✎</i>Edit<kbd>Alt+E</kbd></span><span class="b dis"><i class="ico">💾</i>Save<kbd>Ctrl+A</kbd></span></div>
+      <div class="g"><span class="b"><i class="ico">🖨</i>Print<kbd>Alt+P</kbd></span><span class="b del"><i class="ico">⊘</i>Deactivate<kbd>Alt+D</kbd></span></div>
+      <div class="g"><span class="b"><i class="ico">‹</i>Previous<kbd>PgUp</kbd></span><span class="b"><i class="ico">›</i>Next<kbd>PgDn</kbd></span><span class="b"><i class="ico">⌕</i>Find<kbd>Ctrl+F</kbd></span></div>
+      <div class="doc"><span class="c">Finance › Masters</span><span class="t">Groups</span><span><span class="chip navy">28 + 3 own</span></span></div>
+    </div>
+    <div class="page"><div class="split">
+      <div class="card tree"><div class="in">
+        <div class="n"><span class="ic L">L</span><b>Capital Account</b> <span class="lock">🔒</span><span class="nat">Liability</span><span class="cnt">2 ledgers</span></div>
+        <div class="n l1"><span class="ic L">L</span>Reserves &amp; Surplus <span class="lock">🔒</span><span class="nat">Liability</span><span class="cnt">0</span></div>
+        <div class="n"><span class="ic L">L</span><b>Current Liabilities</b> <span class="lock">🔒</span><span class="nat">Liability</span><span class="cnt">4</span></div>
+        <div class="n l1"><span class="ic L">L</span>Duties &amp; Taxes <span class="lock">🔒</span><span class="nat">Liability</span><span class="cnt">10</span></div>
+        <div class="n l1"><span class="ic L">L</span>Sundry Creditors <span class="lock">🔒</span><span class="nat">Liability</span><span class="cnt">48</span></div>
+        <div class="n l2 sel"><span class="ic L">L</span><b>Staff Payables</b> <span class="chip navy">own</span><span class="nat">Liability</span><span class="cnt">6</span></div>
+        <div class="n"><span class="ic A">A</span><b>Current Assets</b> <span class="lock">🔒</span><span class="nat">Asset</span><span class="cnt">0</span></div>
+        <div class="n l1"><span class="ic A">A</span>Bank Accounts <span class="lock">🔒</span><span class="nat">Asset</span><span class="cnt">3</span></div>
+        <div class="n l1"><span class="ic A">A</span>Cash-in-Hand <span class="lock">🔒</span><span class="nat">Asset</span><span class="cnt">1</span></div>
+        <div class="n l1"><span class="ic A">A</span>Sundry Debtors <span class="lock">🔒</span><span class="nat">Asset</span><span class="cnt">131</span></div>
+        <div class="n"><span class="ic I">I</span><b>Sales Accounts</b> <span class="lock">🔒</span><span class="nat">Income</span><span class="cnt">3</span></div>
+        <div class="n"><span class="ic E">E</span><b>Indirect Expenses</b> <span class="lock">🔒</span><span class="nat">Expense</span><span class="cnt">22</span></div>
+        <div class="n l1"><span class="ic E">E</span>Vehicle Expenses <span class="chip navy">own</span><span class="nat">Expense</span><span class="cnt">5</span></div>
+        <div class="hint" style="margin-top:8px">… all 28 groups, in Balance Sheet and P&amp;L order.</div>
+      </div></div>
+      <div class="side"><div class="card"><h3>Group · Staff Payables</h3><div class="in">
+        <label class="f">Name <span class="req">*</span></label><div class="inp">Staff Payables</div>
+        <label class="f" style="margin-top:12px">Under</label><div class="inp">Current Liabilities › Sundry Creditors ▾</div><div class="hint">Only groups of the same nature (Liability).</div>
+        <label class="f" style="margin-top:12px">Nature</label><div class="inp" style="background:#f7f9fc">Liability (from the parent)</div>
+        <label class="f" style="margin-top:12px">Ledger form</label><div class="inp" style="background:#f7f9fc">Party (from the parent)</div>
+      </div></div></div>
+    </div></div>
+  </div></div>
+</div>
+
+<!-- 5. Phone -->
+<div class="step">5. Phone (390px)<small>List as cards with balance; the form in one column with the same sections; groups as an indented list.</small></div>
+<div class="phones">
+  <div class="phone">
+    <div class="ptop">☰ Ledgers <span class="chip navy">214</span></div>
+    <div class="ptb"><span><i class="ico">＋</i>New</span><span><i class="ico">✎</i>Edit</span><span class="dis"><i class="ico">💾</i>Save</span><span><i class="ico">🖨</i>Print</span><span><i class="ico">‹</i>Prev</span><span><i class="ico">›</i>Next</span><span><i class="ico">⌕</i>Find</span></div>
+    <div class="pc">
+      <div class="inp" style="margin-bottom:8px;color:#8a96a8">⌕ Find ledger, GSTIN, mobile…</div>
+      <div class="chips" style="margin-bottom:10px"><span class="on">All</span><span>Parties</span><span>Bank</span><span>Tax</span></div>
+      <div class="lc"><div><b>ABC Hospital, Kochi</b><small>Sundry Debtors · Customer</small></div><div class="amt">1,24,500.00<br><small>Dr</small></div></div>
+      <div class="lc"><div><b>Cash</b><small>Cash-in-Hand</small></div><div class="amt">18,240.00<br><small>Dr</small></div></div>
+      <div class="lc"><div><b>Kerala Electricals Supply</b><small>Sundry Creditors · Both</small></div><div class="amt">86,300.00<br><small>Cr</small></div></div>
+      <div class="lc"><div><b>Federal Bank – 4521</b><small>Bank Accounts</small></div><div class="amt">4,62,000.00<br><small>Dr</small></div></div>
+    </div>
+  </div>
+  <div class="phone">
+    <div class="ptop">☰ Kerala Electricals Supply <span class="chip edit">Editing</span></div>
+    <div class="ptb"><span><i class="ico">＋</i>New</span><span><i class="ico">↶</i>Discard</span><span class="pri"><i class="ico">💾</i>Save</span><span class="dis"><i class="ico">🖨</i>Print</span><span class="dis"><i class="ico">‹</i>Prev</span><span class="dis"><i class="ico">›</i>Next</span></div>
+    <div class="pc pf">
+      <div class="card"><h3>Ledger</h3><div class="in">
+        <label class="f">Name *</label><div class="inp">Kerala Electricals Supply</div>
+        <label class="f">Group *</label><div class="inp">Sundry Creditors ▾</div>
+        <label class="f">Role</label><div class="seg"><span>Customer</span><span>Supplier</span><span class="on">Both</span></div>
+      </div></div>
+      <div class="card"><h3>GST &amp; tax</h3><div class="in">
+        <label class="f">GSTIN</label><div class="inp mono">32AAFCK5678M1Z2</div><div class="hint">✔ Valid · Kerala · PAN AAFCK5678M</div>
+      </div></div>
+      <div class="card"><h3>Contact &amp; address ›</h3></div>
+      <div class="card"><h3>Credit &amp; bills ›</h3></div>
+      <div class="card"><h3>Opening balance ›</h3></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

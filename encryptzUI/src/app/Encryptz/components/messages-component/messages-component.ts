@@ -16,6 +16,7 @@ import { jobsMenu } from '../personal-shell-component/jobs-menu';
 import { PersonalShellComponent } from '../personal-shell-component/personal-shell-component';
 import { VerifiedBadgeComponent } from '../verified-badge-component/verified-badge-component';
 import { hiringAppOfRoute, hiringBase } from '../shared/hiring-app';
+import { DialogService } from '../../Services/dialog-service';
 
 /** A job that can be put into a message. */
 interface ShareableJob { postingId: number; title: string; city: string; }
@@ -38,6 +39,7 @@ const REFRESH_EVERY_MS = 30_000;
   styleUrls: ['../job-profile-component/job-profile-component.scss', './messages-component.scss', '../consultancy-shell-component/consultancy-pages.scss'],
 })
 export class MessagesComponent implements OnDestroy {
+  private ask = inject(DialogService);
   private api = inject(MessagesService);
   private jobs = inject(JobsService);
   private companyJobs = inject(CompanyJobsService);
@@ -245,11 +247,11 @@ export class MessagesComponent implements OnDestroy {
     this.pickerOpen.set(false);
   }
 
-  toggleBlock(): void {
+  async toggleBlock(): Promise<void> {
     const c = this.open();
     if (!c || this.side !== 'person') return;
     const blocked = !c.blockedByPerson;
-    if (blocked && !window.confirm(`Block ${c.companyName}? They will not be able to write to you here until you write to them again.`)) return;
+    if (blocked && !(await this.ask.confirm(`Block ${c.companyName}? They will not be able to write to you here until you write to them again.`))) return;
     this.api.block(c.conversationId, blocked).subscribe({
       next: res => {
         this.notify(res.message, res.success);

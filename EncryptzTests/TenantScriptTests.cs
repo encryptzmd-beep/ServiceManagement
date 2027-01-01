@@ -233,17 +233,30 @@ VALUES (0, 0, N'Head Office', N'HO', NULL, N'FelixServiceDB');";
         }
 
         [Theory]
-        [InlineData("100_x.sql")]
+        [InlineData("1000_x.sql")]
         [InlineData("9_x.sql")]
-        public void A_numbered_script_without_exactly_two_digits_is_refused(string name)
+        public void A_numbered_script_without_two_or_three_digits_is_refused(string name)
         {
             WithFolder(dir =>
             {
                 File.WriteAllText(Path.Combine(dir, name), "SELECT 1;");
 
                 var ex = Assert.Throws<InvalidOperationException>(() => TenantScript.Load(Path.Combine(dir, "New_Tenant_Database.sql")));
-                Assert.Contains("two digits", ex.Message);
+                Assert.Contains("two or three digits", ex.Message);
                 Assert.Contains(name, ex.Message);
+            });
+        }
+
+        [Fact]
+        public void Script_100_runs_after_99_in_number_order()
+        {
+            WithFolder(dir =>
+            {
+                foreach (var n in new[] { "100_Sales_Return.sql", "99_Delivery_Note.sql", "11_Two.sql", "10_One.sql" })
+                    File.WriteAllText(Path.Combine(dir, n), "SELECT 1;");
+
+                var names = TenantScript.Load(Path.Combine(dir, "New_Tenant_Database.sql")).FollowUps.Select(x => x.FileName).ToList();
+                Assert.Equal(new[] { "10_One.sql", "11_Two.sql", "99_Delivery_Note.sql", "100_Sales_Return.sql" }, names);
             });
         }
 
@@ -292,8 +305,8 @@ VALUES (0, 0, N'Head Office', N'HO', NULL, N'FelixServiceDB');";
             var projectDb = Path.GetDirectoryName(RepositoryScriptPath())!;
             var numbered = Directory.GetFiles(projectDb, "*.sql")
                 .Select(Path.GetFileName)
-                .Where(name => System.Text.RegularExpressions.Regex.IsMatch(name!, @"^[1-9][0-9]_.*\.sql$"))
-                .OrderBy(name => name)
+                .Where(name => System.Text.RegularExpressions.Regex.IsMatch(name!, @"^[1-9][0-9]{1,2}_.*\.sql$"))
+                .OrderBy(name => int.Parse(name!.Split('_')[0])).ThenBy(name => name)
                 .ToList();
 
             Assert.Contains("10_Branch_Access.sql", numbered);

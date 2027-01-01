@@ -166,6 +166,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<IPlatformService, PlatformService>();                // MainDB registry administration
             services.AddScoped<ICompanyAccessService, CompanyAccessService>();      // a company's users and roles (MainDB)
             services.AddScoped<IMenuRightsService, MenuRightsService>();            // add / edit / delete rights of a user (MainDB)
+            services.AddScoped<IUserPreferenceService, UserPreferenceService>();      // a person's own screen choices: Finance theme (MainDB 121)
             services.AddScoped<IPlatformUnlockService, PlatformUnlockService>();    // e-mailed access code for Platform Admin
             services.AddScoped<IPlatformAuthService, PlatformAuthService>();        // platform console sign-in (own users, own tokens)
             services.AddScoped<IPlatformUserService, PlatformUserService>();        // platform users, permissions and the audit log
@@ -210,6 +211,57 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<IPaymentService, PaymentService>();
             services.AddScoped<ISalesService, SalesService>();                      // sales order -> despatch -> warranty
             services.AddScoped<ICrmService, CrmService>();                          // CRM lead management (company database, schema crm)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceService, EncryptzBL.Infrastructure.Finance.FinanceService>();   // Finance (company database, schema fin)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceLedgerService, EncryptzBL.Infrastructure.Finance.FinanceLedgerService>();   // Finance groups and ledgers
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceUnitService, EncryptzBL.Infrastructure.Finance.FinanceUnitService>();       // Finance units
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGodownService, EncryptzBL.Infrastructure.Finance.FinanceGodownService>();   // Finance godowns
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceSalesmanService, EncryptzBL.Infrastructure.Finance.FinanceSalesmanService>(); // Finance salesmen
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceAuditTrailService, EncryptzBL.Infrastructure.Finance.FinanceAuditTrailService>(); // Finance audit trail
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceCustomFieldService, EncryptzBL.Infrastructure.Finance.FinanceCustomFieldService>(); // Finance custom fields
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceVoucherService, EncryptzBL.Infrastructure.Finance.FinanceVoucherService>(); // Finance vouchers (Journal)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceOpeningService, EncryptzBL.Infrastructure.Finance.FinanceOpeningService>(); // Finance opening balances
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceReportService, EncryptzBL.Infrastructure.Finance.FinanceReportService>(); // Finance reports (Ledger)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceRecurringService, EncryptzBL.Infrastructure.Finance.FinanceRecurringService>(); // Finance duplicate / recurring (page 21)
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IHsnStandardService, EncryptzBL.Infrastructure.Platform.HsnStandardService>(); // the standard HSN / SAC list (MainDB 109)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceHsnService, EncryptzBL.Infrastructure.Finance.FinanceHsnService>(); // Finance HSN / SAC (page 22)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceItemService, EncryptzBL.Infrastructure.Finance.FinanceItemService>(); // Finance items (page 23)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinancePriceListService, EncryptzBL.Infrastructure.Finance.FinancePriceListService>(); // Finance item groups and price lists (page 24)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceBooksLockService, EncryptzBL.Infrastructure.Finance.FinanceBooksLockService>(); // Finance books lock (page 26)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceStockOpeningService, EncryptzBL.Infrastructure.Finance.FinanceStockOpeningService>(); // Finance stock openings (page 25)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceStockService, EncryptzBL.Infrastructure.Finance.FinanceStockService>(); // Finance stock engine (ProjectDB 93)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceOrderService, EncryptzBL.Infrastructure.Finance.FinanceOrderService>(); // Finance purchase order (ProjectDB 94)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGrvService, EncryptzBL.Infrastructure.Finance.FinanceGrvService>(); // Finance goods received (ProjectDB 95)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinancePurchaseService, EncryptzBL.Infrastructure.Finance.FinancePurchaseService>(); // Finance purchase invoice (ProjectDB 96)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinancePurchaseReturnService, EncryptzBL.Infrastructure.Finance.FinancePurchaseReturnService>(); // Finance purchase return (ProjectDB 97)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceSalesInvoiceService, EncryptzBL.Infrastructure.Finance.FinanceSalesInvoiceService>(); // Finance sales invoice (ProjectDB 98)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceDeliveryNoteService, EncryptzBL.Infrastructure.Finance.FinanceDeliveryNoteService>(); // Finance delivery note (ProjectDB 99)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceSalesReturnService, EncryptzBL.Infrastructure.Finance.FinanceSalesReturnService>(); // Finance sales return (ProjectDB 100)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstRegisterService, EncryptzBL.Infrastructure.Finance.FinanceGstRegisterService>(); // Finance sales / purchase register (ProjectDB 101)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceStockCostingService, EncryptzBL.Infrastructure.Finance.FinanceStockCostingService>(); // what stock costs (ProjectDB 102)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceStockReportService, EncryptzBL.Infrastructure.Finance.FinanceStockReportService>(); // Finance stock summary, item ledger (ProjectDB 102)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstService, EncryptzBL.Infrastructure.Finance.FinanceGstService>(); // Finance GST engine (F3.5)
+            services.AddHostedService<FinanceRecurringWorker>();   // the night run: off until PlatformSettings.FinanceRecurringAutoPost = 1
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceClosingStockService, EncryptzBL.Infrastructure.Finance.FinanceClosingStockService>(); // Finance closing stock, entered by the user (ProjectDB 103)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceStockCountService, EncryptzBL.Infrastructure.Finance.FinanceStockCountService>(); // Finance physical stock: count and correct (ProjectDB 104)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGodownTransferService, EncryptzBL.Infrastructure.Finance.FinanceGodownTransferService>(); // Finance godown transfer: goods from one godown to another (ProjectDB 105)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceStockJournalService, EncryptzBL.Infrastructure.Finance.FinanceStockJournalService>(); // Finance stock journal: goods used and goods made from them (ProjectDB 106)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceBomService, EncryptzBL.Infrastructure.Finance.FinanceBomService>(); // Finance BOM: what an item is made of (ProjectDB 107)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceBranchTransferService, EncryptzBL.Infrastructure.Finance.FinanceBranchTransferService>(); // Finance branch transfer: goods sent to another branch and received there (ProjectDB 108)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceJobWorkService, EncryptzBL.Infrastructure.Finance.FinanceJobWorkService>(); // Finance job work: material sent to a job worker, finished goods received (ProjectDB 112)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceProjectMaterialService, EncryptzBL.Infrastructure.Finance.FinanceProjectMaterialService>(); // Finance project material: goods issued to a project and taken back (ProjectDB 117)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceProjectStatementService, EncryptzBL.Infrastructure.Finance.FinanceProjectStatementService>(); // Finance project statement (ProjectDB 118)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstr1Service, EncryptzBL.Infrastructure.Finance.FinanceGstr1Service>(); // Finance GSTR-1 (ProjectDB 119)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstr3bService, EncryptzBL.Infrastructure.Finance.FinanceGstr3bService>(); // Finance GSTR-3B (ProjectDB 120)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstFiledService, EncryptzBL.Infrastructure.Finance.FinanceGstFiledService>(); // Finance Filed Returns (ProjectDB 121)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceHsnSummaryService, EncryptzBL.Infrastructure.Finance.FinanceHsnSummaryService>(); // Finance HSN Summary (ProjectDB 129)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstr2bService, EncryptzBL.Infrastructure.Finance.FinanceGstr2bService>(); // Finance GSTR-2B Reconciliation (ProjectDB 130)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceBankRecService, EncryptzBL.Infrastructure.Finance.FinanceBankRecService>(); // Finance Bank Reconciliation (ProjectDB 131)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceChequeService, EncryptzBL.Infrastructure.Finance.FinanceChequeService>(); // Finance Cheque Register (ProjectDB 132)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceNumberGapService, EncryptzBL.Infrastructure.Finance.FinanceNumberGapService>(); // Voucher Number Gaps (ProjectDB 133)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceApprovalService, EncryptzBL.Infrastructure.Finance.FinanceApprovalService>(); // Finance Approvals (ProjectDB 137)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGatewayService, EncryptzBL.Infrastructure.Finance.FinanceGatewayService>(); // Finance Gateway, the Finance home (page 60)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceSearchService, EncryptzBL.Infrastructure.Finance.FinanceSearchService>(); // Finance, Search everything (page 61)
+            services.AddHostedService<FinanceStockCostingWorker>();   // stock costs in the background: off until PlatformSettings.FinanceStockCosting = 1
 
             return services;
         }

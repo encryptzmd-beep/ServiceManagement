@@ -1,0 +1,169 @@
+<section class="hs">
+  <header class="head">
+    <div>
+      <h1>HSN / SAC</h1>
+      <p>GST codes and rates used by every tenant on the standard list. A change here reaches them on its start date.</p>
+    </div>
+    <span class="grow"></span>
+    <button type="button" class="btn" (click)="exportList()"><span class="material-icons" aria-hidden="true">download</span> Excel</button>
+    <button type="button" class="btn" (click)="openImport()"><span class="material-icons" aria-hidden="true">upload</span> Import Excel</button>
+    <button type="button" class="btn p" (click)="newCode()"><span class="material-icons" aria-hidden="true">add</span> New code</button>
+  </header>
+
+  @if (stats(); as s) {
+    <div class="figs">
+      <div class="fig"><b>{{ s.codes.toLocaleString('en-IN') }}</b><span>Codes</span><small>{{ s.goods.toLocaleString('en-IN') }} goods · {{ s.services.toLocaleString('en-IN') }} services</small></div>
+      <div class="fig ok"><b>{{ s.verified.toLocaleString('en-IN') }}</b><span>Verified</span><small>checked by a platform admin</small></div>
+      <div class="fig amber"><b>{{ s.notVerified.toLocaleString('en-IN') }}</b><span>Not verified</span><small>prepared from CBIC schedules</small></div>
+      <div class="fig red"><b>{{ s.noRate.toLocaleString('en-IN') }}</b><span>No rate</span><small>tenants see "rate not set"</small></div>
+      <div class="fig"><b>{{ s.coming.toLocaleString('en-IN') }}</b><span>Changes coming</span><small>start on a later date</small></div>
+    </div>
+  }
+
+  <div class="two">
+    <div class="card">
+      <div class="bar">
+        <span class="seg" role="group" aria-label="Type">
+          <button type="button" [class.on]="kind() === ''" (click)="setKind('')">All</button>
+          <button type="button" [class.on]="kind() === 'G'" (click)="setKind('G')">Goods (HSN)</button>
+          <button type="button" [class.on]="kind() === 'S'" (click)="setKind('S')">Services (SAC)</button>
+        </span>
+        <span class="seg" role="group" aria-label="Status">
+          <button type="button" [class.on]="status() === ''" (click)="setStatus('')">Any status</button>
+          <button type="button" [class.on]="status() === 'notverified'" (click)="setStatus('notverified')">Not verified</button>
+          <button type="button" [class.on]="status() === 'norate'" (click)="setStatus('norate')">No rate</button>
+          <button type="button" [class.on]="status() === 'coming'" (click)="setStatus('coming')">Changes coming</button>
+        </span>
+        <span class="find"><span class="material-icons" aria-hidden="true">search</span>
+          <input class="find-box" type="search" placeholder="Code or description… e.g. 8415, air condition" aria-label="Find code"
+                 [ngModel]="search()" (ngModelChange)="onSearch($event)" /></span>
+      </div>
+
+      @if (loading()) { <p class="state">Loading…</p> }
+      @else if (error()) { <p class="state err" role="alert">{{ error() }} <button type="button" class="btn s" (click)="load()">Try again</button></p> }
+      @else {
+        <div class="scroll">
+          <table class="list">
+            <thead><tr><th>Code</th><th>Type</th><th>Description</th><th class="r">GST today</th><th>Cess</th><th>Rates</th><th>Status</th><th>Since</th></tr></thead>
+            <tbody>
+              @for (r of rows(); track r.hsnSacId) {
+                <tr [class.sel]="r.code === selectedCode()" (click)="open(r.code)">
+                  <td class="code">{{ r.code }}</td>
+                  <td><span class="tag" [class.g]="r.kind === 'G'" [class.s]="r.kind === 'S'">{{ r.kind === 'S' ? 'SAC' : 'HSN' }}</span></td>
+                  <td class="desc">{{ r.description }}@if (r.uqc) { <div class="tiny">UQC {{ r.uqc }}</div> }</td>
+                  <td class="r rate">{{ r.rateText }}@if (r.minRate != null && r.minRate === r.maxRate) { <small><br>{{ split(r.minRate) }}</small> }</td>
+                  <td>{{ r.hasCess ? 'Yes' : '—' }}</td>
+                  <td>{{ r.rateCount || '—' }}@if (r.comingFrom) { <span class="tag fut">change {{ d(r.comingFrom) }}</span> }</td>
+                  <td><span class="tag" [class]="'tag ' + rateTag(r)">{{ rateTagText(r) }}</span></td>
+                  <td class="muted">{{ d(r.sinceDate) }}</td>
+                </tr>
+                <!-- phone: one card per code -->
+              } @empty { <tr><td colspan="8" class="muted">No code matches.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+        <div class="foot">
+          <span>Showing {{ rows().length.toLocaleString('en-IN') }} of {{ total().toLocaleString('en-IN') }}
+            @if (rows().length < total()) { · <button type="button" class="lnk" (click)="load(true)">Load more</button> }</span>
+          <span><kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>Alt+R</kbd> add rate change</span>
+        </div>
+      }
+    </div>
+
+    <aside class="card panel">
+      @if (detail(); as dt) {
+        <div class="ph">
+          <div><h3><span class="code">{{ dt.head.code }}</span> · {{ dt.head.kind === 'S' ? 'SAC' : 'HSN' }}@if (!dt.head.isActive) { <span class="tag none">Inactive</span> }</h3>
+            <div class="muted">{{ dt.head.uqc ? 'UQC ' + dt.head.uqc : 'No UQC' }}</div></div>
+          <span class="grow"></span>
+          <button type="button" class="btn s" (click)="editCode()">Edit</button>
+        </div>
+        <p class="dsc">{{ dt.head.description }}</p>
+        @if (notVerified()) {
+          <div class="note">Not verified: prepared from the CBIC rate schedules. Check it against the notification, then press <b>Mark verified</b>.</div>
+        }
+        <app-hsn-rate-table [rates]="dt.rates" />
+        <div class="info">CGST and SGST are each half of the GST rate; IGST is the full rate. A voucher keeps the rate of its own date: a later change never alters a saved voucher.</div>
+        <div class="acts">
+          <button type="button" class="btn" (click)="showChanges.set(!showChanges())">History of changes</button>
+          <button type="button" class="btn" [disabled]="!notVerified() || busy()" (click)="verify()">Mark verified</button>
+          <button type="button" class="btn p" (click)="openRate()">+ Add rate change <small>Alt+R</small></button>
+        </div>
+        @if (showChanges()) {
+          <ul class="chg">
+            @for (c of dt.changes; track c.hsnSacChangeId) {
+              <li><b>{{ changeText(c.action, c.detail) }}</b><span>{{ d(c.changedAt) }} · {{ c.changedByName || 'Seed' }}</span></li>
+            } @empty { <li class="muted">No change since the seed.</li> }
+          </ul>
+        }
+      } @else if (selectedCode()) { <p class="state">Loading…</p> }
+      @else { <p class="state">Choose a code.</p> }
+    </aside>
+  </div>
+</section>
+
+@if (rateOpen() && detail(); as dt) {
+  <app-hsn-rate-dialog [hsnSacId]="dt.head.hsnSacId" [code]="dt.head.code" [description]="dt.head.description.slice(0, 60)"
+    [sourceRequired]="true" [allowVerified]="true" [busy]="busy()" [error]="rateError()"
+    (save)="saveRate($event)" (cancel)="rateOpen.set(false)" />
+}
+
+@if (codeForm(); as f) {
+  <div class="ov" (click)="codeForm.set(null)">
+    <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="hc-t" (click)="$event.stopPropagation()">
+      <h3 id="hc-t">{{ f.hsnSacId ? 'Edit ' + f.code : 'New code' }}</h3>
+      <div class="g">
+        <div><label for="hc-code">Code <span class="req">*</span></label>
+          <input id="hc-code" class="inp mono" maxlength="10" [disabled]="f.hsnSacId > 0" [ngModel]="f.code" (ngModelChange)="patchCode({ code: $event })" /></div>
+        <div><label for="hc-uqc">UQC</label>
+          <input id="hc-uqc" class="inp mono" maxlength="3" placeholder="NOS" [ngModel]="f.uqc" (ngModelChange)="patchCode({ uqc: $event })" /></div>
+        <div class="full"><label for="hc-desc">Description <span class="req">*</span></label>
+          <textarea id="hc-desc" class="inp" rows="3" maxlength="2000" [ngModel]="f.description" (ngModelChange)="patchCode({ description: $event })"></textarea></div>
+        @if (f.hsnSacId) {
+          <label class="ck full"><input type="checkbox" [ngModel]="f.isActive" (ngModelChange)="patchCode({ isActive: $event })" /> Active (an inactive code is not offered on new items)</label>
+        }
+      </div>
+      <p class="tiny">A code of chapter 99 is a service (SAC); every other code is goods (HSN).</p>
+      @if (codeError()) { <div class="err" role="alert">{{ codeError() }}</div> }
+      <div class="acts"><button type="button" class="btn" (click)="codeForm.set(null)">Cancel</button>
+        <button type="button" class="btn p" [disabled]="busy()" (click)="saveCode()">Save</button></div>
+    </div>
+  </div>
+}
+
+@if (importOpen()) {
+  <div class="ov" (click)="importOpen.set(false)">
+    <div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="hi-t" (click)="$event.stopPropagation()">
+      <div class="ph"><h3 id="hi-t">Import HSN / SAC</h3><span class="grow"></span>
+        <button type="button" class="btn s" (click)="template()"><span class="material-icons" aria-hidden="true">download</span> Template</button></div>
+      <p class="muted">One row per code or rate change. Columns: Code, Type, Description, UQC, Starts on, GST %, Cess %, Cess per unit, Source, Verified. An existing code may leave the description empty to add only a rate.</p>
+      <div class="steps"><span [class.on]="!importChecked()">1 · Choose file</span><span [class.on]="importChecked()">2 · Check</span><span>3 · Import</span></div>
+      <label class="btn file"><input type="file" accept=".xlsx" (change)="chooseFile($event)" hidden /> Choose an Excel file (.xlsx)</label>
+      @if (importError()) { <div class="err" role="alert">{{ importError() }}</div> }
+      @if (importChecked()) {
+        <div class="bar"><b>{{ importFile() }}</b><span class="muted">{{ importRowsList().length }} rows</span>
+          <span class="tag ok">{{ importReady() }} ready</span><span class="tag none">{{ importRowsList().length - importReady() }} refused</span></div>
+        <div class="scroll imp">
+          <table class="list">
+            <thead><tr><th>Row</th><th>Code</th><th>What happens</th><th>Starts on</th><th class="r">GST</th><th>Source</th><th>Check</th></tr></thead>
+            <tbody>
+              @for (r of importRowsList(); track r.rowNumber) {
+                <tr [class.bad]="!r.ready"><td>{{ r.rowNumber }}</td><td class="code">{{ r.code }}</td><td>{{ r.ready ? r.result : '—' }}</td>
+                  <td>{{ d(r.fromDate) }}</td><td class="r">{{ r.gstRate != null && r.gstRate >= 0 ? r.gstRate + '%' : '—' }}</td><td class="tiny">{{ r.source || '—' }}</td>
+                  <td>@if (r.ready) { <span class="tag ok">Ready</span> } @else { <span class="badtxt">{{ r.result }}</span> }</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="acts">
+          <span class="muted grow">Refused rows are left out; download them to fix and import again.</span>
+          @if (importRowsList().length > importReady()) { <button type="button" class="btn s" (click)="refusedSheet()">Refused rows</button> }
+          <button type="button" class="btn" (click)="importOpen.set(false)">Cancel</button>
+          <button type="button" class="btn p" [disabled]="busy() || importReady() === 0" (click)="applyImport()">Import {{ importReady() }} rows</button>
+        </div>
+      } @else {
+        <div class="acts"><button type="button" class="btn" (click)="importOpen.set(false)">Cancel</button></div>
+      }
+    </div>
+  </div>
+}

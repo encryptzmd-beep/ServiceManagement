@@ -1,0 +1,24 @@
+/* Finance › GST & TDS › GSTR-1: the approved mock docs/mockups/finance-gstr1.html (on top of the styles of Stock Summary, Stock
+   Analysis and Gross Profit). Theme tokens only; red is for what the portal refuses. */
+.g1bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; margin-bottom: 10px;
+  select, .mon input { border: 1px solid var(--fin-line); border-radius: 8px; background: var(--fin-surface); color: var(--fin-ink); font: inherit; font-weight: 600; padding: 6px 9px; min-height: 34px; &:focus-visible { outline: 2px solid var(--fin-focus); } }
+  .one { color: var(--fin-ink); } .brs { color: var(--fin-muted); font-size: 12.5px; } .sp { flex: 1; } small { opacity: .75; font-weight: 400; } }
+.mon { display: inline-flex; align-items: center; button { border: 0; background: none; color: var(--fin-pri-ink); cursor: pointer; padding: 4px; border-radius: 6px; .material-icons { display: block; font-size: 20px; } &:focus-visible { outline: 2px solid var(--fin-focus); } } }
+.btn.js.wait { background: var(--fin-fill); border-color: var(--fin-line-strong); color: var(--fin-ink-2); }
+.must { background: var(--fin-surface); border: 1px solid var(--fin-line); border-left: 4px solid var(--fin-danger); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; color: var(--fin-ink-2); font-size: 13px; b { color: var(--fin-ink); } }
+.antabs .cnt.bad, .lv.bad { background: var(--fin-surface); color: var(--fin-danger-ink); border-color: var(--fin-danger); }
+.ref { display: flex; align-items: center; justify-content: center; gap: 8px; .material-icons { font-size: 18px; } }
+.lv { display: inline-block; border: 1px solid var(--fin-line-strong); border-radius: 10px; padding: 1px 9px; font-size: 11.5px; font-weight: 700; color: var(--fin-ink-2); white-space: nowrap; }
+.g1 { .bar .ttl { font-size: 14px; color: var(--fin-ink); } .bar .find { margin-left: auto; } td.wr { white-space: normal; min-width: 220px; } small.dim { color: var(--fin-muted); margin-left: 6px; } .ds { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  tr.sec td { background: var(--fin-tint); color: var(--fin-pri-ink); font-weight: 700; } .link { font-size: 12.5px; } .more { padding: 12px; text-align: center; } }
+.scards .sc.sec { background: var(--fin-tint); cursor: default; .n { color: var(--fin-pri-ink); font-weight: 700; } }
+.scards .chkc { .lv { margin-right: 7px; } padding: 11px 12px; border-bottom: 1px solid var(--fin-line-2); font-size: 13px; color: var(--fin-ink-2); b { color: var(--fin-ink); } small { display: block; color: var(--fin-muted); margin-top: 3px; } p { margin: 4px 0 8px; } }
+.ov { position: fixed; inset: 0; background: rgba(15, 45, 74, .45); display: grid; place-items: center; padding: 14px; z-index: 60; }
+.sb { width: min(600px, 100%); padding: 18px; box-sizing: border-box; h3 { margin: 0 0 12px; font-size: 15px; color: var(--fin-ink); }
+  .f3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; label { font-size: 12px; color: var(--fin-muted); display: grid; gap: 4px; } } .hint { margin-top: 8px; } .act { display: flex; gap: 8px; margin-top: 14px; } }
+
+@media (max-width: 600px) {
+  .antabs button { font-size: 12.5px; } .antabs .cnt { margin-left: 3px; padding: 0 5px; }
+  .g1bar { padding: 10px; select { width: 100%; } .brs { width: 100%; order: 8; } .sp { display: none; } .mon { flex: 1; input { flex: 1; min-width: 0; } } }
+  .g1.an.be .bar .find { flex: 1 1 100%; margin: 0; } .sb .f3 { grid-template-columns: 1fr; }
+}

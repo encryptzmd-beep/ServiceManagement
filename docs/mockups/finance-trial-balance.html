@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Finance › Reports › Trial Balance</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border: 1px solid #e3e8ef; border-radius: 10px; background: #fff; margin-bottom: 12px; }
+  .strip div { padding: 10px 14px; border-right: 1px solid #eef1f5; } .strip div:last-child { border-right: 0; }
+  .strip small { display: block; color: #6b7a90; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; } .strip b { font: 700 15px Consolas, monospace; color: #14263d; }
+  .strip .red b { color: #d42b2b; }
+  .choose { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; padding: 12px 16px; border-bottom: 1px solid #eef1f5; }
+  .choose .inp { min-width: 120px; }
+  tr.ob td, tr.cb td { background: #f6f8fb; font-weight: 700; } tr.tt td { border-top: 2px solid #d6dde7; font-weight: 700; }
+  .part small { display: block; color: #6b7a90; font-size: 11.5px; }
+  .tabs2 { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid #eef1f5; } .tabs2 span { padding: 9px 12px; font-size: 13px; color: #5a6578; } .tabs2 .on { color: #1b4a7a; font-weight: 700; border-bottom: 2px solid #d42b2b; }
+  .phone .strip { grid-template-columns: 1fr 1fr; } .phone .strip div:nth-child(n+3) { display: none; }
+.od{color:#d42b2b;font-weight:600;margin-left:6px} .pr td{white-space:nowrap}
+.wk{display:flex;align-items:stretch} .rk{width:178px;flex:none;background:#fff;border-left:1px solid #dce3ec;padding:8px 0;font-size:12px}
+.rk h4{margin:8px 12px 4px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8a96a8}
+.rk div{display:flex;justify-content:space-between;padding:5px 12px;color:#1b4a7a;font-weight:600} .rk div:hover{background:#eef3f9}
+.rk div kbd{font:10.5px Consolas,monospace;color:#5a6578;background:#f4f6f9;border:1px solid #dce3ec;border-radius:4px;padding:0 4px}
+.rk div.off{color:#b4bfcd} .rk div.off kbd{color:#b4bfcd}
+tr.dl td{background:#fafbfd;font-size:12px;color:#5a6578;padding-top:3px;padding-bottom:3px} tr.dl td.part{padding-left:28px}
+.altbar{display:flex;gap:12px;align-items:center;background:#0f2d4a;color:#fff;padding:8px 14px;font-size:12.5px} .altbar b{color:#fff} .altbar span.k{margin-left:auto;opacity:.8}
+.newrow td{background:#fff7e0 !important}
+@media (max-width:900px){.rk{display:none}}
+</style><style>
+tr.g td{font-weight:700;color:#0f1b3d} tr.sg td:first-child{padding-left:28px;font-weight:600;color:#1b4a7a}
+tr.l1 td:first-child{padding-left:28px} tr.l2 td:first-child{padding-left:44px} tr.l1 td, tr.l2 td{font-size:12.5px;color:#33425c}
+tr.diff td{color:#d42b2b;font-weight:600;font-style:italic;background:#fff6f6}
+td.amt{text-align:right;font:600 12.5px Consolas,monospace;white-space:nowrap}
+.tog i.onT{background:#1b4a7a} .tog i.onT::after{left:14px}
+.crumb2{padding:10px 16px;border-bottom:1px solid #eef1f5;font-size:13px} .lnk{color:#1b4a7a;text-decoration:underline}
+.diffp{color:#d42b2b;background:#fff6f6}
+</style></head><body>
+<h1>Finance › Reports › Trial Balance</h1>
+<p class="lead">The closing balance of every group and ledger of the branch, debit and credit side by side (Tally Trial Balance). This FY by default, top groups only. Alt+F5 Detailed shows sub-groups and ledgers; Ctrl+B adds opening and period columns. When the opening balances entered do not tally, the gap shows as "Difference in opening balances" so the Grand Total still agrees. Enter opens a group, then a ledger (its Ledger report), then a voucher; Esc goes back up.</p>
+
+<div class="cap">1 · Desktop · This FY · Koratty · top groups (default)</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⇩</i>Excel</span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Reports</small><b>Trial Balance</b><span class="pill">as on 31-03-2027</span></span></div>
+  <div class="wk"><div style="padding:16px;flex:1;min-width:0">
+    <div class="card">
+      <div class="choose">
+        <div><label>Period</label><span class="chips"><span>This month</span><span class="on">This FY</span><span>From – To</span></span></div>
+        <div><label>Branch</label><div class="inp dis">Koratty</div></div>
+        <div style="margin-left:auto;display:flex;gap:16px;flex-wrap:wrap"><span class="tog"><i></i> Detailed <small class="muted">Alt+F5</small></span><span class="tog"><i></i> Opening and period <small class="muted">Ctrl+B</small></span><span class="tog"><i></i> Show zero balances</span></div>
+      </div>
+      <div style="padding:12px 16px 0"><div class="strip">
+        <div><small>Debit total</small><b>3,29,900.00</b></div>
+        <div><small>Credit total</small><b>3,29,900.00</b></div>
+        <div class="red" style="grid-column:span 2"><small>Difference in opening balances</small><b>26,000.00 Cr</b> <span class="muted">openings entered: Dr 3,33,900.00 · Cr 3,07,900.00</span></div>
+        <div><small>Ledgers</small><b>9</b></div>
+      </div></div>
+      <table>
+        <tr><th>Particulars</th><th style="width:170px;text-align:right">Closing debit</th><th style="width:170px;text-align:right">Closing credit</th></tr>
+        <tr class="g"><td>Capital Account</td><td class="amt"></td><td class="amt">2,57,900.00</td></tr>
+        <tr class="g"><td>Loans (Liability)</td><td class="amt">48,500.00</td><td class="amt"></td></tr>
+        <tr class="g"><td>Current Liabilities</td><td class="amt"></td><td class="amt">46,000.00</td></tr>
+        <tr class="g sel"><td>Current Assets</td><td class="amt">2,55,900.00</td><td class="amt"></td></tr>
+        <tr class="g"><td>Indirect Expenses</td><td class="amt">25,500.00</td><td class="amt"></td></tr>
+        <tr class="diff"><td>Difference in opening balances</td><td class="amt"></td><td class="amt">26,000.00</td></tr><tr class="tt"><td>Grand Total</td><td class="amt">3,29,900.00</td><td class="amt">3,29,900.00</td></tr>
+      </table>
+      <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open the group or the ledger</span><span><kbd>Esc</kbd> up one level</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span><span>Closing on 31-03-2027 · cancelled vouchers have no effect · zero balances hidden</span></div>
+    </div>
+  </div>
+  <div class="rk">
+    <h4>Open</h4>
+    <div>Open group / ledger <kbd>Enter</kbd></div>
+    <div>Up one level <kbd>Esc</kbd></div>
+    <div>Detailed <kbd>Alt+F5</kbd></div>
+    <div>Opening and period <kbd>Ctrl+B</kbd></div>
+    <div>Period <kbd>Alt+F2</kbd></div>
+    <h4>New voucher</h4>
+    <div>Contra <kbd>F4</kbd></div>
+    <div>Payment <kbd>F5</kbd></div>
+    <div>Receipt <kbd>F6</kbd></div>
+    <div>Journal <kbd>F7</kbd></div>
+    <div class="off">Sales <kbd>F8</kbd></div>
+    <div class="off">Purchase <kbd>F9</kbd></div>
+    <h4>Report</h4>
+    <div>Print <kbd>Alt+P</kbd></div>
+    <div>Find <kbd>Ctrl+F</kbd></div>
+  </div></div></div>
+
+<div class="cap">2 · Desktop · Detailed (Alt+F5) + Opening and period (Ctrl+B)</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⇩</i>Excel</span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Reports</small><b>Trial Balance</b><span class="pill">01-04-2026 – 31-03-2027</span></span></div>
+  <div class="wk"><div style="padding:16px;flex:1;min-width:0">
+    <div class="card">
+      <div class="choose">
+        <div><label>Period</label><span class="chips"><span>This month</span><span class="on">This FY</span><span>From – To</span></span></div>
+        <div><label>Branch</label><div class="inp dis">Koratty</div></div>
+        <div style="margin-left:auto;display:flex;gap:16px;flex-wrap:wrap"><span class="tog"><i class="onT"></i> Detailed <small class="muted">Alt+F5</small></span><span class="tog"><i class="onT"></i> Opening and period <small class="muted">Ctrl+B</small></span><span class="tog"><i></i> Show zero balances</span></div>
+      </div>
+      <div style="padding:12px 16px 0"><div class="strip">
+        <div><small>Debit total</small><b>3,29,900.00</b></div>
+        <div><small>Credit total</small><b>3,29,900.00</b></div>
+        <div class="red" style="grid-column:span 2"><small>Difference in opening balances</small><b>26,000.00 Cr</b> <span class="muted">openings entered: Dr 3,33,900.00 · Cr 3,07,900.00</span></div>
+        <div><small>Ledgers</small><b>9</b></div>
+      </div></div>
+      <table>
+        <tr><th>Particulars</th><th style="width:150px;text-align:right">Opening</th><th style="width:130px;text-align:right">Debit</th><th style="width:130px;text-align:right">Credit</th><th style="width:150px;text-align:right">Closing</th></tr>
+        <tr class="g"><td>Capital Account</td><td class="amt">2,57,900.00 Cr</td><td class="amt"></td><td class="amt"></td><td class="amt">2,57,900.00 Cr</td></tr>
+        <tr class="l1"><td>Capital - Leo Joseph</td><td class="amt">2,57,900.00 Cr</td><td class="amt"></td><td class="amt"></td><td class="amt">2,57,900.00 Cr</td></tr>
+        <tr class="g"><td>Loans (Liability)</td><td class="amt"></td><td class="amt">48,500.00</td><td class="amt"></td><td class="amt">48,500.00 Dr</td></tr>
+        <tr class="sg"><td>Bank OD A/c</td><td class="amt"></td><td class="amt">48,500.00</td><td class="amt"></td><td class="amt">48,500.00 Dr</td></tr>
+        <tr class="l2"><td>Bank OD A/c</td><td class="amt"></td><td class="amt">48,500.00</td><td class="amt"></td><td class="amt">48,500.00 Dr</td></tr>
+        <tr class="g"><td>Current Liabilities</td><td class="amt">50,000.00 Cr</td><td class="amt">4,000.00</td><td class="amt"></td><td class="amt">46,000.00 Cr</td></tr>
+        <tr class="sg"><td>Sundry Creditors</td><td class="amt">50,000.00 Cr</td><td class="amt">4,000.00</td><td class="amt"></td><td class="amt">46,000.00 Cr</td></tr>
+        <tr class="l2"><td>Kerala Electricals Supply</td><td class="amt">50,000.00 Cr</td><td class="amt">4,000.00</td><td class="amt"></td><td class="amt">46,000.00 Cr</td></tr>
+        <tr class="g"><td>Current Assets</td><td class="amt">3,33,900.00 Dr</td><td class="amt">26,000.00</td><td class="amt">1,04,000.00</td><td class="amt">2,55,900.00 Dr</td></tr>
+        <tr class="sg"><td>Bank Accounts</td><td class="amt">1,85,000.00 Dr</td><td class="amt">15,000.00</td><td class="amt">36,500.00</td><td class="amt">1,63,500.00 Dr</td></tr>
+        <tr class="l2 sel"><td>Federal Bank - Current A/c</td><td class="amt">1,85,000.00 Dr</td><td class="amt">15,000.00</td><td class="amt">36,500.00</td><td class="amt">1,63,500.00 Dr</td></tr>
+        <tr class="sg"><td>Cash-in-Hand</td><td class="amt">12,400.00 Dr</td><td class="amt">5,000.00</td><td class="amt">4,000.00</td><td class="amt">13,400.00 Dr</td></tr>
+        <tr class="l2"><td>Main Cash</td><td class="amt">12,400.00 Dr</td><td class="amt">5,000.00</td><td class="amt">4,000.00</td><td class="amt">13,400.00 Dr</td></tr>
+        <tr class="sg"><td>Loans & Advances (Asset)</td><td class="amt">60,500.00 Dr</td><td class="amt">6,000.00</td><td class="amt"></td><td class="amt">66,500.00 Dr</td></tr>
+        <tr class="l2"><td>Advance to Contractors</td><td class="amt">60,500.00 Dr</td><td class="amt">6,000.00</td><td class="amt"></td><td class="amt">66,500.00 Dr</td></tr>
+        <tr class="sg"><td>Sundry Debtors</td><td class="amt">76,000.00 Dr</td><td class="amt"></td><td class="amt">63,500.00</td><td class="amt">12,500.00 Dr</td></tr>
+        <tr class="l2"><td>ABC HOSPITAL</td><td class="amt">48,500.00 Dr</td><td class="amt"></td><td class="amt">48,500.00</td><td class="amt"></td></tr>
+        <tr class="l2"><td>Mary Thomas Clinic</td><td class="amt">27,500.00 Dr</td><td class="amt"></td><td class="amt">15,000.00</td><td class="amt">12,500.00 Dr</td></tr>
+        <tr class="g"><td>Indirect Expenses</td><td class="amt"></td><td class="amt">25,500.00</td><td class="amt"></td><td class="amt">25,500.00 Dr</td></tr>
+        <tr class="l1"><td>Rent Koratty</td><td class="amt"></td><td class="amt">25,000.00</td><td class="amt"></td><td class="amt">25,000.00 Dr</td></tr>
+        <tr class="l1"><td>Discount Allowed</td><td class="amt"></td><td class="amt">500.00</td><td class="amt"></td><td class="amt">500.00 Dr</td></tr>
+        <tr class="diff"><td>Difference in opening balances</td><td class="amt">26,000.00 Cr</td><td class="amt"></td><td class="amt"></td><td class="amt">26,000.00 Cr</td></tr>
+        <tr class="tt"><td>Grand Total</td><td class="amt"></td><td class="amt">1,04,000.00</td><td class="amt">1,04,000.00</td><td class="amt">Dr 3,29,900.00 = Cr 3,29,900.00</td></tr>
+      </table>
+      <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open the group or the ledger</span><span><kbd>Esc</kbd> up one level</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span><span>Closing on 31-03-2027 · cancelled vouchers have no effect · zero balances hidden</span></div>
+    </div>
+  </div>
+  <div class="rk">
+    <h4>Open</h4>
+    <div>Open group / ledger <kbd>Enter</kbd></div>
+    <div>Up one level <kbd>Esc</kbd></div>
+    <div>Detailed <kbd>Alt+F5</kbd></div>
+    <div>Opening and period <kbd>Ctrl+B</kbd></div>
+    <div>Period <kbd>Alt+F2</kbd></div>
+    <h4>New voucher</h4>
+    <div>Contra <kbd>F4</kbd></div>
+    <div>Payment <kbd>F5</kbd></div>
+    <div>Receipt <kbd>F6</kbd></div>
+    <div>Journal <kbd>F7</kbd></div>
+    <div class="off">Sales <kbd>F8</kbd></div>
+    <div class="off">Purchase <kbd>F9</kbd></div>
+    <h4>Report</h4>
+    <div>Print <kbd>Alt+P</kbd></div>
+    <div>Find <kbd>Ctrl+F</kbd></div>
+  </div></div></div>
+
+<div class="cap">3 · Enter on "Current Assets": the group opens; Enter on a ledger opens its Ledger report with "‹ Trial Balance" on top</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⇩</i>Excel</span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Reports</small><b>Trial Balance</b><span class="pill">as on 31-03-2027</span></span></div>
+  <div class="wk"><div style="padding:16px;flex:1;min-width:0">
+    <div class="card">
+      <div class="choose">
+        <div><label>Period</label><span class="chips"><span>This month</span><span class="on">This FY</span><span>From – To</span></span></div>
+        <div><label>Branch</label><div class="inp dis">Koratty</div></div>
+        <div style="margin-left:auto;display:flex;gap:16px;flex-wrap:wrap"><span class="tog"><i></i> Detailed <small class="muted">Alt+F5</small></span><span class="tog"><i></i> Opening and period <small class="muted">Ctrl+B</small></span><span class="tog"><i></i> Show zero balances</span></div>
+      </div>
+      
+      <div class="crumb2"><span class="lnk">Trial Balance</span> › <b>Current Assets</b> <span class="muted" style="margin-left:10px"><kbd>Esc</kbd> back to Trial Balance</span></div>
+      <table>
+        <tr><th>Particulars</th><th style="width:170px;text-align:right">Closing debit</th><th style="width:170px;text-align:right">Closing credit</th></tr>
+        <tr class="g sel"><td>Bank Accounts</td><td class="amt">1,63,500.00</td><td class="amt"></td></tr>
+        <tr class="g"><td>Cash-in-Hand</td><td class="amt">13,400.00</td><td class="amt"></td></tr>
+        <tr class="g"><td>Loans &amp; Advances (Asset)</td><td class="amt">66,500.00</td><td class="amt"></td></tr>
+        <tr class="g"><td>Sundry Debtors</td><td class="amt">12,500.00</td><td class="amt"></td></tr>
+        <tr class="tt"><td>Total · Current Assets</td><td class="amt">2,55,900.00</td><td class="amt"></td></tr>
+      </table>
+      <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open the group or the ledger</span><span><kbd>Esc</kbd> up one level</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span><span>Closing on 31-03-2027 · cancelled vouchers have no effect · zero balances hidden</span></div>
+    </div>
+  </div>
+  <div class="rk">
+    <h4>Open</h4>
+    <div>Open group / ledger <kbd>Enter</kbd></div>
+    <div>Up one level <kbd>Esc</kbd></div>
+    <div>Detailed <kbd>Alt+F5</kbd></div>
+    <div>Opening and period <kbd>Ctrl+B</kbd></div>
+    <div>Period <kbd>Alt+F2</kbd></div>
+    <h4>New voucher</h4>
+    <div>Contra <kbd>F4</kbd></div>
+    <div>Payment <kbd>F5</kbd></div>
+    <div>Receipt <kbd>F6</kbd></div>
+    <div>Journal <kbd>F7</kbd></div>
+    <div class="off">Sales <kbd>F8</kbd></div>
+    <div class="off">Purchase <kbd>F9</kbd></div>
+    <h4>Report</h4>
+    <div>Print <kbd>Alt+P</kbd></div>
+    <div>Find <kbd>Ctrl+F</kbd></div>
+  </div></div></div>
+
+<div class="cap">4 · Phone 390px · Detailed</div>
+<div class="frame phone">
+  <div class="tb"><span class="b"><i>🖶</i>Print</span><span class="b"><i>⇩</i>Excel</span><span class="b"><i>⌕</i>Find</span></div>
+  <div class="page"><div class="card">
+    <div class="choose" style="padding:10px">
+      <div style="width:100%"><label>Period</label><span class="chips" style="display:flex"><span>Month</span><span class="on">FY</span><span>From–To</span></span></div>
+      <div style="display:flex;justify-content:space-between;width:100%;flex-wrap:wrap;gap:8px"><span class="tog" style="margin:0"><i class="onT"></i> Detailed</span><span class="tog" style="margin:0"><i></i> Opening and period</span></div>
+    </div>
+    <div style="padding:10px 10px 0"><div class="strip" style="grid-template-columns:1fr 1fr">
+      <div><small>Debit total</small><b>3,29,900.00</b></div><div><small>Credit total</small><b>3,29,900.00</b></div>
+    </div></div>
+    <div class="pc g"><div class="l"><b style="font-weight:700">Capital Account</b></div><div class="r sym">2,57,900.00 Cr</div></div>
+    <div class="pc "><div class="l"><b style="font-weight:500">&nbsp;&nbsp;Capital - Leo Joseph</b></div><div class="r sym">2,57,900.00 Cr</div></div>
+    <div class="pc g"><div class="l"><b style="font-weight:700">Loans (Liability)</b></div><div class="r sym">48,500.00 Dr</div></div>
+    <div class="pc g"><div class="l"><b style="font-weight:700">Current Liabilities</b></div><div class="r sym">46,000.00 Cr</div></div>
+    <div class="pc g sel"><div class="l"><b style="font-weight:700">Current Assets</b></div><div class="r sym">2,55,900.00 Dr</div></div>
+    <div class="pc "><div class="l"><b style="font-weight:500">&nbsp;&nbsp;Bank Accounts</b></div><div class="r sym">1,63,500.00 Dr</div></div>
+    <div class="pc "><div class="l"><b style="font-weight:500">&nbsp;&nbsp;Cash-in-Hand</b></div><div class="r sym">13,400.00 Dr</div></div>
+    <div class="pc g"><div class="l"><b style="font-weight:700">Indirect Expenses</b></div><div class="r sym">25,500.00 Dr</div></div>
+    <div class="pc diffp"><div class="l"><b>Difference in opening balances</b><span class="muted">openings entered do not tally</span></div><div class="r sym">26,000.00 Cr</div></div>
+    <div class="pc" style="font-weight:700;border-top:2px solid #d6dde7"><div class="l">Grand Total</div><div class="r sym">Dr = Cr 3,29,900.00</div></div>
+  </div></div></div>
+</body></html>

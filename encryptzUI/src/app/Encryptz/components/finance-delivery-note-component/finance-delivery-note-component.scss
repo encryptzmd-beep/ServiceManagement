@@ -1,0 +1,11 @@
+// Finance › Vouchers › Delivery Note (mock docs/mockups/finance-delivery-note.html); the GRV, purchase and sales invoice styles come first.
+
+.dc-mode { margin: 0 0 12px; background: var(--fin-tint); border: 1px solid var(--fin-tint-2); border-left: 4px solid var(--fin-pri); border-radius: 8px; padding: 8px 12px; font-size: 12.5px; color: var(--fin-pri-ink);
+  &.paper { background: var(--fin-surface-2); border-color: var(--fin-line); border-left-color: var(--fin-subtle); color: var(--fin-ink-2); } }
+.list .w-sk { width: 80px; }
+.sk { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: var(--fin-muted); background: var(--fin-fill);
+  &.out { color: var(--fin-pri-ink); background: var(--fin-tint); } }
+table.po .c-d { width: 70px; }
+table.po td.c-r small { display: block; text-align: right; }
+/* a batch past its expiry on a line: a warning only */
+.expd { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 600; color: var(--fin-warn-ink); }

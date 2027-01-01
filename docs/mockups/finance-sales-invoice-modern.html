@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Sales Invoice, modern look</title>
+<style>
+  :root {
+    --pri:#1b4a7a; --pri-h:#163d65; --pri-d:#0f2d4a; --tint:#edf3fa; --tint2:#d6e3f1;
+    --ink:#101828; --ink2:#344054; --muted:#667085; --subtle:#7a8699; --faint:#a3adbd;
+    --line:#e7ebf0; --line2:#f1f3f6; --fill:#f4f6f9; --bg:#f6f7f9;
+    --side:#0b2239; --side-ink:#9fb3c8; --brand:#d42b2b;
+    --ok:#067647; --ok-t:#ecfdf3; --warn:#b54708; --warn-t:#fffaeb; --red:#b42318;
+    --sh: 0 1px 2px rgba(16,24,40,.05), 0 4px 14px rgba(16,24,40,.05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: #dfe3e8; font: 14px/1.45 Inter, "Segoe UI", Arial, sans-serif; color: var(--ink); }
+  h1 { font-size: 18px; margin: 0 0 4px; } .lead { margin: 0 0 16px; color: #4b5563; font-size: 13px; max-width: 1300px; }
+  .cap { font-weight: 700; font-size: 12px; color: #4b5563; margin: 24px 0 8px; text-transform: uppercase; letter-spacing: .05em; }
+  .mono { font-family: "JetBrains Mono", Consolas, monospace; font-feature-settings: "tnum"; }
+  .num { font-variant-numeric: tabular-nums; }
+  .k { font: 500 10.5px Inter, sans-serif; color: var(--subtle); background: var(--fill); border-radius: 5px; padding: 1px 5px; margin-left: 6px; }
+
+  .app { border: 1px solid #c9d0d8; border-radius: 14px; overflow: hidden; background: var(--bg); }
+  .hdr { height: 44px; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 20px; gap: 8px; font-weight: 700; }
+  .hdr b { color: var(--brand); } .hdr .r { margin-left: auto; display: flex; gap: 10px; align-items: center; font-weight: 500; font-size: 13px; color: var(--ink2); }
+  .hdr .av { width: 32px; height: 32px; border-radius: 50%; background: var(--pri); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+  .body { display: grid; grid-template-columns: 64px 1fr; }
+  .rail { background: var(--side); display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 6px; min-height: 620px; }
+  .rail span { width: 52px; text-align: center; font-size: 9.5px; color: var(--side-ink); padding: 7px 0; border-radius: 10px; }
+  .rail span i { display: block; font-style: normal; font-size: 16px; } .rail span.on { background: var(--pri); color: #fff; }
+  .rail .bot { margin-top: auto; }
+
+  /* NEW slim action bar: back + title left, actions right */
+  .bar { background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; padding: 6px 16px; }
+  .back { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 8px; border-radius: 8px; color: var(--ink2); font-weight: 600; font-size: 13.5px; background: var(--fill); }
+  .crumb { display:none; } .ttl { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; }
+  .pill.ed { color: var(--warn); background: var(--warn-t); } .pill.ed::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+  .pill.no { color: var(--ink2); background: var(--fill); font-family: Consolas, monospace; font-weight: 500; }
+  .bar .acts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .ib { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink2); background: #fff; border: 1px solid var(--line); font-size: 15px; }
+  .ib.off { color: var(--faint); }
+  .btn { height: 30px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; border: 1px solid var(--line); background: #fff; color: var(--ink2); }
+  .btn.p { background: var(--pri); border-color: var(--pri); color: #fff; box-shadow: 0 1px 2px rgba(16,24,40,.1); } .btn.p .k { background: rgba(255,255,255,.16); color: #dbe6f3; }
+  .sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
+
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 12px; padding: 12px 16px 16px; }
+  .col { display: grid; gap: 12px; align-content: start; }
+  .card { background: #fff; border-radius: 12px; box-shadow: var(--sh); border: 1px solid #edf0f4; }
+  .ch { display: flex; align-items: center; gap: 8px; padding: 10px 14px 0; }
+  .ch .ico { width: 24px; height: 24px; border-radius: 7px; font-size: 12px !important; background: var(--tint); color: var(--pri); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+  .ch b { font-size: 13.5px; font-weight: 650; } .ch small { color: var(--muted); font-size: 12.5px; margin-left: 2px; }
+  .ch .r { margin-left: auto; display: flex; gap: 8px; }
+  .cb { padding: 8px 14px 12px; }
+
+  label { display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); margin-bottom: 3px; } .req { color: var(--red); }
+  .in { height: 32px; border-radius: 8px; font-size: 13.5px; background: var(--fill); border: 1px solid transparent; padding: 0 10px; display: flex; align-items: center; gap: 6px; color: var(--ink); }
+  .in.plh { color: var(--subtle); } .in .dd { margin-left: auto; color: var(--subtle); font-size: 11px; }
+  .in.focus { background: #fff; border-color: var(--pri); box-shadow: 0 0 0 3px var(--tint2); }
+  .in.ro { background: #fff; border: 1px dashed var(--line); color: var(--muted); }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .grid { display: grid; gap: 10px 12px; }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .g6 { grid-template-columns: 2.2fr repeat(5, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* customer picked: a person card */
+  .who { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 10px; background: var(--tint); margin-top: 10px; }
+  .who .av { width: 28px; height: 28px; border-radius: 8px; font-size: 11px !important; background: var(--pri); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; }
+  .who b { font-size: 13px; } .who small { color: var(--muted); font-size: 12px; margin-left: 8px; }
+  .who .stats { margin-left: auto; display: flex; gap: 18px; font-size: 12px; color: var(--muted); }
+  .who .stats b { font-size: 12.5px; color: var(--ink); margin-left: 4px; }
+  .who .chg { font-size: 12.5px; font-weight: 600; color: var(--pri); padding-left: 12px; }
+  .seg { display: inline-flex; background: var(--fill); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg span { padding: 3px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .seg span.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(16,24,40,.08); }
+
+  /* items as rounded rows */
+  .ihead, .irow { display: grid; grid-template-columns: 26px minmax(0, 2.6fr) minmax(0, 1.1fr) 80px 90px 110px 70px 70px 120px 30px; gap: 10px; align-items: center; }
+  .ihead { padding: 0 10px 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .ihead .r, .irow .r { text-align: right; justify-content: flex-end; }
+  .irow { padding: 5px 10px; border-radius: 9px; margin-bottom: 4px; border: 1px solid var(--line2); }
+  .irow:hover { background: #fafbfc; }
+  .irow.cur { border-color: var(--tint2); background: #fbfdff; box-shadow: 0 0 0 3px var(--tint); }
+  .irow .n { width: 22px; height: 22px; border-radius: 8px; background: var(--fill); color: var(--muted); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+  .irow .it b { font-weight: 600; margin-right: 6px; } .irow .it small { color: var(--muted); font-size: 12px; }
+  .tag { font-size: 11px; font-weight: 600; color: var(--ok); background: var(--ok-t); border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
+  .irow .amt { font-weight: 700; } .irow .in { height: 30px; border-radius: 7px; } .irow .in.n { justify-content: flex-end; }
+  .irow .x { color: var(--faint); text-align: center; } .irow .dash { color: var(--faint); text-align: right; }
+  .addrow { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 9px; border: 1.5px dashed var(--line); color: var(--pri); font-weight: 600; font-size: 13.5px; }
+  .addrow small { color: var(--muted); font-weight: 400; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--fill); color: var(--ink2); font-size: 13px; font-weight: 600; }
+  .chip.off { color: var(--faint); }
+
+  textarea, .ta { display: block; width: 100%; min-height: 32px; border-radius: 8px; background: var(--fill); padding: 6px 10px; color: var(--subtle); font-size: 14px; }
+
+  /* summary */
+  .sum { position: relative; }
+  .sum .top { padding: 12px 14px 10px; border-bottom: 1px solid var(--line2); }
+  .sum .top small { color: var(--muted); font-size: 12.5px; font-weight: 500; }
+  .sum .top .big { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; }
+  .sum .top .big span { font-size: 16px; color: var(--muted); font-weight: 600; margin-right: 4px; }
+  .sum .top .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .rows { padding: 8px 14px; display: grid; gap: 4px; }
+  .rows div { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink2); } .rows b { font-weight: 600; color: var(--ink); }
+  .rows .l a { color: var(--pri); font-weight: 600; font-size: 13px; }
+  .recv { margin: 0 14px; padding: 8px 10px; border-radius: 9px; background: var(--fill); display: flex; align-items: center; gap: 12px; font-size: 13.5px; }
+  .tog { width: 36px; height: 20px; border-radius: 10px; background: #d0d5dd; position: relative; flex: none; } .tog::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .recv b { display: block; font-weight: 600; } .recv small { color: var(--muted); font-size: 12px; }
+  .credit { padding: 8px 14px 0; }
+  .credit .lbl { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+  .bar2 { height: 8px; border-radius: 4px; background: var(--line2); margin: 4px 0; overflow: hidden; } .bar2 i { display: block; height: 100%; width: 68%; background: var(--pri); border-radius: 4px; }
+  .ok { font-size: 12px; color: var(--ok); font-weight: 600; }
+  .sum .go { padding: 10px 14px 14px; display: grid; gap: 6px; }
+  .sum .go .btn { justify-content: center; height: 36px; }
+  .hist { padding: 4px 14px 10px; } .hist .e { display: flex; gap: 10px; font-size: 13px; color: var(--muted); }
+  .hist .e i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); margin-top: 6px; flex: none; }
+
+  .notes { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; padding: 14px 18px; font-size: 13px; color: #33425c; }
+  .notes li { margin: 4px 0; }
+
+  /* phone */
+  .row2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .ph { width: 390px; border: 1px solid #c9d0d8; border-radius: 24px; overflow: hidden; background: var(--bg); position: relative; padding-bottom: 84px; flex: none; }
+  .ph .bar { padding: 10px 14px; gap: 10px; } .ph .ttl { font-size: 17px; }
+  .ph .pg { padding: 14px; display: grid; gap: 14px; }
+  .ph .ch { padding: 14px 16px 2px; } .ph .cb { padding: 12px 16px 16px; }
+  .ph .who { padding: 12px; } .ph .who .stats { display: none; }
+  .mrow { padding: 12px; border-radius: 12px; border: 1px solid var(--line2); margin-bottom: 8px; }
+  .mrow.cur { border-color: var(--tint2); box-shadow: 0 0 0 3px var(--tint); }
+  .mrow .t { display: flex; justify-content: space-between; gap: 8px; } .mrow .t b { font-weight: 600; } .mrow small { color: var(--muted); font-size: 12px; }
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 12px 14px 16px; display: flex; align-items: center; gap: 12px; }
+  .dock small { display: block; color: var(--muted); font-size: 12px; } .dock b { font-size: 20px; font-weight: 700; }
+  .dock .btn { margin-left: auto; height: 44px; padding: 0 22px; }
+
+  /* toolbar v3 */
+  .tb3 { background:#fff; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; padding:8px 16px; }
+  .tb3 .bk { width:32px; height:32px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:var(--ink2); background:var(--fill); position:relative; }
+  .tb3 .id { display:flex; flex-direction:column; line-height:1.15; }
+  .tb3 .id small { font-size:11px; color:var(--muted); font-weight:500; }
+  .tb3 .id .r1 { display:flex; align-items:center; gap:8px; }
+  .tb3 .id b { font-size:15.5px; font-weight:700; letter-spacing:-.01em; }
+  .tb3 .no { font:500 12.5px Consolas, monospace; color:var(--ink2); }
+  .st { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; border-radius:999px; padding:2px 9px; }
+  .st::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .st.ed { color:var(--warn); background:var(--warn-t); } .st.sv { color:var(--ok); background:var(--ok-t); }
+  .tb3 .sp { margin-left:auto; }
+  .grp { display:inline-flex; align-items:center; background:var(--fill); border-radius:10px; padding:3px; gap:2px; }
+  .grp .g { height:28px; min-width:28px; padding:0 8px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; gap:6px; color:var(--ink2); font-size:13px; font-weight:600; }
+  .grp .g.hv { background:#fff; box-shadow:0 1px 2px rgba(16,24,40,.08); }
+  .grp .g.off { color:var(--faint); }
+  .grp .pos { font-size:12px; color:var(--muted); font-weight:500; padding:0 6px; font-variant-numeric:tabular-nums; }
+  .gb { height:32px; padding:0 11px; border-radius:9px; display:inline-flex; align-items:center; gap:6px; color:var(--ink2); font-size:13px; font-weight:600; }
+  .gb.off { color:var(--faint); }
+  .gb.dg { color:var(--ink2); }
+  .tb3 .vl { width:1px; height:22px; background:var(--line); }
+  .pb { height:34px; padding:0 14px 0 12px; border-radius:9px; background:var(--pri); color:#fff; display:inline-flex; align-items:center; gap:7px; font-weight:600; font-size:13.5px; box-shadow:0 1px 2px rgba(16,24,40,.12); }
+  .pb .kk { font:500 10.5px Inter,sans-serif; background:rgba(255,255,255,.16); color:#dbe6f3; border-radius:5px; padding:1px 5px; }
+  .pb.split { padding-right:6px; } .pb.split i { width:1px; height:18px; background:rgba(255,255,255,.25); margin:0 2px 0 4px; } 
+  .ob { height:34px; padding:0 13px; border-radius:9px; border:1px solid var(--line); background:#fff; color:var(--ink2); display:inline-flex; align-items:center; gap:7px; font-weight:600; font-size:13.5px; }
+  .tip { position:absolute; top:40px; left:0; background:#101828; color:#fff; font-size:11.5px; font-weight:500; padding:5px 8px; border-radius:7px; white-space:nowrap; z-index:2; }
+  .tip kbd { font:500 10.5px Inter,sans-serif; background:rgba(255,255,255,.16); border-radius:4px; padding:1px 5px; margin-left:6px; }
+  .rel { position:relative; }
+  .tbshow { border:1px solid #c9d0d8; border-radius:12px; overflow:hidden; margin-bottom:10px; background:var(--bg); }
+  .tbshow .lab { font-size:11.5px; color:#4b5563; padding:6px 12px; background:#eef1f4; border-bottom:1px solid #dfe3e8; font-weight:600; }
+  .tbshow .tb3 { border-bottom:0; }
+  .tbshow .room { height:44px; }
+
+  /* ribbon, beautified: same place and order as today */
+  .rb { background:#fff; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:4px; padding:6px 16px; min-height:68px; }
+  .rb .gp { display:flex; align-items:center; gap:2px; }
+  .rb .dv { width:1px; height:34px; background:var(--line); margin:0 8px; }
+  .rb .b { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:58px; padding:4px 6px; border-radius:10px; position:relative; }
+  .rb .b .t { width:36px; height:28px; border-radius:8px; background:var(--tint); color:var(--pri); display:flex; align-items:center; justify-content:center; }
+  .rb .b .l { font-size:11.5px; font-weight:600; color:var(--ink2); line-height:1; }
+  .rb .b .kk { font:500 9.5px Inter,sans-serif; color:var(--subtle); line-height:1; }
+  .rb .b.hv { background:var(--fill); } .rb .b.hv .t { background:var(--pri); color:#fff; }
+  .rb .b.p .t { background:var(--pri); color:#fff; box-shadow:0 2px 6px rgba(27,74,122,.28); width:44px; } .rb .b.p .l { color:var(--pri); font-weight:700; }
+  .rb .b.off .t { background:var(--line2); color:var(--faint); } .rb .b.off .l, .rb .b.off .kk { color:var(--faint); }
+  .rb .b.bk .t { background:var(--fill); color:var(--ink2); border-radius:50%; width:30px; height:30px; } .rb .b.bk { min-width:50px; }
+  .rb .b.dz .t { background:var(--fill); color:var(--ink2); }
+  .rb .doc { margin-left:auto; display:flex; align-items:center; gap:14px; padding-left:16px; }
+  .rb .doc .tx { text-align:right; line-height:1.2; }
+  .rb .doc small { display:block; font-size:11.5px; color:var(--muted); }
+  .rb .doc b { font-size:17px; font-weight:700; letter-spacing:-.01em; }
+  .rb .doc .nn { font:500 12.5px Consolas,monospace; color:var(--muted); margin-left:6px; }
+  .rb .doc .pills { display:flex; flex-direction:column; gap:4px; align-items:flex-end; }
+  .rb .doc .amt { font-size:12.5px; color:var(--ink2); font-weight:600; }
+  .now { background:#fff; border-bottom:1px solid var(--line); display:flex; align-items:stretch; padding:0 14px; min-height:64px; font-size:12.5px; color:#1b4a7a; }
+  .now .g { display:flex; padding:7px 6px; gap:2px; border-right:1px solid #eef1f4; }
+  .now .bt { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:66px; padding:5px 10px; font-weight:600; border-radius:10px; }
+  .now .bt i { font-style:normal; font-size:17px; } .now .bt em { font-style:normal; font-size:10px; color:#6b7688; font-weight:500; }
+  .now .bt.p { background:#1b4a7a; color:#fff; } .now .bt.p em { color:#c9d6e6; } .now .bt.o { color:#9aa5b5; } .now .bt.o em { color:#c4ccd6; }
+  .now .d { margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; } .now .d b { font-size:16px; color:#101828; }
+  .ph .rb { padding:6px 8px; min-height:0; gap:0; overflow:hidden; } .ph .rb .b { min-width:0; padding:4px 3px; } .ph .rb .b .l, .ph .rb .b .kk { display:none; } .ph .rb .dv { margin:0 3px; height:24px; } .ph .rb .b .t { width:32px; }
+</style>
+</head>
+<body>
+<h1>Sales Invoice: modern look, compact</h1>
+<p class="lead">A fresher, premium feel: soft white cards with round corners and a light shadow, filled input boxes with no hard borders, more space, larger and calmer type (Inter), pill buttons and a slim top bar with Back, the title and the actions. The customer becomes a card with their balance once chosen, items are rounded rows, and the amount, payment, credit and Save sit in one summary card on the right. Every field and key stays (keys show beside the buttons and on hover). Brand navy kept; works in the four themes. No gradients, glass or blobs.</p>
+
+<div class="cap">Toolbar · same place and order as today, beautified</div>
+<div class="tbshow"><div class="lab">Today (for comparison)</div><div class="now"><div class="g"><span class="bt"><i>＋</i>New<em>Alt+N</em></span><span class="bt">↶<br>Discard<em>Esc</em></span><span class="bt p"><i>💾</i>Save<em>Ctrl+A</em></span><span class="bt o"><i>🖶</i>Print<em>Alt+P</em></span><span class="bt o"><i>⎙</i>PDF</span><span class="bt o"><i>⦸</i>Cancel<em>Alt+D</em></span></div><div class="g"><span class="bt o"><i>‹</i>Previous<em>PgUp</em></span><span class="bt o"><i>›</i>Next<em>PgDn</em></span><span class="bt"><i>⌕</i>Find<em>Ctrl+F</em></span></div><div class="d"><span style="font-size:11.5px;color:#667085">Vouchers · Sales invoice</span><b>New</b><span class="st ed">Editing</span></div></div></div>
+<div class="tbshow"><div class="lab">New: typing an invoice. Back first; each button an icon tile with its name and key under it; Save the one solid navy tile; buttons that cannot be used yet are greyed</div><div class="rb">
+        <div class="gp"><span class="b bk"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></span><span class="l">Back</span><span class="kk">Alt+←</span></span></div><span class="dv"></span>
+        <div class="gp"><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="l">New</span><span class="kk">Alt+N</span></span><span class="b dz"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></span><span class="l">Discard</span><span class="kk">Esc</span></span><span class="b p"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></svg></span><span class="l">Save</span><span class="kk">Ctrl+A</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span><span class="l">Print</span><span class="kk">Alt+P</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15l3 3 3-3"/></svg></span><span class="l">PDF</span><span class="kk">&nbsp;</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></span><span class="l">Cancel</span><span class="kk">Alt+D</span></span></div><span class="dv"></span>
+        <div class="gp"><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span><span class="l">Previous</span><span class="kk">PgUp</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span><span class="l">Next</span><span class="kk">PgDn</span></span><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><span class="l">Find</span><span class="kk">Ctrl+F</span></span></div>
+        <div class="doc"><div class="tx"><small>Vouchers · Sales invoice</small><b>New invoice</b><span class="nn">INV/26-27/0005</span></div><div class="pills"><span class="st ed">Editing</span></div></div>
+      </div></div>
+<div class="tbshow"><div class="lab">New: a saved invoice. Edit in place of Discard; Print, PDF, Cancel, Previous and Next on; number, Saved and the amount on the right</div><div class="rb">
+        <div class="gp"><span class="b bk"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></span><span class="l">Back</span><span class="kk">Alt+←</span></span></div><span class="dv"></span>
+        <div class="gp"><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="l">New</span><span class="kk">Alt+N</span></span><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="l">Edit</span><span class="kk">Alt+E</span></span><span class="b off p"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></svg></span><span class="l">Save</span><span class="kk">Ctrl+A</span></span><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span><span class="l">Print</span><span class="kk">Alt+P</span></span><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15l3 3 3-3"/></svg></span><span class="l">PDF</span><span class="kk">&nbsp;</span></span><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></span><span class="l">Cancel</span><span class="kk">Alt+D</span></span></div><span class="dv"></span>
+        <div class="gp"><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span><span class="l">Previous</span><span class="kk">PgUp</span></span><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span><span class="l">Next</span><span class="kk">PgDn</span></span><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><span class="l">Find</span><span class="kk">Ctrl+F</span></span></div>
+        <div class="doc"><div class="tx"><small>Vouchers · Sales invoice</small><b>INV/26-27/0004</b></div><div class="pills"><span class="st sv">Saved</span><span class="amt">₹ 47,200.00</span></div></div>
+      </div></div>
+<div class="tbshow"><div class="lab">Hover: the tile turns navy (shown on New)</div><div class="rb">
+        <div class="gp"><span class="b bk"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></span><span class="l">Back</span><span class="kk">Alt+←</span></span></div><span class="dv"></span>
+        <div class="gp"><span class="b hv"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="l">New</span><span class="kk">Alt+N</span></span><span class="b dz"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></span><span class="l">Discard</span><span class="kk">Esc</span></span><span class="b p"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></svg></span><span class="l">Save</span><span class="kk">Ctrl+A</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span><span class="l">Print</span><span class="kk">Alt+P</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15l3 3 3-3"/></svg></span><span class="l">PDF</span><span class="kk">&nbsp;</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></span><span class="l">Cancel</span><span class="kk">Alt+D</span></span></div><span class="dv"></span>
+        <div class="gp"><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span><span class="l">Previous</span><span class="kk">PgUp</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span><span class="l">Next</span><span class="kk">PgDn</span></span><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><span class="l">Find</span><span class="kk">Ctrl+F</span></span></div>
+        <div class="doc"><div class="tx"><small>Vouchers · Sales invoice</small><b>New invoice</b><span class="nn">INV/26-27/0005</span></div><div class="pills"><span class="st ed">Editing</span></div></div>
+      </div></div>
+<div class="cap">1 · Desktop</div>
+<div class="app">
+  <div class="hdr">ZELOVA <b>TECHNOLOGIES</b><span style="font-weight:500;color:#667085;font-size:13px">· Koratty</span><span class="r">Finance ▾ · 10 credits <span class="av">LJ</span></span></div>
+  <div class="body">
+    <div class="rail"><span><i>⌂</i>Gateway</span><span class="on"><i>▤</i>Vouchers</span><span><i>▦</i>Inventory</span><span><i>🏛</i>Banking</span><span><i>☰</i>Masters</span><span><i>▮</i>Reports</span><span><i>%</i>GST</span><span><i>⚙</i>Settings</span><span class="bot"><i>🎨</i>Theme</span></div>
+    <div>
+      <div class="rb">
+        <div class="gp"><span class="b bk"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></span><span class="l">Back</span><span class="kk">Alt+←</span></span></div><span class="dv"></span>
+        <div class="gp"><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="l">New</span><span class="kk">Alt+N</span></span><span class="b dz"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></span><span class="l">Discard</span><span class="kk">Esc</span></span><span class="b p"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></svg></span><span class="l">Save</span><span class="kk">Ctrl+A</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span><span class="l">Print</span><span class="kk">Alt+P</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15l3 3 3-3"/></svg></span><span class="l">PDF</span><span class="kk">&nbsp;</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></span><span class="l">Cancel</span><span class="kk">Alt+D</span></span></div><span class="dv"></span>
+        <div class="gp"><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span><span class="l">Previous</span><span class="kk">PgUp</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span><span class="l">Next</span><span class="kk">PgDn</span></span><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><span class="l">Find</span><span class="kk">Ctrl+F</span></span></div>
+        <div class="doc"><div class="tx"><small>Vouchers · Sales invoice</small><b>New invoice</b><span class="nn">INV/26-27/0005</span></div><div class="pills"><span class="st ed">Editing</span></div></div>
+      </div>
+
+      <div class="page">
+        <div class="col">
+          <div class="card">
+            <div class="cb" style="padding-top:12px">
+              <div class="grid g6">
+                <div><label>Customer <span class="req">*</span></label><div class="in">Joseph Engineering Works<span class="dd">▾</span></div></div>
+                <div><label>Invoice date <span class="req">*</span> <span class="k">F2</span></label><div class="in">24 Dec 2026</div></div>
+                <div><label>Due date <span style="color:var(--faint)">· 30 days</span></label><div class="in">23 Jan 2027</div></div>
+                <div><label>Place of supply</label><div class="in">33 · Tamil Nadu</div></div>
+                <div><label>Series</label><div class="in">Main<span class="dd">▾</span></div></div>
+                <div><label>Sales ledger</label><div class="in">Sales<span class="dd">▾</span></div></div>
+                <div><label>Ship to</label><div class="in">Same as bill to<span class="dd">▾</span></div></div>
+                <div><label>Salesman</label><div class="in">Arun Kumar<span class="dd">▾</span></div></div>
+                <div><label>Customer order</label><div class="in">PO-7781</div></div>
+                <div><label>Order date</label><div class="in">20 Dec 2026</div></div>
+                <div><label>Godown</label><div class="in">Back store<span class="dd">▾</span></div></div>
+                <div><label>Reference</label><div class="in plh">Optional</div></div>
+              </div>
+              <div class="who"><span class="av">JE</span><b>Joseph Engineering Works</b><small>33AAACJ4521K1ZT · Coimbatore, Tamil Nadu</small><span class="stats"><span>Balance<b>6.80 L Cr</b></span><span>Credit<b>30 days</b></span><span>DC lines<b>2</b> <span class="k">Alt+O</span></span></span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="ch"><b>Items</b><small>2 items</small></div>
+            <div class="cb">
+              <div class="ihead"><span></span><span>Item</span><span>Godown</span><span class="r">Qty</span><span>Unit</span><span class="r">Rate</span><span class="r">Disc</span><span class="r">GST</span><span class="r">Amount</span><span></span></div>
+              <div class="irow"><span class="n">1</span><span class="it"><b>Split AC 1.5 ton Inverter 5 star</b><small>8415</small><span class="tag">2 serials ✓</span></span><span>Back store</span><span class="r num">2</span><span>NOS</span><span class="r num">20,000.00</span><span class="r num">0%</span><span class="r num">18%</span><span class="r num amt">₹ 47,200.00</span><span class="x">✕</span></div>
+              <div class="irow cur"><span class="n">2</span><span><div class="in focus">⌕ Compre|</div></span><span><div class="in">Back store<span class="dd">▾</span></div></span><span><div class="in n">0</div></span><span><div class="in plh">Unit</div></span><span><div class="in n">0.00</div></span><span><div class="in n">0</div></span><span class="dash">—</span><span class="dash">—</span><span class="x">✕</span></div>
+              <div class="addrow">＋ Add item <small>type a name, code or scan a barcode · Enter on the last line adds one</small></div>
+              <div class="chips"><span class="chip">＋ Charge <span class="k">Alt+H</span></span><span class="chip">🚚 Delivery note lines <span class="k">Alt+O</span></span><span class="chip">Serials <span class="k">Alt+S</span></span></div>
+              <div style="margin-top:10px"><label>Narration</label><div class="ta">What the invoice is for</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="card sum">
+            <div class="top"><small>Invoice amount</small><div class="big"><span>₹</span>47,200.00</div><div class="sub" style="font-size:11.5px">Forty seven thousand two hundred rupees</div></div>
+            <div class="rows"><div><span>Taxable value</span><b class="num">40,000.00</b></div><div><span>CGST 9%</span><b class="num">3,600.00</b></div><div><span>SGST 9%</span><b class="num">3,600.00</b></div><div><span>Round off</span><b class="num">0.00</b></div><div class="l"><a>Show what it posts</a><span class="k">Alt+V</span></div></div>
+            <div class="recv"><span class="tog"></span><span><b>Received now <span class="k">Alt+R</span></b></span></div>
+            <div class="credit"><div class="lbl"><span>Customer credit used</span><span>6.8 L of 10 L</span></div><div class="bar2"><i></i></div><span class="ok">● Within the credit limit</span></div>
+            <div class="go"><span class="btn p">Save invoice <span class="k">Ctrl+A</span></span><span class="btn">Save and print</span></div>
+          </div>
+          <div class="card"><div class="ch"><b>History</b></div><div class="hist"><div class="e"><i></i>A new invoice has no history yet.</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row2">
+<div>
+<div class="cap">2 · Phone 390px</div>
+<div class="ph">
+  <div class="rb"><span class="b bk"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></span><span class="l">Back</span></span><span class="dv"></span><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="l">New</span></span><span class="b dz"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></span><span class="l">Discard</span></span><span class="b p"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></svg></span><span class="l">Save</span></span><span class="b off"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span><span class="l">Print</span></span><span class="dv"></span><span class="b "><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><span class="l">Find</span></span><span class="b dz"><span class="t"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></span><span class="l">More</span></span></div>
+  <div style="padding:10px 14px 0;display:flex;align-items:center;gap:8px"><b style="font-size:16px">New invoice</b><span class="st ed">Editing</span><span style="margin-left:auto;font:500 12px Consolas,monospace;color:var(--muted)">INV/26-27/0005</span></div>
+  <div class="pg">
+    <div class="card"><div class="ch"><span class="ico">👤</span><b>Customer</b></div><div class="cb">
+      <div class="who"><span class="av">JE</span><span><b>Joseph Engineering</b><small>Tamil Nadu · 6.80 L Cr</small></span></div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:14px"><div><label>Date <span class="req">*</span></label><div class="in">24 Dec</div></div><div><label>Due</label><div class="in">23 Jan</div></div></div>
+      <div class="hint" style="color:#1b4a7a;font-weight:600;margin-top:12px">More details ▾</div>
+    </div></div>
+    <div class="card"><div class="ch"><span class="ico">📦</span><b>Items</b><small>2</small></div><div class="cb">
+      <div class="mrow"><div class="t"><b>Split AC 1.5 ton Inverter</b><b class="num">₹ 47,200</b></div><small>2 NOS × 20,000 · GST 18%</small> <span class="tag">2 serials ✓</span></div>
+      <div class="mrow cur"><div class="in focus">⌕ Compre|</div><div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px"><div class="in" style="height:38px;justify-content:flex-end">0</div><div class="in plh" style="height:38px">Unit</div><div class="in" style="height:38px;justify-content:flex-end">0.00</div></div></div>
+      <div class="addrow">＋ Add item</div>
+      <div class="chips"><span class="chip">＋ Charge</span><span class="chip">🚚 DC lines</span></div>
+    </div></div>
+  </div>
+  <div class="dock"><span><small>Invoice amount</small><b>₹ 47,200.00</b></span><span class="btn p">Save</span></div>
+</div>
+</div>
+<div style="flex:1;min-width:380px">
+<div class="cap">What changes</div>
+<div class="notes"><ul>
+  <li><b>Toolbar</b>: same place and order as today (Back added first). Each button is a soft icon tile with its name and key under it; Save is the one solid navy tile; the hovered tile turns navy; groups are split by short lines, not full-height borders; number, status and amount sit on the right. Phone: icon tiles only, ⋯ More for PDF, Cancel, Previous and Next.</li>
+  <li><b>Cards</b>: white, round corners (12px), a light shadow; tight spacing so the whole invoice fits one screen.</li>
+  <li><b>Inputs</b>: soft grey filled boxes, no hard border; the box you type in turns white with a navy ring. Dates read "24 Dec 2026".</li>
+  <li><b>Header</b>: all 12 fields in two rows of six; under them one thin strip with the customer: GSTIN, state, balance, credit days, DC lines.</li>
+  <li><b>Items</b> as rounded rows; the line being typed glows; ✕ removes a line; a dashed "Add item" row; Charge, DC lines and Serials as pill buttons.</li>
+  <li><b>Summary card</b>: the amount large with words, the tax, Received now switch, a credit bar, Save and Save and print. Narration sits under the items.</li>
+  <li><b>Phone</b>: the same cards stacked, More details folded, a dock at the bottom with the amount and Save.</li>
+  <li>The top bar, cards and inputs become the Finance style: every Finance page gets the fresher look, starting with the voucher pages (Sales Invoice, Purchase, Delivery Note, Goods Received, Purchase Order, Purchase Return).</li>
+</ul></div>
+</div>
+</div>
+</body>
+</html>

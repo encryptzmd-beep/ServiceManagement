@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../Auth/auth-service';
@@ -27,7 +27,7 @@ import { CompanyNoticeService, PlatformBanner } from '../../Services/company-not
         <p><strong>Encryptz support can open this company</strong> with {{ mode(a.mode) }} access until {{ a.endsAt | date: 'd MMM, h:mm a' }} (given by {{ a.grantedByName }}).<a routerLink="/company/support" [queryParams]="{ access: 1 }">Manage</a></p>
       </div>
     }
-    @if (notices.onboarding(); as o) {
+    @if (checklist() && notices.onboarding(); as o) {
       <details class="pn pn-start" [open]="startOpen" (toggle)="startOpen = $any($event.target).open">
         <summary>
           <span class="material-icons" aria-hidden="true">flag</span>
@@ -96,6 +96,8 @@ import { CompanyNoticeService, PlatformBanner } from '../../Services/company-not
   `],
 })
 export class PlatformNoticesComponent {
+  /** The Getting started checklist; off in Finance, whose toolbar takes the top of the page. */
+  readonly checklist = input(true);
   readonly notices = inject(CompanyNoticeService);
   private auth = inject(AuthService);
 

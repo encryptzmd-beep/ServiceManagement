@@ -1,0 +1,164 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" [label]="section() ? 'GSTR-1: ' + sectionName() : 'GSTR-1'" caption="Finance › GST & TDS"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false"
+      [canBack]="!!section()" backLabel="Back to the return" (back)="up()"
+      [canPrint]="canPrint()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      @if (data(); as d) { <span class="tb-chips"><span class="pill navyp">{{ period() }}</span></span> }
+    </app-transaction-toolbar>
+  </div>
+
+  @if (!error() && !loading()) {
+    <div class="antabs" role="tablist">
+      @for (t of tabs; track t.id) { <button type="button" role="tab" [class.on]="tab() === t.id && !section()" [attr.aria-selected]="tab() === t.id" (click)="setTab(t.id)">{{ t.name }}@if (t.id === 'checks' && data()?.checks?.length) { <span class="cnt" [class.bad]="must().length">{{ data()!.checks.length }}</span> }</button> }
+    </div>
+  }
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="card g1bar">
+        @if ((data()?.gstins?.length ?? 0) > 1) {
+          <select name="gstin" aria-label="GSTIN" (change)="setGstin($any($event.target).value)">@for (g of data()!.gstins; track g.gstin) { <option [value]="g.gstin" [selected]="g.gstin === data()!.gstin">{{ g.gstin }} · {{ g.state }}</option> }</select>
+        } @else if (data()) { <b class="one">{{ data()!.gstin }} · {{ data()!.gstins[0]?.state }}</b> }
+        <span class="mon"><button type="button" aria-label="Period before" (click)="step(-1)"><span class="material-icons">chevron_left</span></button>
+          <input type="month" name="month" aria-label="Month" [value]="monthValue(ym())" (change)="setMonth($any($event.target).value)" />
+          <button type="button" aria-label="Period after" (click)="step(1)"><span class="material-icons">chevron_right</span></button></span>
+        <span class="chips" role="group" aria-label="Month or quarter"><button type="button" [class.on]="!quarter()" [attr.aria-pressed]="!quarter()" (click)="setQuarter(false)">Month</button><button type="button" [class.on]="quarter()" [attr.aria-pressed]="quarter()" (click)="setQuarter(true)">Quarter</button></span>
+        @if (branches()) { <span class="brs">Branches: {{ branches() }}</span> }
+        <span class="sp"></span>
+        <button type="button" class="btn" [disabled]="!canPrint()" (click)="onExcel()">Excel <small class="hide-ph">Alt+E</small></button>
+        <button type="button" class="btn navy js" [class.wait]="must().length" [disabled]="!data() || busy()" (click)="onJson()">JSON <span class="hide-ph">for the GST portal</span> <small class="hide-ph">Alt+J</small></button>
+      </div>
+
+      @if (refused()) { <div class="card none ref"><span class="material-icons">info</span> {{ refused() }}</div> }
+      @if (data(); as d) {
+        @if (me()?.gstFiled?.view && level() === 'return') { <app-gst-filed-strip [gstin]="d.gstin" [ym]="d.ym" [quarter]="d.quarter" [type]="1" [branches]="branches()" [canEdit]="!!me()?.gstFiled?.edit" [of]="d" /> }
+        @if (must().length && level() === 'return') {
+          <div class="must" role="status"><b>{{ must().length }} thing{{ must().length === 1 ? '' : 's' }} to correct before the JSON file.</b> @if (must()[0].voucherNo) { {{ must()[0].voucherNo }}: } {{ must()[0].text }} <button type="button" class="link" (click)="setTab('checks')">Open Checks</button></div>
+        }
+        @if (level() === 'return') {
+          <div class="gpk">
+            <div><span>Taxable value</span><b>{{ money(d.total.taxable) }}</b><small>credit notes taken off</small></div>
+            <div><span>GST</span><b>{{ money(gst(d.total)) }}</b><small>IGST {{ money(d.total.igst) }} · CGST {{ money(d.total.cgst) }} · SGST {{ money(d.total.sgst) }}</small></div>
+            <div><span>Documents</span><b>{{ d.total.documents }}</b><small>invoices and credit notes</small></div>
+            <div><span>Checks</span><b>{{ must().length ? must().length + ' to correct' : 'Ready' }}</b><small>{{ checks() }}</small></div>
+          </div>
+        }
+
+        <div class="card list ss be an gp g1">
+          @if (level() === 'docs') {
+            <div class="bar"><button type="button" class="xbtn" (click)="up()"><span class="material-icons">arrow_back</span> Back</button><b class="ttl">{{ sectionName() }}</b>
+              <div class="find"><span class="material-icons">search</span><input class="find-box" type="text" name="find" placeholder="Find number, party, GSTIN" [value]="find()" (input)="setFind($any($event.target).value)" /></div></div>
+          }
+          @switch (level()) {
+            @case ('return') {
+              <div class="mt-wrap st-wrap"><table class="mt st">
+                <thead><tr><th>Table</th><th>Section</th><th>What it holds</th><th class="a">Documents</th><th class="a">Taxable</th><th class="a">IGST</th><th class="a">CGST</th><th class="a">SGST</th><th class="a">Cess</th></tr></thead>
+                <tbody>
+                  @for (s of d.sections; track s.id) {
+                    <tr class="mo" [class.sel]="cur() === s.id" (click)="pick(s.id)" (dblclick)="openSection(s.id)">
+                      <td>{{ s.table }}</td><td><a (click)="$event.stopPropagation(); openSection(s.id)"><b>{{ s.name }}</b></a></td><td class="dim">{{ s.hint }}</td><td class="a">{{ s.documents || '—' }}</td>
+                      <td class="a amt">{{ amt(s.taxable) }}</td><td class="a amt">{{ amt(s.igst) }}</td><td class="a amt">{{ amt(s.cgst) }}</td><td class="a amt">{{ amt(s.sgst) }}</td><td class="a amt">{{ amt(s.cess) }}</td></tr>
+                  }
+                  <tr class="tt tot"><td colspan="3">Total</td><td class="a">{{ d.total.documents }}</td><td class="a amt">{{ amt(d.total.taxable) }}</td><td class="a amt">{{ amt(d.total.igst) }}</td><td class="a amt">{{ amt(d.total.cgst) }}</td><td class="a amt">{{ amt(d.total.sgst) }}</td><td class="a amt">{{ amt(d.total.cess) }}</td></tr>
+                </tbody></table></div>
+              <div class="scards">
+                @for (s of d.sections; track s.id) { <button type="button" class="sc" (click)="openSection(s.id)"><span class="n">{{ s.name }}</span><b class="q">{{ amt(s.taxable) }}</b><small>Table {{ s.table }} · {{ s.documents || 'no' }} document{{ s.documents === 1 ? '' : 's' }}</small><span class="v">GST {{ amt(gst(s)) }}</span></button> }
+                <div class="stot"><span>Total · GST {{ amt(gst(d.total)) }}</span><b>{{ amt(d.total.taxable) }}</b></div>
+              </div>
+            }
+            @case ('checks') {
+              @if (!d.checks.length) { <div class="none">Nothing to correct: the return is ready.</div> } @else {
+                <div class="mt-wrap st-wrap"><table class="mt st chk">
+                  <thead><tr><th></th><th>Document</th><th>Party</th><th>What is wrong</th><th></th></tr></thead>
+                  <tbody>
+                    @for (c of d.checks; track $index) {
+                      <tr class="mo" [class.sel]="cur() === '' + $index" (click)="pick('' + $index)">
+                        <td><span class="lv" [class.bad]="c.mustCorrect">{{ c.mustCorrect ? 'Correct' : 'Look at' }}</span></td><td class="nw">@if (c.voucherNo) { <b>{{ c.voucherNo }}</b> <small class="dim">{{ c.branchName }}</small> } @else { — }</td><td>{{ c.partyName || '—' }}</td><td class="wr">{{ c.text }}</td>
+                        <td class="a">@if (canFix(c)) { <button type="button" class="btn sm" (click)="$event.stopPropagation(); pick('' + $index); fix(c)">{{ fixText[c.fix!] }}</button> }</td></tr>
+                    }
+                  </tbody></table></div>
+                <div class="scards">
+                  @for (c of d.checks; track $index) { <div class="chkc"><span class="lv" [class.bad]="c.mustCorrect">{{ c.mustCorrect ? 'Correct' : 'Look at' }}</span> <b>{{ c.voucherNo }}</b><small>{{ c.partyName }}</small><p>{{ c.text }}</p>@if (canFix(c)) { <button type="button" class="btn sm" (click)="fix(c)">{{ fixText[c.fix!] }}</button> }</div> }
+                </div>
+              }
+            }
+            @case ('hsn') {
+              @if (!d.hsn.length) { <div class="none">No HSN / SAC code in this period.</div> } @else {
+                <div class="mt-wrap st-wrap"><table class="mt st">
+                  <thead><tr><th>HSN / SAC</th><th>Description</th><th>Unit</th><th class="a">Quantity</th><th class="a">GST rate</th><th class="a">Taxable</th><th class="a">IGST</th><th class="a">CGST</th><th class="a">SGST</th></tr></thead>
+                  <tbody>
+                    @for (p of hsnParts(); track p.title) {
+                      <tr class="sec"><td colspan="9">{{ p.title }}</td></tr>
+                      @for (h of p.rows; track $index) { <tr><td><b>{{ h.hsnCode }}</b></td><td class="wr"><span class="ds" [title]="h.description">{{ h.description }}</span></td><td>{{ h.uqc }}</td><td class="a">{{ h.qty ? qty(h.qty) : '—' }}</td><td class="a">{{ +h.rate }}%</td><td class="a amt">{{ amt(h.taxable) }}</td><td class="a amt">{{ amt(h.igst) }}</td><td class="a amt">{{ amt(h.cgst) }}</td><td class="a amt">{{ amt(h.sgst) }}</td></tr> }
+                    }
+                  </tbody></table></div>
+                <div class="scards">
+                  @for (p of hsnParts(); track p.title) { <div class="sc sec"><span class="n">{{ p.title }}</span></div>
+                    @for (h of p.rows; track $index) { <div class="sc"><span class="n">{{ h.hsnCode }}</span><b class="q">{{ amt(h.taxable) }}</b><small class="ds">{{ h.description }}</small><span class="v">{{ +h.rate }}% · {{ h.qty ? qty(h.qty) + ' ' + h.uqc : h.uqc }}</span></div> } }
+                </div>
+              }
+            }
+            @case ('issued') {
+              @if (!d.issued.length) { <div class="none">No document in this period.</div> } @else {
+                <div class="mt-wrap st-wrap"><table class="mt st">
+                  <thead><tr><th>Table 13</th><th>Branch · series</th><th>From</th><th>To</th><th class="a">Total</th><th class="a">Cancelled</th><th class="a">Issued</th></tr></thead>
+                  <tbody>@for (i of d.issued; track $index) { <tr><td><b>{{ i.name }}</b></td><td>{{ i.branchName }} · {{ i.seriesName }}</td><td class="nw">{{ i.fromNo }}</td><td class="nw">{{ i.toNo }}</td><td class="a">{{ i.total }}</td><td class="a">{{ i.cancelled || '—' }}</td><td class="a">{{ i.issued }}</td></tr> }</tbody></table></div>
+                <div class="scards">@for (i of d.issued; track $index) { <div class="sc"><span class="n">{{ i.name }}</span><b class="q">{{ i.issued }}</b><small>{{ i.branchName }} · {{ i.fromNo }} to {{ i.toNo }}</small><span class="v">{{ i.cancelled ? i.cancelled + ' cancelled' : '' }}</span></div> }</div>
+              }
+            }
+            @default {
+              @if (!docs()) { <div class="none">Loading…</div> } @else {
+                <div class="mt-wrap st-wrap"><table class="mt st">
+                  <thead><tr><th>Date</th><th>Number</th><th>Branch</th><th>Party</th><th>GSTIN</th><th>Place</th><th class="a">{{ nil() ? 'Kind' : 'Rate' }}</th><th class="a">Taxable</th><th class="a">IGST</th><th class="a">CGST</th><th class="a">SGST</th>@if (exports()) { <th>Shipping bill</th> }</tr></thead>
+                  <tbody>
+                    @for (x of docs()!.rows; track docKey(x)) {
+                      <tr class="mo" [class.sel]="cur() === docKey(x)" (click)="pick(docKey(x))" (dblclick)="enter(docKey(x))">
+                        <td class="nw">{{ dmy(x.voucherDate) }}</td><td class="nw"><a (click)="$event.stopPropagation(); enter(docKey(x))"><b>{{ x.voucherNo }}</b></a></td><td>{{ x.branchName }}</td><td>{{ x.partyName || '—' }}@if (x.kind > 2) { <span class="tagk">Branch transfer</span> }</td><td class="nw">{{ x.gstin || '—' }}</td><td>{{ x.placeOfSupply }}</td><td class="a nw">{{ nil() ? x.note : +x.rate + '%' }}</td>
+                        <td class="a amt">{{ amt(x.taxable) }}</td><td class="a amt">{{ amt(x.igst) }}</td><td class="a amt">{{ amt(x.cgst) }}</td><td class="a amt">{{ amt(x.sgst) }}</td>
+                        @if (exports()) { <td class="nw">@if (canBill()) { <button type="button" class="link" (click)="$event.stopPropagation(); openBill(x.voucherId, x.voucherNo)">{{ billOf(x.voucherId) || 'Enter' }}</button> } @else { {{ billOf(x.voucherId) || '—' }} }</td> }</tr>
+                    } @empty { <tr><td [attr.colspan]="exports() ? 12 : 11" class="none">{{ find() ? 'No document for this find.' : 'No document in this table.' }}</td></tr> }
+                    @if (docs()!.rows.length) { <tr class="tt tot"><td colspan="7">Total</td><td class="a amt">{{ amt(docs()!.total.taxable) }}</td><td class="a amt">{{ amt(docs()!.total.igst) }}</td><td class="a amt">{{ amt(docs()!.total.cgst) }}</td><td class="a amt">{{ amt(docs()!.total.sgst) }}</td>@if (exports()) { <td></td> }</tr> }
+                  </tbody></table></div>
+                <div class="scards">
+                  @for (x of docs()!.rows; track docKey(x)) { <button type="button" class="sc" (click)="enter(docKey(x))"><span class="n">{{ x.partyName || x.voucherNo }}</span><b class="q">{{ amt(x.taxable) }}</b><small>{{ x.voucherNo }} · {{ dmy(x.voucherDate) }}@if (x.gstin) { · {{ x.gstin }} }</small><span class="v">{{ nil() ? x.note : +x.rate + '% · GST ' + amt(gst(x)) }}</span></button> } @empty { <div class="none">No document.</div> }
+                  @if (docs()!.rows.length) { <div class="stot"><span>Total</span><b>{{ amt(docs()!.total.taxable) }}</b></div> }
+                </div>
+                @if (docs()!.rows.length < docs()!.count) { <div class="more"><button type="button" class="btn" [disabled]="busy()" (click)="loadDocs(true)">Show more ({{ docs()!.rows.length }} of {{ docs()!.count }})</button></div> }
+              }
+            }
+          }
+          <div class="foot">
+            @switch (level()) {
+              @case ('return') { <span><kbd>Enter</kbd> documents of the table</span><span><kbd>F2</kbd> month</span>
+                <span>In the Sales Registers {{ money(d.salesTaxable) }}{{ d.branchDocuments ? ', tax invoices between branches ' + money(d.branchTaxable) + ' (' + d.branchDocuments + ')' : '' }}</span><span>Advances and amendments are not in the file: type them on the portal.</span> }
+              @case ('checks') { <span>Correct: the portal refuses it, so the JSON file waits</span><span>Look at: allowed, please check</span> }
+              @case ('hsn') { <span>Credit notes are taken off. A service has no quantity.</span> }
+              @case ('issued') { <span>Each number series of each branch, cancelled numbers counted</span> }
+              @default { <span><kbd>Enter</kbd> opens the document, Back returns here</span><span><kbd>Esc</kbd> back to the return</span><span>A document with two GST rates has two lines</span> }
+            }
+          </div>
+        </div>
+
+        @if (bill(); as b) {
+          <div class="ov" (click)="bill.set(null)"><div class="card sb" role="dialog" aria-modal="true" [attr.aria-label]="'Shipping bill of ' + b.voucherNo" (click)="$event.stopPropagation()">
+            <h3>Shipping bill of {{ b.voucherNo }}</h3>
+            <div class="f3">
+              <label>Port code<input class="inp mono" name="portCode" maxlength="6" placeholder="INCOK1" [value]="b.portCode" (input)="setBill('portCode', $any($event.target).value)" /></label>
+              <label>Shipping bill number<input class="inp" name="billNo" inputmode="numeric" maxlength="7" [value]="b.billNo" (input)="setBill('billNo', $any($event.target).value)" /></label>
+              <label>Shipping bill date<input class="inp" type="date" name="billDate" [value]="b.billDate" (input)="setBill('billDate', $any($event.target).value)" /></label>
+            </div>
+            <div class="hint" [class.e]="billError()">{{ billError() || 'Leave all three empty to take it away.' }}</div>
+            <div class="act"><button type="button" class="btn navy" [disabled]="saving()" (click)="saveBill()">Save</button><button type="button" class="btn" (click)="bill.set(null)">Cancel</button></div>
+          </div></div>
+        }
+      }
+    }
+  </section>
+</div>

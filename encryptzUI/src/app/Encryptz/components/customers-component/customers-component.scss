@@ -90,8 +90,35 @@
   &[data-kind="off"] { background: #f1f5f9; color: #5a6a7e; }
 }
 
+
+/* history › Finance (F1.7) */
+.cu-fin { padding: 2px 0; }
+.cu-lcard { display: flex; gap: 12px; align-items: center; border: 1px solid #dce3ec; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+.cu-tile { width: 40px; height: 40px; border-radius: 8px; background: #1B4A7A; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cu-lt { flex: 1; min-width: 0; b { font-size: 14px; color: #1a2332; } small { display: block; color: #5a6a7e; margin-top: 2px; font-size: 12px; } }
+.cu-big { text-align: right; b { font-size: 18px; display: block; white-space: nowrap; } small { color: #5a6a7e; font-size: 12px; } }
+.cu-dr { color: #1B4A7A; font-weight: 600; }
+.cu-cr { color: #1e7a45; font-weight: 600; }
+.cu-open-fin { white-space: nowrap; }
+.cu-fin-table .cu-tot td { font-weight: 700; background: #f7f9fc; border-top: 1px solid #dce3ec; }
+.cu-note { background: #f7f9fc; border-left: 3px solid #1B4A7A; padding: 8px 12px; color: #33425c; font-size: 12.5px; border-radius: 0 6px 6px 0; margin: 12px 0 0; }
+.cu-empty { text-align: center; padding: 26px 12px; color: #5a6a7e; border: 1px dashed #c8d2de; border-radius: 10px;
+  b { display: block; color: #1a2332; font-size: 14px; margin-bottom: 4px; } div { margin-top: 14px; } }
+.cu-overlay.cu-top { z-index: 1010; align-items: center; }
+.cu-dialog.cu-small { max-width: 460px; }
+.cu-warn-note { background: #fffaf0; border-left: 3px solid #d4a017; padding: 8px 12px; color: #33425c; font-size: 12.5px; border-radius: 0 6px 6px 0; margin: 0 0 12px; }
+
 @media (max-width: 600px) {
   .cu-grid { grid-template-columns: 1fr; }
   .cu-overlay { padding: 0; }
   .cu-dialog { border-radius: 0; min-height: 100%; }
+  .cu-dialog.cu-small { min-height: 0; border-radius: 12px; margin: 16px; }
+  .cu-lcard { flex-wrap: wrap; }
+  .cu-big { text-align: left; width: 100%; padding-left: 52px; }
+  .cu-open-fin { width: 100%; justify-content: center; }
+  .cu-fin-table thead { display: none; }
+  .cu-fin-table tr { display: flex; flex-wrap: wrap; justify-content: space-between; border: 1px solid #dce3ec; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+  .cu-fin-table td { border: 0 !important; padding: 2px 0 !important; }
+  .cu-fin-table td:first-child { width: 100%; font-weight: 600; }
+  .cu-fin-table td.num::before { content: attr(data-l) ' '; color: #5a6a7e; font-weight: 400; font-size: 11.5px; }
 }

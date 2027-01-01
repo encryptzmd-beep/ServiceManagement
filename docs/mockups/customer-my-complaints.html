@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Customer portal: My Complaints (mock)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#1e293b;background:#e2e8f0;padding:24px}
+h1{font-size:18px;margin:0 0 4px}.note{color:#475569;margin:0 0 18px;max-width:900px}h2{font-size:14px;margin:0 0 8px;color:#0f2d4a}
+.row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}.desk{flex:1 1 640px;min-width:0}.phone{width:390px}
+.frame{background:#f3f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:16px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:18px;font-weight:700}
+.new{background:#1b4a7a;color:#fff;border:0;border-radius:8px;height:44px;padding:0 14px;font:600 13px "Segoe UI",Arial}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}.s{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px}
+.s small{display:block;color:#64748b}.s b{font-size:24px;color:#1b4a7a}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:14px}
+.no{font:12px Consolas,monospace;color:#1b4a7a;background:#eef4fa;padding:2px 8px;border-radius:4px}
+.t{font-weight:600;font-size:16px;margin:8px 0}.meta{color:#64748b;font-size:13px}.top{display:flex;justify-content:space-between;gap:10px}
+.st{font-size:12px;font-weight:600;border-radius:20px;padding:3px 10px;height:max-content;white-space:nowrap}
+.chip{border:1px solid #cbd5e1;border-radius:4px;padding:0 6px;font-size:12px;white-space:nowrap}.chip.ok{color:#15803d;border-color:#86c79b}
+.d{margin:10px 0 0;color:#475569}.ok2{margin-top:12px;color:#15803d;font-weight:600;font-size:13px}
+.tb,.mb{border:1px solid #cbd5e1;background:#fff;color:#1b4a7a;font:600 13px "Segoe UI",Arial;border-radius:8px;padding:0 14px;height:44px}.tb{margin-top:14px}
+.dots{text-align:center;color:#64748b;margin:0 0 14px}
+.more{display:flex;flex-direction:column;align-items:center;gap:8px;color:#64748b;font-size:13px}.more .mb{min-width:200px}.phone .more .mb{width:100%}
+.msg{color:#64748b;font-size:13px}.err{color:#b91c1c}.lnk{color:#1b4a7a;font-weight:600;text-decoration:underline}
+</style></head><body>
+<h1>My Complaints: all complaints and right counts</h1>
+<p class="note">The counts are of all the customer's complaints, not of the ones on the screen. Ten are shown first; Show more adds the next ten below. A cancelled complaint is in Total only (here 1).</p>
+<div class="row">
+<div class="desk"><h2>Desktop</h2><div class="frame"><div class="hd">My Complaints<button class="new">New Complaint</button></div><div class="stats"><div class="s"><small>Total</small><b>23</b></div><div class="s"><small>Open</small><b style="color:#b45309">6</b></div><div class="s"><small>Closed</small><b style="color:#15803d">16</b></div></div><div class="card"><div class="top"><div><span class="no">CMP-2026-0030</span><div class="t">Remote not working</div><div class="meta">Hamster 1.5 Ton Inverter Split AC · SN-1001 · <span class="chip">Repair</span> <span class="chip ok">In Warranty · till 14 Aug 2027</span> · 28 Dec 2026</div></div><span class="st" style="color:#1b4a7a;background:#eef4fa">New</span></div><p class="d">The remote does not switch on the unit after changing the batteries.</p><button class="tb">▾ Timeline</button></div><div class="card"><div class="top"><div><span class="no">CMP-2026-0012</span><div class="t">Water leaking from the indoor unit</div><div class="meta">Hamster 2 Ton Split AC · 10 Dec 2026</div></div><span class="st" style="color:#15803d;background:#ecfdf3">Closed</span></div><div class="ok2">✓ You confirmed closure on 18 Dec 2026</div><button class="tb">▾ Timeline</button></div><p class="dots">… 8 more cards …</p><div class="more"><span>Showing 10 of 23</span><button class="mb">Show more</button></div></div></div>
+<div class="phone"><h2>Phone, 390px</h2><div class="frame"><div class="hd">My Complaints<button class="new">New Complaint</button></div><div class="stats"><div class="s"><small>Total</small><b>23</b></div><div class="s"><small>Open</small><b style="color:#b45309">6</b></div><div class="s"><small>Closed</small><b style="color:#15803d">16</b></div></div><div class="card"><div class="top"><div><span class="no">CMP-2026-0030</span><div class="t">Remote not working</div><div class="meta">Hamster 1.5 Ton Inverter Split AC · SN-1001 · <span class="chip">Repair</span> <span class="chip ok">In Warranty · till 14 Aug 2027</span> · 28 Dec 2026</div></div><span class="st" style="color:#1b4a7a;background:#eef4fa">New</span></div><p class="d">The remote does not switch on the unit after changing the batteries.</p><button class="tb">▾ Timeline</button></div><p class="dots">… 9 more cards …</p><div class="more"><span>Showing 10 of 23</span><button class="mb">Show more</button></div></div></div>
+<div class="phone"><h2>Other states</h2><div class="frame">
+<div class="card"><b>All are shown</b><div class="more"><span>Showing 23 of 23</span></div></div>
+<div class="card"><b>While the next ones are read</b><div class="more"><span>Showing 10 of 23</span><button class="mb" disabled style="opacity:.6">Loading…</button></div></div>
+<div class="card"><b>The next ones could not be read</b><div class="msg err">The next complaints could not be loaded. <span class="lnk">Try again</span></div></div>
+<div class="card"><b>The page could not be read</b> (today it says "No Complaints Yet")<div class="msg err">Your complaints could not be loaded. <span class="lnk">Try again</span></div></div>
+</div></div></div></body></html>

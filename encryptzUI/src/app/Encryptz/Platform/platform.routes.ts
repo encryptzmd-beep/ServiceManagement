@@ -164,6 +164,12 @@ export const PLATFORM_ROUTES: Routes = [
         title: 'Features',
       },
       {
+        path: 'hsn',
+        loadComponent: () => import('./hsn/platform-hsn').then(m => m.PlatformHsnComponent),
+        canActivate: [platformPermissionGuard('hsn.manage')],
+        title: 'HSN / SAC',
+      },
+      {
         path: 'partners',
         loadComponent: () => import('./partners/platform-partners').then(m => m.PlatformPartnersComponent),
         canActivate: [platformPermissionGuard('partners.manage')],

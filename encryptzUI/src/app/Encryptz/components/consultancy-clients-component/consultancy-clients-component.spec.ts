@@ -1,3 +1,4 @@
+import { DialogService } from '../../Services/dialog-service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -83,17 +84,17 @@ describe('ConsultancyClientsComponent', () => {
     expect(c.form()).toBeNull();
   });
 
-  it('removes a client only after the person confirmed, and offers it only without placements', () => {
+  it('removes a client only after the person confirmed, and offers it only without placements', async () => {
     const fixture = create();
     const c = fixture.componentInstance;
     const cards = Array.from(fixture.nativeElement.querySelectorAll('.jb-card')) as HTMLElement[];
     expect(cards[0].textContent).not.toContain('Remove');
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    c.remove(client({ clientId: 5, placements: 0 }));
+    const confirmSpy = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
+    await c.remove(client({ clientId: 5, placements: 0 }));
     expect(calls.some(x => x[0] === 'deleteClient')).toBe(false);
-    confirmSpy.mockReturnValue(true);
-    c.remove(client({ clientId: 5, placements: 0 }));
+    confirmSpy.mockResolvedValue(true);
+    await c.remove(client({ clientId: 5, placements: 0 }));
     expect(calls).toContainEqual(['deleteClient', 5]);
     confirmSpy.mockRestore();
   });

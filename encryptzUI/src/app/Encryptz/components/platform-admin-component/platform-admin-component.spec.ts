@@ -1,3 +1,4 @@
+import { DialogService } from '../../Services/dialog-service';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { AuthService } from '../../Auth/auth-service';
@@ -126,12 +127,12 @@ describe('PlatformAdminComponent modules', () => {
     expect(boxes[1].checked).toBe(false);
   });
 
-  it('asks before switching the Service module off', () => {
+  it('asks before switching the Service module off', async () => {
     const fixture = create(true);
     openDialog(fixture);
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmSpy = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
 
-    fixture.componentInstance.toggleCompanyModule(serviceModule as any);
+    await fixture.componentInstance.toggleCompanyModule(serviceModule as any);
 
     expect(confirmSpy).toHaveBeenCalled();
     expect(calls.some(c => c[0] === 'setCompanyModule')).toBe(false);
@@ -153,12 +154,13 @@ describe('PlatformAdminComponent modules', () => {
     expect(boxesOf(fixture)[1].checked).toBe(false);
   });
 
-  it('keeps the Service checkbox checked when the confirm is cancelled', () => {
+  it('keeps the Service checkbox checked when the confirm is cancelled', async () => {
     const fixture = create(true);
     openDialog(fixture);
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmSpy = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
 
     boxesOf(fixture)[0].click();
+    await new Promise(r => setTimeout(r));
     fixture.detectChanges();
 
     expect(confirmSpy).toHaveBeenCalled();

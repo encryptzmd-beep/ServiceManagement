@@ -718,8 +718,8 @@ onSearchUser() {
     }
   }
 
-  rejectRequest(requestId: number) {
-    const reason = prompt('Enter rejection reason (optional):');
+  async rejectRequest(requestId: number) {
+    const reason = (await this.dialog.prompt({ message: 'Enter rejection reason (optional):' }));
     this.svc.rejectJoinRequest(requestId, reason || '').subscribe({
       next: (res: any) => {
         if (res && res.success) {

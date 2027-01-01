@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance sub-menu (flyout)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 18px; font-size: 12.5px; }
+  .row { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .shot { display: flex; height: 640px; border: 1px solid #dce3ec; background: #f5f7fa; }
+  .rail { width: 64px; background: #0f2d4a; display: flex; flex-direction: column; align-items: center; padding-top: 8px; gap: 4px; }
+  .ri { width: 56px; padding: 7px 0; text-align: center; color: #b8cfe6; font-size: 10.5px; border-radius: 6px; }
+  .ri i { display: block; font-style: normal; font-size: 17px; }
+  .ri.on { background: #1b4a7a; color: #fff; box-shadow: inset 3px 0 0 #d42b2b; }
+  .page { width: 120px; }
+
+  /* old */
+  .old { width: 230px; background: #fff; border-right: 1px solid #dce3ec; padding: 10px 0; }
+  .old .fh { padding: 4px 16px 8px; font-weight: 700; border-bottom: 1px solid #eef1f5; }
+  .old .fi { padding: 8px 16px; display: flex; justify-content: space-between; font-size: 12.5px; color: #33425c; }
+  .old .fi.s { color: #a3adbd; } .old small { font-size: 10px; color: #a3adbd; }
+
+  /* new */
+  .fly { width: 268px; background: #fff; border-right: 1px solid #dce3ec; box-shadow: 6px 0 16px rgba(15,45,74,.10); display: flex; flex-direction: column; }
+  .fh { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; border-bottom: 1px solid #eef1f5; }
+  .fh .ic { width: 32px; height: 32px; border-radius: 8px; background: #e7eef7; color: #1b4a7a; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .fh b { display: block; font-size: 14px; color: #0f2d4a; } .fh small { color: #5a6578; font-size: 11.5px; }
+  .body { flex: 1; overflow: auto; padding: 8px; }
+  .fi { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; color: #33425c; font-size: 13px; margin-bottom: 2px; position: relative; }
+  .fi .i { width: 26px; height: 26px; border-radius: 6px; background: #f2f5f9; color: #1b4a7a; display: flex; align-items: center; justify-content: center; font-size: 13px; flex: none; }
+  .fi .t { flex: 1; min-width: 0; }
+  .fi .t small { display: block; color: #8a96a8; font-size: 11px; }
+  .fi.hover { background: #f2f6fa; }
+  .fi.on { background: #eef3f9; color: #1b4a7a; font-weight: 600; }
+  .fi.on::before { content: ""; position: absolute; left: -8px; top: 6px; bottom: 6px; width: 3px; border-radius: 0 3px 3px 0; background: #d42b2b; }
+  .fi.on .i { background: #1b4a7a; color: #fff; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #1b4a7a; background: #fff; }
+  .sec { display: flex; align-items: center; gap: 8px; margin: 12px 10px 6px; font-size: 10.5px; font-weight: 700; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; }
+  .sec::after { content: ""; flex: 1; height: 1px; background: #eef1f5; }
+  .soon { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 4px; }
+  .soon span { font-size: 11.5px; color: #8a96a8; background: #f5f7fa; border: 1px dashed #d5dce6; border-radius: 12px; padding: 3px 9px; }
+  .fk { border-top: 1px solid #eef1f5; padding: 10px 16px; font-size: 11px; color: #5a6578; display: flex; gap: 10px; flex-wrap: wrap; background: #fbfcfd; }
+  .fk kbd { color: #5a6578; }
+</style>
+</head>
+<body>
+<h1>Finance sub-menu (flyout): before and after</h1>
+<p class="lead">The flyout that opens from the collapsed rail. After: a header with the group's icon and how many pages are ready; each ready page with its own icon, a short line of what it is, and its key; the open page marked (red bar, navy icon); pages not built yet collected under "Coming soon" as small grey chips; the keys at the foot as key caps. Same on every group (Vouchers, Inventory, Reports …).</p>
+<div class="row">
+  <div>
+    <div class="cap">Now</div>
+    <div class="shot">
+      <div class="rail"><div class="ri"><i>⌂</i>Gateway</div><div class="ri"><i>▤</i>Vouchers</div><div class="ri"><i>▣</i>Inventory</div><div class="ri"><i>⌸</i>Banking</div><div class="ri on"><i>▥</i>Masters</div><div class="ri"><i>▮</i>Reports</div></div>
+      <div class="old">
+        <div class="fh">Masters</div>
+        <div class="fi">Groups</div><div class="fi" style="background:#eef3f9;color:#1b4a7a;font-weight:600">Ledgers <kbd>Alt+L</kbd></div>
+        <div class="fi s">Items <small>Soon</small></div><div class="fi s">Item Groups, Units, Price Lists <small>Soon</small></div>
+        <div class="fi s">Godowns <small>Soon</small></div><div class="fi s">BOM <small>Soon</small></div>
+        <div class="fi">Cost Centres &amp; Projects</div><div class="fi s">HSN / GST Rates, TDS Sections <small>Soon</small></div>
+        <div class="fi s">Salesman <small>Soon</small></div><div class="fi s">Opening Balances <small>Soon</small></div>
+      </div>
+      <div class="page"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="cap">After</div>
+    <div class="shot">
+      <div class="rail"><div class="ri"><i>⌂</i>Gateway</div><div class="ri"><i>▤</i>Vouchers</div><div class="ri"><i>▣</i>Inventory</div><div class="ri"><i>⌸</i>Banking</div><div class="ri on"><i>▥</i>Masters</div><div class="ri"><i>▮</i>Reports</div></div>
+      <div class="fly">
+        <div class="fh"><span class="ic">▥</span><span><b>Masters</b><small>3 of 10 ready</small></span></div>
+        <div class="body">
+          <div class="fi hover"><span class="i">⊞</span><span class="t">Groups<small>Tally's 28 groups and your own</small></span></div>
+          <div class="fi on"><span class="i">☰</span><span class="t">Ledgers<small>Parties, bank, tax, income, expense</small></span><kbd>Alt+L</kbd></div>
+          <div class="fi"><span class="i">⑂</span><span class="t">Cost Centres &amp; Projects<small>Branch › cost centre › project</small></span></div>
+          <div class="sec">Coming soon</div>
+          <div class="soon"><span>Items</span><span>Item Groups, Units, Price Lists</span><span>Godowns</span><span>BOM</span><span>HSN / GST Rates, TDS Sections</span><span>Salesman</span><span>Opening Balances</span></div>
+        </div>
+        <div class="fk"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
+      </div>
+      <div class="page"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" [label]="open() !== null ? 'HSN ' + rowName() : 'HSN Summary'" caption="Finance › GST & TDS"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false"
+      [canBack]="open() !== null" backLabel="Back to the summary" (back)="up()"
+      [canPrint]="canPrint()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      @if (data()) { <span class="tb-chips"><span class="pill navyp">{{ period() }}</span></span> }
+    </app-transaction-toolbar>
+  </div>
+
+  @if (!error() && !loading()) {
+    <div class="antabs" role="tablist">
+      <button type="button" role="tab" [class.on]="!purchases()" [attr.aria-selected]="!purchases()" (click)="setTab(false)">Sales</button>
+      <button type="button" role="tab" [class.on]="purchases()" [attr.aria-selected]="purchases()" (click)="setTab(true)">Purchases</button>
+    </div>
+  }
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      @if (open() === null) {
+        <div class="card g1bar hsb" [class.more]="more()">
+          @if ((data()?.gstins?.length ?? 0) > 1) {
+            <select name="gstin" aria-label="GSTIN" (change)="setGstin($any($event.target).value)">@for (g of data()!.gstins; track g.gstin) { <option [value]="g.gstin" [selected]="g.gstin === data()!.gstin">{{ g.gstin }} · {{ g.state }}</option> }</select>
+          } @else if (data()) { <b class="one">{{ data()!.gstin }} · {{ data()!.gstins[0]?.state }}</b> }
+          @if (data(); as d) {
+            @if (d.branches.length > 1) {
+              <select name="branch" aria-label="Branch" (change)="setBranch($any($event.target).value)">@if (d.mayAll) { <option value="0" [selected]="!d.shownLocationId">All branches</option> }@for (b of d.branches; track b.locationId) { <option [value]="b.locationId" [selected]="b.locationId === d.shownLocationId">{{ b.name }}</option> }</select>
+            } @else if (d.branches.length) { <span class="brs">{{ d.branches[0].name }}</span> }
+          }
+          @if (mode() === 'range') {
+            <span class="mon rng"><input type="date" name="period" aria-label="From" [value]="from()" (change)="setDate('from', $any($event.target).value)" /> <span>to</span> <input type="date" name="last" aria-label="To" [value]="to()" (change)="setDate('to', $any($event.target).value)" /></span>
+          } @else {
+            <span class="mon"><button type="button" aria-label="Period before" (click)="step(-1)"><span class="material-icons">chevron_left</span></button>
+              @if (mode() === 'month') { <input type="month" name="period" aria-label="Month" [value]="monthValue(ym())" (change)="setMonth($any($event.target).value)" /> }
+              @else { <select name="period" [attr.aria-label]="mode() === 'year' ? 'Year' : 'Quarter'" (change)="setPeriod($any($event.target).value)">@for (c of choices(); track c.id) { <option [value]="c.id" [selected]="c.id === shownPeriod()">{{ c.name }}</option> }</select> }
+              <button type="button" aria-label="Period after" (click)="step(1)"><span class="material-icons">chevron_right</span></button></span>
+          }
+          <button type="button" class="btn mb" [attr.aria-expanded]="more()" (click)="more.set(!more())">{{ more() ? 'Less' : 'More' }}</button>
+          <span class="chips x" role="group" aria-label="Period">@for (p of periods; track p.id) { <button type="button" [class.on]="mode() === p.id" [attr.aria-pressed]="mode() === p.id" (click)="setMode(p.id)">{{ p.name }}</button> }</span>
+          <span class="ln"></span>
+          <span class="lb x">HSN digits</span><span class="chips x" role="group" aria-label="HSN digits">@for (g of digitChoices; track g.id) { <button type="button" [class.on]="digits() === g.id" [attr.aria-pressed]="digits() === g.id" (click)="setDigits(g.id)">{{ g.name }}</button> }</span>
+          @if (!purchases()) { <span class="lb x">Customers</span><span class="chips x" role="group" aria-label="Customers"><button type="button" [class.on]="!split()" [attr.aria-pressed]="!split()" (click)="setSplit(false)">Together</button><button type="button" [class.on]="split()" [attr.aria-pressed]="split()" (click)="setSplit(true)">B2B and B2C apart</button></span> }
+          <span class="sp"></span>
+          <div class="find x"><span class="material-icons">search</span><input class="find-box" type="text" name="find" placeholder="Find code or name" [value]="find()" (input)="find.set($any($event.target).value)" /></div>
+          <button type="button" class="btn x" [disabled]="!canPrint()" (click)="onExcel()">Excel <small class="hide-ph">Alt+E</small></button>
+        </div>
+      }
+
+      @if (refused()) { <div class="card none ref"><span class="material-icons">info</span> {{ refused() }}</div> }
+      @if (!data() && !refused()) { <div class="card none">Loading…</div> }
+      @if (data(); as d) {
+        @if (open() === null) {
+          <div class="gpk">
+            <div><span>Taxable value</span><b>{{ money(d.total.taxable) }}</b><small>returns taken off</small></div>
+            <div><span>GST</span><b>{{ money(gst(d.total)) }}</b><small>IGST {{ money(d.total.igst) }} · CGST {{ money(d.total.cgst) }} · SGST {{ money(d.total.sgst) }}@if (+d.total.cess) { · Cess {{ money(d.total.cess) }} }</small></div>
+            <div><span>HSN / SAC codes</span><b>{{ codes().count }}</b><small>{{ codes().text }}</small></div>
+            <div><span>Without a code</span><b>{{ d.itemsWithoutCode }}</b><small>{{ d.itemsWithoutCode ? (d.itemsWithoutCode === 1 ? 'item: ' : 'items: ') + 'enter the code in Items' : 'every item has one' }}</small></div>
+          </div>
+          @if (d.leftOut.length) { <div class="hsn-note" role="status">Not in it: {{ d.leftOut.join(', ') }}, which you cannot open.</div> }
+          @if (d.withoutTax.length === 1) {
+            @let w = d.withoutTax[0];
+            <div class="hsn-note" role="status"><b>{{ w.hsnCode }} was bought at 0% and at {{ +w.rate }}%.</b> {{ w.documents }} bill{{ w.documents === 1 ? '' : 's' }} at 0% ({{ money(w.taxable) }}): check that the supplier's bill has no GST. <button type="button" class="link" (click)="showWithoutTax(w.hsnCode)">Show the bill{{ w.documents === 1 ? '' : 's' }}</button></div>
+          } @else if (d.withoutTax.length) {
+            <div class="hsn-note" role="status"><b>{{ d.withoutTax.length }} codes were bought at 0% and also with GST.</b> Check that the suppliers' bills have no GST: @for (w of d.withoutTax; track w.hsnCode) { <button type="button" class="link" (click)="showWithoutTax(w.hsnCode)">{{ w.hsnCode }}, {{ w.documents }} bill{{ w.documents === 1 ? '' : 's' }}, {{ money(w.taxable) }}</button> }</div>
+          }
+        }
+
+        <div class="card list ss be an gp g1 hs">
+          @if (open() !== null) {
+            <div class="bar"><button type="button" class="xbtn" (click)="up()"><span class="material-icons">arrow_back</span> Back</button><b class="ttl"><span class="ds" [title]="row()?.description">{{ rowName() }} · {{ row()?.description }}</span></b><span class="dim">{{ period() }} · {{ branchName() }}</span>
+              <div class="find"><span class="material-icons">search</span><input class="find-box" type="text" name="docFind" placeholder="Find number, party, item" [value]="docFind()" (input)="setDocFind($any($event.target).value)" /></div>
+              <button type="button" class="btn" [disabled]="!canPrint()" (click)="onExcel()">Excel <small class="hide-ph">Alt+E</small></button></div>
+            @if (!docs()) { <div class="none">Loading…</div> } @else {
+              <div class="mt-wrap st-wrap"><table class="mt st">
+                <thead><tr><th>Date</th><th>Number</th>@if (purchases()) { <th>Supplier bill</th> }<th>Branch</th><th>Party</th><th>GSTIN</th><th>Item</th><th class="a">Quantity</th><th class="a">Taxable</th><th class="a">IGST</th><th class="a">CGST</th><th class="a">SGST</th>@if (cess()) { <th class="a">Cess</th> }</tr></thead>
+                <tbody>
+                  @for (x of docs()!.rows; track docKey(x)) {
+                    <tr class="mo" [class.sel]="cur() === docKey(x)" (click)="pick(docKey(x))" (dblclick)="enter(docKey(x))">
+                      <td class="nw">{{ dmy(x.voucherDate) }}</td><td class="nw"><a (click)="$event.stopPropagation(); enter(docKey(x))"><b>{{ x.voucherNo }}</b></a></td>@if (purchases()) { <td class="nw">{{ x.refNo || '—' }}</td> }<td>{{ x.branchName }}</td><td>{{ x.partyName || '—' }}@if (x.transferId) { <span class="tagk">Branch transfer</span> }</td><td class="nw">{{ x.gstin || '—' }}</td><td>{{ x.itemName }}</td><td class="a">{{ row()?.uqc === 'NA' ? '—' : qty(x.qty) }}</td>
+                      <td class="a amt">{{ amt(x.taxable) }}</td><td class="a amt">{{ amt(x.igst) }}</td><td class="a amt">{{ amt(x.cgst) }}</td><td class="a amt">{{ amt(x.sgst) }}</td>@if (cess()) { <td class="a amt">{{ amt(x.cess) }}</td> }</tr>
+                  } @empty { <tr><td colspan="13" class="none">{{ docFind() ? 'No document for this find.' : 'No document.' }}</td></tr> }
+                  @if (docs()!.rows.length) { <tr class="tt tot"><td [attr.colspan]="purchases() ? 7 : 6">Total</td><td class="a">{{ row()?.uqc === 'NA' ? '—' : qty(docs()!.total.qty) }}</td><td class="a amt">{{ amt(docs()!.total.taxable) }}</td><td class="a amt">{{ amt(docs()!.total.igst) }}</td><td class="a amt">{{ amt(docs()!.total.cgst) }}</td><td class="a amt">{{ amt(docs()!.total.sgst) }}</td>@if (cess()) { <td class="a amt">{{ amt(docs()!.total.cess) }}</td> }</tr> }
+                </tbody></table></div>
+              <div class="scards">
+                @for (x of docs()!.rows; track docKey(x)) { <button type="button" class="sc" (click)="enter(docKey(x))"><span class="n">{{ x.voucherNo }}</span><b class="q">{{ amt(x.taxable) }}</b><small>{{ dmy(x.voucherDate) }} · {{ x.branchName }}@if (x.partyName) { · {{ x.partyName }} }<br />{{ x.itemName }}</small><span class="v">{{ row()?.uqc === 'NA' ? '' : qty(x.qty) + ' ' + row()?.uqc + ' · ' }}GST {{ amt(gst(x)) }}</span></button> } @empty { <div class="none">No document.</div> }
+                @if (docs()!.rows.length) { <div class="stot"><span>Total{{ row()?.uqc === 'NA' ? '' : ' · ' + qty(docs()!.total.qty) + ' ' + row()?.uqc }}</span><b>{{ amt(docs()!.total.taxable) }}</b></div> }
+              </div>
+              @if (docs()!.rows.length < docs()!.count) { <div class="more"><button type="button" class="btn" [disabled]="busy()" (click)="loadDocs(true)">Show more ({{ docs()!.rows.length }} of {{ docs()!.count }})</button></div> }
+            }
+          } @else if (!rows().length) {
+            <div class="none">{{ find() ? 'No code for this find.' : purchases() ? 'Nothing was bought in this period.' : 'Nothing was sold in this period.' }}</div>
+          } @else {
+            <div class="mt-wrap st-wrap"><table class="mt st">
+              <thead><tr><th>HSN / SAC</th><th>Description</th><th>Unit</th><th class="a">Quantity</th><th class="a">GST rate</th><th class="a">Taxable</th><th class="a">IGST</th><th class="a">CGST</th><th class="a">SGST</th>@if (cess()) { <th class="a">Cess</th> }<th class="a">Total</th></tr></thead>
+              <tbody>
+                @for (p of parts(); track p.title) {
+                  @if (p.title) { <tr class="sec"><td [attr.colspan]="cess() ? 11 : 10">{{ p.title }}</td></tr> }
+                  @for (r of p.rows; track keyOf(r)) {
+                    <tr class="mo" [class.sel]="cur() === keyOf(r)" (click)="pick(keyOf(r))" (dblclick)="openRow(keyOf(r))">
+                      <td class="nw"><a (click)="$event.stopPropagation(); openRow(keyOf(r))"><b>{{ r.hsnCode || 'No code' }}</b></a></td><td class="wr"><span class="ds" [title]="r.description">{{ r.description }}</span>@if (r.reverseCharge) { <span class="tagk">Reverse charge</span> }</td><td>{{ r.uqc === 'NA' ? '—' : r.uqc }}</td><td class="a">{{ r.uqc === 'NA' ? '—' : qty(r.qty) }}</td><td class="a">{{ +r.rate }}%</td>
+                      <td class="a amt">{{ amt(r.taxable) }}</td><td class="a amt">{{ amt(r.igst) }}</td><td class="a amt">{{ amt(r.cgst) }}</td><td class="a amt">{{ amt(r.sgst) }}</td>@if (cess()) { <td class="a amt">{{ amt(r.cess) }}</td> }<td class="a amt">{{ amt(all(r)) }}</td></tr>
+                  }
+                  @if (p.title) { <tr class="tt sub"><td colspan="5">{{ p.short }}</td><td class="a amt">{{ amt(p.total.taxable) }}</td><td class="a amt">{{ amt(p.total.igst) }}</td><td class="a amt">{{ amt(p.total.cgst) }}</td><td class="a amt">{{ amt(p.total.sgst) }}</td>@if (cess()) { <td class="a amt">{{ amt(p.total.cess) }}</td> }<td class="a amt">{{ amt(all(p.total)) }}</td></tr> }
+                }
+                <tr class="tt tot"><td colspan="5">Total</td><td class="a amt">{{ amt(total().taxable) }}</td><td class="a amt">{{ amt(total().igst) }}</td><td class="a amt">{{ amt(total().cgst) }}</td><td class="a amt">{{ amt(total().sgst) }}</td>@if (cess()) { <td class="a amt">{{ amt(total().cess) }}</td> }<td class="a amt">{{ amt(all(total())) }}</td></tr>
+              </tbody></table></div>
+            <div class="scards">
+              @for (p of parts(); track p.title) {
+                @if (p.title) { <div class="sc sec"><span class="n">{{ p.title }}</span><b class="q">{{ amt(p.total.taxable) }}</b></div> }
+                @for (r of p.rows; track keyOf(r)) { <button type="button" class="sc" (click)="openRow(keyOf(r))"><span class="n">{{ r.hsnCode || 'No code' }} · {{ +r.rate }}%@if (r.reverseCharge) { <span class="tagk">Reverse charge</span> }</span><b class="q">{{ amt(r.taxable) }}</b><small class="ds">{{ r.description }}</small><span class="v">{{ r.uqc === 'NA' ? '' : qty(r.qty) + ' ' + r.uqc + ' · ' }}GST {{ amt(gst(r)) }}</span></button> }
+              }
+              <div class="stot"><span>Total · GST {{ amt(gst(total())) }}</span><b>{{ amt(total().taxable) }}</b></div>
+            </div>
+          }
+          <div class="foot">
+            @if (open() !== null) { <span><kbd>Enter</kbd> opens the document, Back returns here</span><span><kbd>Esc</kbd> back to the summary</span><span>A return is a minus row</span> }
+            @else {
+              <span><kbd>Enter</kbd> documents of the code</span><span><kbd>F2</kbd> period</span>
+              @if (purchases()) { <span>Purchase returns are taken off</span><span>Reverse charge: the GST is payable by us, not on the bill</span> }
+              @else if (asGstr1()) { <span>Same figures as HSN in GSTR-1 of {{ period() }}</span> }
+              @else { <span>Credit notes are taken off. A service has no quantity.</span> }
+            }
+          </div>
+        </div>
+      }
+    }
+  </section>
+</div>

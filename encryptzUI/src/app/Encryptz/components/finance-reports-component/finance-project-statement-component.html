@@ -1,0 +1,213 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" [label]="one() ? subjectName() || 'Project Statement' : 'Project Statement'" caption="Finance › Reports"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false"
+      [canBack]="!!one() || !!line()" [backLabel]="line() ? 'Back to the statement' : 'Back to the list'" (back)="up()"
+      [canPrint]="canPrint()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      @if (data(); as d) { <span class="tb-chips"><span class="pill navyp">{{ dmy(d.from) }} – {{ dmy(d.to) }}</span></span> }
+    </app-transaction-toolbar>
+  </div>
+
+  @if (!error() && !loading()) {
+    <div class="antabs" role="tablist">
+      @for (t of tabs; track t.id) { <button type="button" role="tab" [class.on]="tab() === t.id" [attr.aria-selected]="tab() === t.id" (click)="setTab(t.id)">{{ t.name }}@if (t.id === 'compare' && picked().length) { <span class="cnt">{{ picked().length }}</span> }</button> }
+    </div>
+  }
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      @if (data() && level() !== 'compare' && !line()) {
+        <div class="gpk five">
+          <div><span>Income</span><b>{{ money(all().income) }}</b><small>without GST, less returns</small></div>
+          <div><span>Goods sold</span><b>{{ money(all().goods) }}</b><small>at the cost of the stock</small></div>
+          <div><span>Material</span><b>{{ money(all().material) }}</b><small>issued less taken back</small></div>
+          <div><span>Expenses</span><b>{{ money(all().expenses) }}</b><small>services and expense entries</small></div>
+          <div><span>{{ all().profit < 0 ? 'Loss' : 'Profit' }}</span><b>{{ money(all().profit) }}</b><small>{{ all().margin === null ? 'no income' : margin(all().margin) + ' of the income' }}</small></div>
+        </div>
+      }
+
+      <div [class.two]="level() === 'one'">
+        <div class="card list ss be an gp pst">
+          <div class="bar">
+            @if (level() === 'compare') {
+              @for (c of columns(); track c.id) { <button type="button" class="ptag" [attr.aria-label]="'Take ' + c.name + ' out'" (click)="tick(c.id)">{{ c.name }}<span class="material-icons">close</span></button> }
+              @if (picked().length < maxCompare && toAdd().length) {
+                <div class="per pk"><select name="add" aria-label="Add project" (change)="addPicked($any($event.target).value); $any($event.target).value = ''"><option value="">＋ Add project</option>@for (p of toAdd(); track p.finProjectId) { <option [value]="p.finProjectId">{{ p.name }}</option> }</select></div>
+              }
+            } @else {
+              <div class="find"><span class="material-icons">search</span>
+                <input class="find-box" type="text" name="find" [placeholder]="level() === 'project' ? 'Find project, customer' : level() === 'centre' ? 'Find cost centre, project' : line() ? 'Find voucher, party' : 'Find in the statement'" [value]="find()" (input)="setFind($any($event.target).value)" /></div>
+              <button type="button" class="xbtn fbtn" [attr.aria-expanded]="filters()" (click)="filters.set(!filters())"><span class="material-icons">tune</span> Filter</button>
+            }
+            @if (level() === 'project') {
+              <div class="fl" [class.show]="filters()"><div class="per pk"><select name="show" aria-label="Open or closed" (change)="setShow($any($event.target).value)">@for (s of shows; track s.id) { <option [value]="s.id" [selected]="show() === s.id">{{ s.name }}</option> }</select></div></div>
+            }
+            <div class="fl" [class.show]="filters() || level() === 'compare'">
+              <span class="chips" role="group" aria-label="Period">@for (p of periods; track p.id) { <button type="button" [class.on]="period() === p.id" [attr.aria-pressed]="period() === p.id" (click)="setPeriod(p.id)">{{ p.name }}</button> }</span>
+              @if (period() === 'range') {
+                <span class="dates"><input type="date" name="from" aria-label="From" [value]="range().from" (change)="setRange('from', $any($event.target).value)" />–<input type="date" name="to" aria-label="To" [value]="range().to" (change)="setRange('to', $any($event.target).value)" /></span>
+              }
+            </div>
+            <button type="button" class="xbtn xl" [disabled]="!canPrint()" (click)="onExcel()"><span class="material-icons">download</span> Excel <small class="hide-ph">Alt+E</small></button>
+          </div>
+          @if (data()?.updating?.length) {
+            <div class="upd"><span class="material-icons">schedule</span><span>Costs are being worked out: the cost of {{ data()!.updating.length === 1 ? data()!.updating[0] : data()!.updating.length + ' items' }} may still change.</span>
+              <button type="button" class="xbtn" (click)="load()">Refresh</button></div>
+          }
+          @if (note()) { <div class="upd"><span class="material-icons">info</span><span>{{ note() }}</span></div> }
+
+          @if (level() === 'compare' && !picked().length) { <div class="none">Choose 2 to {{ maxCompare }} projects to see them side by side: here with Add project, or with Space on the Projects tab.</div> }
+          @else if (!data()) { <div class="none">{{ busy() ? 'Loading…' : 'The statement did not load.' }}</div> }
+          @else {
+            @switch (level()) {
+              @case ('project') {
+                <div class="mt-wrap st-wrap"><table class="mt st">
+                  <thead><tr><th class="tk" aria-label="Compare"></th><th>Project</th><th>Customer</th><th>Cost centre</th><th class="a">Income</th><th class="a">Goods sold</th><th class="a">Material</th><th class="a">Expenses</th><th class="a">Profit</th><th class="a">%</th></tr></thead>
+                  <tbody>
+                    @for (p of projects(); track p.id) {
+                      <tr class="mo" [class.sel]="cur() === '' + p.id" (click)="pick('' + p.id)" (dblclick)="enter('' + p.id)">
+                        <td class="tk">@if (p.id) { <input type="checkbox" [checked]="picked().includes(p.id)" [disabled]="!picked().includes(p.id) && picked().length >= maxCompare" [attr.aria-label]="'Compare ' + p.name" (click)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()" (change)="tick(p.id)" /> }</td>
+                        <td><a (click)="$event.stopPropagation(); enter('' + p.id)"><b>{{ p.name }}</b></a>@if (!p.isOpen) { <span class="clo">Closed</span> }</td><td>{{ p.customer || '—' }}</td><td>{{ p.centre || '—' }}</td>
+                        <td class="a amt">{{ amt(p.income) }}</td><td class="a amt">{{ amt(p.goods) }}</td><td class="a amt">{{ amt(p.material) }}</td><td class="a amt">{{ amt(p.expenses) }}</td><td class="a amt pf">{{ amt(p.profit) }}</td><td class="a amt">{{ margin(p.margin) }}</td>
+                      </tr>
+                    } @empty { <tr><td colspan="10" class="none">{{ find() || show() !== 'all' ? 'No project for these filters.' : 'No project and no entry in this period.' }}</td></tr> }
+                    @if (projects().length) { <tr class="tt tot"><td></td><td colspan="3">Total</td><td class="a amt">{{ amt(total().income) }}</td><td class="a amt">{{ amt(total().goods) }}</td><td class="a amt">{{ amt(total().material) }}</td><td class="a amt">{{ amt(total().expenses) }}</td><td class="a amt">{{ amt(total().profit) }}</td><td class="a amt">{{ margin(total().margin) }}</td></tr> }
+                  </tbody>
+                </table></div>
+                <div class="scards">
+                  @for (p of projects(); track p.id) { <button type="button" class="sc" (click)="enter('' + p.id)"><span class="n">{{ p.name }}</span><b class="q">{{ amt(p.profit) }}</b><small>Income {{ amt(p.income) }} · cost {{ amt(cost(p)) }}</small><span class="v">{{ margin(p.margin) }}</span></button> }
+                  @if (projects().length) { <div class="stot"><span>Total</span><b>{{ amt(total().profit) }}</b></div> } @else { <div class="none">Nothing to show.</div> }
+                </div>
+              }
+              @case ('centre') {
+                <div class="mt-wrap st-wrap"><table class="mt st">
+                  <thead><tr><th>Cost centre / project</th><th class="a">Income</th><th class="a">Goods sold</th><th class="a">Material</th><th class="a">Expenses</th><th class="a">Profit</th><th class="a">%</th></tr></thead>
+                  <tbody>
+                    @for (c of centres(); track c.id) {
+                      <tr class="mo" [class.sel]="cur() === '' + c.id" (click)="pick('' + c.id)" (dblclick)="enter('' + c.id)">
+                        <td>@if (c.children.length) { <button type="button" class="xp" [attr.aria-expanded]="centreOpen(c)" [attr.aria-label]="'Projects of ' + c.name" (click)="$event.stopPropagation(); pick('' + c.id); toggle(c.id)"><span class="material-icons">{{ centreOpen(c) ? 'expand_more' : 'chevron_right' }}</span></button> }<a (click)="$event.stopPropagation(); enter('' + c.id)"><b>{{ c.name }}</b></a></td>
+                        <td class="a amt">{{ amt(c.income) }}</td><td class="a amt">{{ amt(c.goods) }}</td><td class="a amt">{{ amt(c.material) }}</td><td class="a amt">{{ amt(c.expenses) }}</td><td class="a amt pf">{{ amt(c.profit) }}</td><td class="a amt">{{ margin(c.margin) }}</td>
+                      </tr>
+                      @if (centreOpen(c)) {
+                        @for (p of c.children; track p.id) {
+                          <tr class="mo kid" [class.sel]="cur() === c.id + '/' + p.id" (click)="pick(c.id + '/' + p.id)" (dblclick)="enter(c.id + '/' + p.id)">
+                            <td class="sub"><a (click)="$event.stopPropagation(); enter(c.id + '/' + p.id)">{{ p.name }}</a>@if (!p.isOpen) { <span class="clo">Closed</span> }</td>
+                            <td class="a amt">{{ amt(p.income) }}</td><td class="a amt">{{ amt(p.goods) }}</td><td class="a amt">{{ amt(p.material) }}</td><td class="a amt">{{ amt(p.expenses) }}</td><td class="a amt">{{ amt(p.profit) }}</td><td class="a amt">{{ margin(p.margin) }}</td>
+                          </tr>
+                        }
+                      }
+                    } @empty { <tr><td colspan="7" class="none">{{ find() ? 'No cost centre for this find.' : 'No entry in this period.' }}</td></tr> }
+                    @if (centres().length) { <tr class="tt tot"><td>Total</td><td class="a amt">{{ amt(total().income) }}</td><td class="a amt">{{ amt(total().goods) }}</td><td class="a amt">{{ amt(total().material) }}</td><td class="a amt">{{ amt(total().expenses) }}</td><td class="a amt">{{ amt(total().profit) }}</td><td class="a amt">{{ margin(total().margin) }}</td></tr> }
+                  </tbody>
+                </table></div>
+                <div class="scards">
+                  @for (c of centres(); track c.id) {
+                    <button type="button" class="sc" (click)="enter('' + c.id)"><span class="n">{{ c.name }}</span><b class="q">{{ amt(c.profit) }}</b><small>Income {{ amt(c.income) }} · cost {{ amt(cost(c)) }}</small><span class="v">{{ margin(c.margin) }}</span></button>
+                    @for (p of c.children; track p.id) { <button type="button" class="sc kid" (click)="enter(c.id + '/' + p.id)"><span class="n">{{ p.name }}</span><b class="q">{{ amt(p.profit) }}</b></button> }
+                  }
+                  @if (centres().length) { <div class="stot"><span>Total</span><b>{{ amt(total().profit) }}</b></div> } @else { <div class="none">Nothing to show.</div> }
+                </div>
+              }
+              @case ('one') {
+                <div class="mt-wrap st-wrap"><table class="mt st">
+                  <thead><tr><th>Particulars</th><th></th><th class="a">Amount</th><th class="a">% of income</th></tr></thead>
+                  <tbody>
+                    @for (s of sections; track s.id) {
+                      <tr class="sec"><td colspan="2">{{ s.name }}</td><td class="a amt">{{ amt(at(total(), s.id)) }}</td><td class="a amt">{{ share(at(total(), s.id), total().income) }}</td></tr>
+                      @for (l of linesOf(s.id); track l.key) {
+                        <tr class="mo" [class.sel]="cur() === l.key" (click)="pick(l.key)" (dblclick)="openLine(l)">
+                          <td class="sub"><a (click)="$event.stopPropagation(); openLine(l)">{{ l.name }}</a></td><td class="mu">{{ l.note }}</td><td class="a amt">{{ amt(l.amount) }}</td><td class="a amt">{{ share(l.amount, total().income) }}</td></tr>
+                      }
+                    }
+                    <tr class="pro"><td colspan="2">{{ total().profit < 0 ? 'Loss' : 'Profit' }}</td><td class="a amt">{{ amt(total().profit) }}</td><td class="a amt">{{ margin(total().margin) }}</td></tr>
+                  </tbody>
+                </table></div>
+                <div class="scards">
+                  @for (s of sections; track s.id) {
+                    <div class="sc sec"><span class="n">{{ s.name }}</span><b class="q">{{ amt(at(total(), s.id)) }}</b></div>
+                    @for (l of linesOf(s.id); track l.key) { <button type="button" class="sc" (click)="openLine(l)"><span class="n">{{ l.name }}</span><b class="q">{{ amt(l.amount) }}</b><small>{{ l.note }}</small></button> }
+                  }
+                  <div class="stot"><span>{{ total().profit < 0 ? 'Loss' : 'Profit' }} · {{ margin(total().margin) }}</span><b>{{ amt(total().profit) }}</b></div>
+                </div>
+              }
+              @case ('compare') {
+                <div class="mt-wrap st-wrap cmp"><table class="mt st">
+                  <thead><tr><th>Particulars</th>@for (c of columns(); track c.id) { <th class="a">{{ c.name }}</th> }</tr></thead>
+                  <tbody>
+                    @for (s of sections; track s.id) {
+                      <tr class="sec"><td>{{ s.name }}</td>@for (c of columns(); track c.id) { <td class="a amt">{{ amt(at(c.total, s.id)) }}</td> }</tr>
+                      @for (l of linesOf(s.id); track l.key) {
+                        <tr class="mo" [class.sel]="cur() === l.key" (click)="pick(l.key)" (dblclick)="openLine(l)"><td class="sub"><a (click)="$event.stopPropagation(); openLine(l)">{{ l.name }}</a></td>@for (a of l.amounts; track $index) { <td class="a amt">{{ amt(a) }}</td> }</tr>
+                      }
+                    }
+                    <tr class="pro"><td>Profit</td>@for (c of columns(); track c.id) { <td class="a amt">{{ amt(c.total.profit) }}</td> }</tr>
+                    <tr><td>% of income</td>@for (c of columns(); track c.id) { <td class="a amt">{{ margin(c.total.margin) }}</td> }</tr>
+                  </tbody>
+                </table></div>
+              }
+              @default {
+                <div class="bar lt"><b>{{ line()!.name }}</b><small>{{ inStatement() && tab() === 'compare' ? 'the projects compared' : subjectName() }}</small></div>
+                @if (!vouchers()) { <div class="none">Loading…</div> } @else {
+                  <div class="mt-wrap st-wrap"><table class="mt st">
+                    <thead><tr><th>Date</th><th>Type</th><th>Number</th><th>Party</th><th>Narration</th>@if (lineRow()?.section === 3) { <th class="a">Quantity</th> }<th class="a">Amount</th></tr></thead>
+                    <tbody>
+                      @for (v of found(); track v.voucherId) {
+                        <tr class="mo" [class.sel]="cur() === '' + (v.voucherId ?? 0)" (click)="pick('' + (v.voucherId ?? 0))" (dblclick)="openVoucher(v)">
+                          <td class="nw">{{ dmy(v.voucherDate) }}</td><td>{{ v.typeName || 'Opening balance' }}</td><td class="nw">@if (v.voucherId) { <a (click)="$event.stopPropagation(); pick('' + v.voucherId); openVoucher(v)"><b>{{ v.voucherNo }}</b></a> }</td><td>{{ v.partyName || '—' }}</td><td class="mu">{{ v.narration }}</td>
+                          @if (lineRow()?.section === 3) { <td class="a qn">{{ qty(v.qty) }} <small>{{ lineRow()?.unitSymbol }}</small></td> }<td class="a amt">{{ amt(v.amount) }}</td></tr>
+                      } @empty { <tr><td colspan="7" class="none">No voucher{{ find() ? ' for this find' : '' }}.</td></tr> }
+                      <tr class="tt tot"><td [attr.colspan]="5">Total</td>@if (lineRow()?.section === 3) { <td class="a qn">{{ qty(voucherSum().qty) }} <small>{{ lineRow()?.unitSymbol }}</small></td> }<td class="a amt">{{ amt(voucherSum().amount) }}</td></tr>
+                    </tbody>
+                  </table></div>
+                  <div class="scards">
+                    @for (v of found(); track v.voucherId) { <button type="button" class="sc" (click)="pick('' + (v.voucherId ?? 0)); openVoucher(v)"><span class="n">{{ v.partyName || v.typeName || 'Opening balance' }}</span><b class="q">{{ amt(v.amount) }}</b><small>{{ v.voucherNo }}@if (v.voucherNo) { · }{{ dmy(v.voucherDate) }}@if (v.partyName) { · {{ v.typeName }} }</small>@if (lineRow()?.section === 3) { <span class="v">{{ qty(v.qty) }} {{ lineRow()?.unitSymbol }}</span> }</button> }
+                    <div class="stot"><span>Total</span><b>{{ amt(voucherSum().amount) }}</b></div>
+                  </div>
+                }
+              }
+            }
+          }
+          <div class="foot">
+            @switch (level()) {
+              @case ('project') { <span><kbd>Enter</kbd> statement of the project</span><span><kbd>Space</kbd> tick to compare</span> }
+              @case ('centre') { <span><kbd>Space</kbd> projects of the cost centre</span><span><kbd>Enter</kbd> statement</span><span>The total is the one of the Projects tab.</span> }
+              @case ('compare') { <span>2 to {{ maxCompare }} projects side by side</span><span><kbd>Enter</kbd> on a line: its vouchers</span> }
+              @case ('one') { <span><kbd>Enter</kbd> on a line: its vouchers, then the voucher</span><span><kbd>Esc</kbd> {{ tab() === 'centre' ? 'all cost centres' : 'all projects' }}</span> }
+              @default { <span><kbd>Enter</kbd> open the voucher</span><span><kbd>Esc</kbd> back to the statement</span> }
+            }
+            <span><kbd>Alt+F2</kbd> period</span><span>Profit = income − goods sold − material − expenses</span>
+            <span>Goods of a purchase count when they are sold or issued to a project, so Profit &amp; Loss differs by what is still in stock.</span>
+          </div>
+        </div>
+
+        @if (level() === 'one' && statement(); as st) {
+          <div class="rhs">
+            @if (project(); as p) {
+              <div class="card side"><h3>{{ p.name }} <span class="clo pill">{{ p.isOpen ? 'Open' : 'Closed' }}</span></h3>
+                <dl>
+                  <div><dt>Customer</dt><dd>{{ p.customerName || '—' }}</dd></div><div><dt>Cost centre</dt><dd>{{ projectCentre() || '—' }}</dd></div>
+                  <div><dt>Started</dt><dd>{{ p.startDate ? dmy(p.startDate) : '—' }}</dd></div><div><dt>Ends</dt><dd>{{ p.endDate ? dmy(p.endDate) : '—' }}</dd></div>
+                  <div><dt>Invoices</dt><dd>{{ bills()?.invoices ?? 0 }}</dd></div>
+                  @if (bills() && bills()!.due !== null) { <div><dt>Still to be received</dt><dd>{{ money(bills()!.due!) }}</dd></div> }
+                </dl></div>
+            }
+            @if (st.months.length) {
+              <div class="card mons pst"><div class="mt-wrap st-wrap"><table class="mt st">
+                <thead><tr><th>Month</th><th class="a">Income</th><th class="a">Cost</th><th class="a">Profit</th></tr></thead>
+                <tbody>
+                  @for (m of st.months; track m.ym) { <tr><td class="nw">{{ month(m.ym) }}</td><td class="a amt">{{ amt(m.income) }}</td><td class="a amt">{{ amt(m.cost) }}</td><td class="a amt pf">{{ amt(m.profit) }}</td></tr> }
+                  <tr class="tt tot"><td>Total</td><td class="a amt">{{ amt(all().income) }}</td><td class="a amt">{{ amt(cost(all())) }}</td><td class="a amt">{{ amt(all().profit) }}</td></tr>
+                </tbody></table></div></div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </section>
+</div>

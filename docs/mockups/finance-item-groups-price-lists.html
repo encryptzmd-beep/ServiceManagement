@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance › Item Groups and Price Lists</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<style>
+  .page.wide { grid-template-columns: minmax(0, 1fr) 460px; }
+  .sec { border-top: 1px solid #eef1f5; margin-top: 12px; padding-top: 4px; }
+  .sec h4 { margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #1b4a7a; display: flex; justify-content: space-between; }
+  .sec h4 small { text-transform: none; letter-spacing: 0; color: #8a96a8; font-weight: 500; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .seg2 { display: inline-flex; border: 1px solid #c8d2de; border-radius: 8px; overflow: hidden; }
+  .seg2 span { padding: 6px 14px; font-size: 12.5px; color: #33425c; border-right: 1px solid #e3e9f1; } .seg2 span:last-child { border-right: 0; }
+  .seg2 span.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  .ck { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #33425c; margin: 8px 0 0; }
+  .ck i { width: 14px; height: 14px; border: 1px solid #9aa8ba; border-radius: 3px; display: inline-block; text-align: center; font: 700 10px/12px Arial; color: #fff; font-style: normal; }
+  .ck i.on { background: #1b4a7a; border-color: #1b4a7a; }
+  .ckrow { display: flex; gap: 18px; flex-wrap: wrap; }
+  .src { font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+  .src.p { background: #eef3f9; color: #1b4a7a; } .src.s { background: #fdf0e3; color: #8a4b0f; } .src.f { background: #f2f4f7; color: #5a6578; }
+  .hsn { font: 600 12px Consolas, monospace; color: #0f1b3d; }
+  .gst { font-weight: 700; white-space: nowrap; } .r { text-align: right; } .dash { color: #b4bfcd; }
+  .utab { width: 100%; font-size: 12.5px; } .utab td { padding: 5px 4px; border-bottom: 1px solid #f2f4f7; } .utab th { padding: 5px 4px; }
+  .link { color: #1b4a7a; font-weight: 600; font-size: 12px; }
+  .shared { font-size: 10px; color: #8a4b0f; background: #fdf0e3; border-radius: 8px; padding: 0 6px; margin-left: 6px; font-weight: 700; }
+  .warn { display: flex; gap: 8px; background: #fef8e7; border: 1px solid #f3e2b0; border-left: 3px solid #c58a00; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #5c4400; margin-top: 10px; }
+  .stat { display: flex; gap: 10px; margin: 10px 0; } .stat div { flex: 1; border: 1px solid #e3e9f1; border-radius: 8px; padding: 8px 10px; } .stat b { display: block; font-size: 17px; }
+  .erp { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; padding: 14px 16px; }
+  .erp .tabs { display: flex; gap: 4px; border-bottom: 1px solid #e3e9f1; margin: 6px 0 12px; }
+  .erp .tabs span { padding: 7px 14px; font-size: 12.5px; color: #5a6578; } .erp .tabs span.on { color: #1b4a7a; font-weight: 700; box-shadow: inset 0 -2px 0 #d42b2b; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 12.5px; } .kv span:nth-child(odd) { color: #5a6578; }
+  .phone .page.wide { grid-template-columns: 1fr; }
+  .phone .row3 { grid-template-columns: 1fr 1fr; }
+  .chips2 { margin-top: 0; }
+<style>
+  .ind { display: inline-block; width: 18px; border-left: 1px solid #c8d2de; height: 14px; margin-right: 4px; vertical-align: middle; }
+  .tag { font-size: 10px; font-weight: 700; border-radius: 8px; padding: 0 6px; background: #fdf0e3; color: #8a4b0f; margin-left: 6px; }
+  .gi { width: 90px; text-align: right; } .rate { width: 110px; } .rin { width: 96px; text-align: right; border: 1px solid #c8d2de; border-radius: 6px; padding: 4px 6px; background: #fff; display: inline-block; }
+  .rin.ch { border-color: #c58a00; background: #fffaf0; } .rin.em { color: #b4bfcd; }
+  tr.ch td:first-child { box-shadow: inset 3px 0 0 #c58a00; }
+  .slab { font-size: 11px; color: #5a6578; display: block; margin-top: 2px; }
+  .lists { padding: 10px; } .lists .li { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; margin-bottom: 4px; }
+  .lists .li.on { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; font-weight: 600; }
+  .def { font-size: 10px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 8px; padding: 0 6px; }
+  .pl { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; padding: 16px; align-items: start; }
+  .top2 { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid #eef1f5; }
+  .top2 label { margin: 0 0 4px; }
+  .sheet { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; padding: 14px 16px; max-width: 520px; box-shadow: 0 6px 18px rgba(15,45,74,.12); }
+  .phone .pl { grid-template-columns: 1fr; padding: 10px; }
+  .phone .top2 > div { flex: 1 1 45%; }
+</style>
+
+<h1>Finance › Masters › Item Groups and Price Lists</h1>
+<p class="lead">Item groups (the tree items are filed in, shared with product categories) and price lists (named sets of sales rates a party can carry). Same theme and keys as the other Finance masters. Rates in a price list count from a date; older rates stay for older vouchers.</p>
+
+<!-- ═════════ 1. Item groups, desktop ═════════ -->
+<div class="cap">1 · Item Groups · desktop</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>＋</i>New<small>Alt+N</small></span><span class="b"><i>✎</i>Edit<small>Alt+E</small></span><span class="b off"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b"><i>⎙</i>Print<small>Alt+P</small></span><span class="b red"><i>⊘</i>Deactivate<small>Alt+D</small></span><span class="sep"></span><span class="b"><i>‹</i>Previous<small>PgUp</small></span><span class="b"><i>›</i>Next<small>PgDn</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Masters › Item Groups</small><b>Split</b><span class="pill">6 groups · 41 items</span></span></div>
+  <div class="page">
+    <div class="card">
+      <div class="bar"><span class="find">⌕ Find group…</span><span class="tog"><i></i> Show inactive</span></div>
+      <table>
+        <tr><th>Group</th><th class="gi">Items</th><th class="gi">With sub-groups</th><th>Status</th></tr>
+        <tr><td class="muted">Primary (no group)</td><td class="gi">3</td><td class="gi">—</td><td></td></tr>
+        <tr><td><b>Air Conditioners</b><span class="tag">Category</span></td><td class="gi">2</td><td class="gi">26</td><td class="ok">● Active</td></tr>
+        <tr class="sel"><td><span class="ind"></span>Split<span class="tag">Sub-category</span></td><td class="gi">18</td><td class="gi">18</td><td class="ok">● Active</td></tr>
+        <tr><td><span class="ind"></span>Cassette</td><td class="gi">6</td><td class="gi">6</td><td class="ok">● Active</td></tr>
+        <tr><td><b>Consumables</b></td><td class="gi">4</td><td class="gi">4</td><td class="ok">● Active</td></tr>
+        <tr><td><b>Spare parts</b></td><td class="gi">8</td><td class="gi">8</td><td class="ok">● Active</td></tr>
+      </table>
+      <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new</span><span>"Category" groups are also product categories in Supply Chain</span></div>
+    </div>
+    <div>
+      <div class="card sd">
+        <h2>Split</h2><div class="crumb">Under Air Conditioners · sub-category of products</div>
+        <div class="kv"><span>Items</span><span>18 <span class="link">Open items ›</span></span><span>Under</span><span>Air Conditioners</span><span>Product sub-category</span><span>Yes: renaming here renames it on the products</span><span>Status</span><span class="ok">● Active</span></div>
+      </div>
+      <div class="card side2"><h3>History</h3><div class="hist"><b>Created</b> Leo Joseph · 22-12-2026 · from Create items</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">1b · Item Groups · editing (side panel) and the refusals</div>
+<div class="grid2">
+  <div class="card sd" style="width:360px">
+    <h2>Split</h2><div class="crumb">Finance › Masters › Item Groups · <span class="shared">shared</span> with the product sub-category</div>
+    <label>Name <span class="req">*</span><span class="shared">shared</span></label><div class="inp">Split AC</div>
+    <label>Under</label><div class="inp">Air Conditioners ▾</div>
+    <div class="note">Saving renames the sub-category "Split" to "Split AC" in Supply Chain › Products › Categories and on its 18 products.</div>
+    <div class="btns"><span class="btn">Discard</span><span class="btn pri">Save</span></div>
+  </div>
+  <div class="card sd" style="width:420px">
+    <h2 style="font-size:13px">Refusals (under the form)</h2>
+    <div class="err">"Cassette" is already an item group.</div>
+    <div class="err">A group cannot go under itself or one of its own sub-groups.</div>
+    <div class="err">Cassette still has 6 active items. Move them to another group, or deactivate them, first.</div>
+    <div class="err">Someone else changed this group. Open it again to see the new values.</div>
+  </div>
+</div>
+
+<!-- ═════════ 2. Price lists, desktop ═════════ -->
+<div class="cap">2 · Price Lists · desktop · rates of "Wholesale" as on today</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>＋</i>New list<small>Alt+N</small></span><span class="b"><i>✎</i>Edit list<small>Alt+E</small></span><span class="b"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b"><i>⎙</i>Print<small>Alt+P</small></span><span class="b"><i>↯</i>Fill rates<small>Alt+F</small></span><span class="sep"></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Masters › Price Lists</small><b>Wholesale</b><span class="pill">3 rates changed, not saved</span></span></div>
+  <div class="pl">
+    <div class="card lists">
+      <div class="li"><span>Retail</span><span class="def">Default</span></div>
+      <div class="li on"><span>Wholesale</span><span class="muted">36 rates</span></div>
+      <div class="li"><span>Dealer · Koratty</span><span class="muted">12 rates</span></div>
+      <div class="li muted"><span>Festival 2026</span><span class="muted">inactive</span></div>
+      <div class="hint" style="padding:6px 10px">Parties without a list use the default list; items without a list rate use their own sales rate.</div>
+    </div>
+    <div class="card">
+      <div class="top2">
+        <div><label>Rates as on</label><div class="inp">22-12-2026</div></div>
+        <div><label>New rates count from</label><div class="inp">01-01-2027</div></div>
+        <div><label>Group</label><div class="inp">All groups ▾</div></div>
+        <span class="find" style="width:220px">⌕ Code, item…</span>
+        <span class="btn" style="margin-left:auto">⤓ Excel</span><span class="btn">⤒ Import</span>
+      </div>
+      <table>
+        <tr><th>Code</th><th>Item</th><th>Unit</th><th class="r">Item rate</th><th class="r rate">List rate</th><th class="r">Disc %</th><th class="r">Net</th><th>From</th></tr>
+        <tr class="ch"><td class="sym">SAC-15</td><td>Split AC 1.5 ton Inverter 5 star<span class="slab">from 5 NOS: 38,900.00 · <span class="link">+ Slab</span></span></td><td>NOS</td><td class="r">41,000.00</td><td class="r"><span class="rin ch">39,500.00</span></td><td class="r">—</td><td class="r">39,500.00</td><td class="muted">01-01-2027</td></tr>
+        <tr class="sel"><td class="sym">CR-220</td><td>Compressor relay</td><td>NOS</td><td class="r">240.00</td><td class="r"><span class="rin">215.00</span></td><td class="r">2</td><td class="r">210.70</td><td class="muted">01-12-2026</td></tr>
+        <tr class="ch"><td class="sym">CP-14</td><td>Copper pipe 1/4 inch</td><td>MTR</td><td class="r">180.00</td><td class="r"><span class="rin ch">165.00</span></td><td class="r">—</td><td class="r">165.00</td><td class="muted">01-01-2027</td></tr>
+        <tr><td class="sym">—</td><td>AC service visit</td><td>JOB</td><td class="r">750.00</td><td class="r"><span class="rin em">item rate</span></td><td class="r">—</td><td class="r">750.00</td><td class="muted">—</td></tr>
+        <tr class="ch"><td class="sym">—</td><td>Cassette AC 2 ton</td><td>NOS</td><td class="r">—</td><td class="r"><span class="rin ch">62,000.00</span></td><td class="r">—</td><td class="r">62,000.00</td><td class="muted">01-01-2027</td></tr>
+      </table>
+      <div class="foot"><span><kbd>Tab</kbd> / <kbd>Enter</kbd> next rate</span><span><kbd>Ctrl+A</kbd> save the 3 changed rates from 01-01-2027</span><span><kbd>Alt+F</kbd> fill rates</span><span>Older rates stay for older vouchers</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">2b · Fill rates (Alt+F) · and the list form</div>
+<div class="grid2">
+  <div class="sheet">
+    <h2 style="font-size:14px;margin:0 0 4px">Fill rates · Wholesale</h2>
+    <div class="muted">For the 36 items shown (group: All groups).</div>
+    <label>Start from</label><div class="seg2"><span class="on">Item sales rate</span><span>List: Retail ▾</span></div>
+    <div class="row3"><div><label>Change</label><div class="seg2"><span>＋</span><span class="on">－</span></div></div><div><label>By %</label><div class="inp">8</div></div><div><label>Round to</label><div class="inp">10 ▾</div></div></div>
+    <div class="note">Split AC 1.5 ton: 41,000.00 → 37,720.00 · Compressor relay: 240.00 → 220.00 · … 36 rates will be marked changed; nothing is saved until Save.</div>
+    <div class="btns"><span class="btn">Cancel</span><span class="btn pri">Fill 36 rates</span></div>
+  </div>
+  <div class="card sd" style="width:360px">
+    <h2>New price list</h2><div class="crumb">Finance › Masters › Price Lists</div>
+    <label>Name <span class="req">*</span></label><div class="inp">Dealer</div>
+    <label>Branches</label><div class="seg2"><span>All branches</span><span class="on">One branch: Koratty ▾</span></div>
+    <div class="ck"><i></i> Rates include GST</div>
+    <div class="ck"><i></i> Default list (for parties without a list)</div>
+    <div class="btns"><span class="btn">Discard</span><span class="btn pri">Save</span></div>
+  </div>
+</div>
+
+<div class="cap">2c · Ledger form (existing) · new field for parties</div>
+<div class="card sd" style="max-width:520px">
+  <h2>Mary Thomas Clinic</h2><div class="crumb">Sundry Debtors · Credit</div>
+  <div class="row2"><div><label>Credit days</label><div class="inp">30</div></div><div><label>Credit limit</label><div class="inp">2,00,000.00</div></div></div>
+  <label>Price list</label><div class="inp">Wholesale ▾</div>
+  <div class="hint">Empty: the default list (Retail), or the item's own rate. Sales vouchers take the rate from here.</div>
+</div>
+
+<!-- ═════════ 3. Phone ═════════ -->
+<div class="cap">3 · Phone (390px) · Item groups · Price list rates</div>
+<div class="grid2">
+  <div class="frame phone">
+    <div class="tb"><span class="b"><i>＋</i>New</span><span class="b"><i>✎</i>Edit</span><span class="b off"><i>💾</i>Save</span><span class="b"><i>⎙</i>Print</span><span class="b red"><i>⊘</i>Deact.</span></div>
+    <div class="page"><div class="card">
+      <div class="bar"><span class="find">⌕ Find group…</span></div>
+      <div class="pc"><div class="l"><b>Air Conditioners</b><span class="tag">Category</span><span class="muted">2 items · 26 with sub-groups</span></div></div>
+      <div class="pc sel"><div class="l"><span class="ind"></span>Split<span class="muted" style="padding-left:24px">18 items</span></div><div class="r ok">● Active</div></div>
+      <div class="pc"><div class="l"><span class="ind"></span>Cassette<span class="muted" style="padding-left:24px">6 items</span></div><div class="r ok">● Active</div></div>
+      <div class="pc"><div class="l"><b>Spare parts</b><span class="muted">8 items</span></div><div class="r ok">● Active</div></div>
+    </div></div>
+  </div>
+  <div class="frame phone">
+    <div class="tb"><span class="b"><i>＋</i>List</span><span class="b"><i>💾</i>Save</span><span class="b"><i>↯</i>Fill</span><span class="b"><i>⌕</i>Find</span></div>
+    <div class="pl"><div class="card">
+      <div class="top2"><div><label>List</label><div class="inp">Wholesale ▾</div></div><div><label>From</label><div class="inp">01-01-2027</div></div></div>
+      <div class="pc"><div class="l"><b>Split AC 1.5 ton Inverter 5 star</b><span class="muted">SAC-15 · item 41,000.00</span></div><div class="r"><span class="rin ch" style="width:90px">39,500.00</span></div></div>
+      <div class="pc"><div class="l"><b>Compressor relay</b><span class="muted">CR-220 · item 240.00 · 2% off</span></div><div class="r"><span class="rin" style="width:90px">215.00</span></div></div>
+      <div class="pc"><div class="l"><b>AC service visit</b><span class="muted">item 750.00</span></div><div class="r"><span class="rin em" style="width:90px">item rate</span></div></div>
+    </div></div>
+  </div>
+</div>
+</body>
+</html>

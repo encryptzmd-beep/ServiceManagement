@@ -1,0 +1,66 @@
+@if (data(); as d) {
+  <div class="pmk" [class.two]="!d.showValue">
+    <div><span>Issued</span>@if (d.showValue) { <b>{{ money(all().issued) }}</b><small>{{ countOf(d.issues, 'issue') }}</small> } @else { <b>{{ d.issues }}</b><small>{{ d.issues === 1 ? 'issue' : 'issues' }}</small> }</div>
+    <div><span>Taken back</span>@if (d.showValue) { <b>{{ money(all().back) }}</b><small>{{ countOf(d.returns, 'return') }}</small> } @else { <b>{{ d.returns }}</b><small>{{ d.returns === 1 ? 'return' : 'returns' }}</small> }</div>
+    @if (d.showValue) { <div><span>Used by projects</span><b>{{ money(all().used) }}</b><small>issued less taken back</small></div> }
+    <div><span>Projects</span><b>{{ projectCount() }}</b><small>with material in the period</small></div>
+  </div>
+}
+<div class="lcard">
+  <ng-content />
+  @if (data()?.updating?.length) { <div class="apv in" role="status">Costs are being worked out: {{ data()!.updating.length === 1 ? data()!.updating[0] : data()!.updating.length + ' items' }} may still change. <span class="apv-b"><button type="button" class="btn sm" (click)="load()">Refresh</button></span></div> }
+  @else if (noCost().length) { <div class="apv in" role="status">{{ noCost().join(', ') }}: the cost is not known yet. It comes in when the purchase is entered.</div> }
+  <div class="list-table">
+    <table class="list use-t">
+      <thead><tr><th>Project / item</th><th>Customer</th><th class="r">Issued</th><th class="r">Taken back</th><th class="r">Used</th>@if (data()?.showValue) { <th class="r">Cost used</th> }</tr></thead>
+      <tbody>
+        @for (r of rows(); track r.key) {
+          @if (r.item; as i) {
+            <tr class="in" [class.sel]="r.key === cursor()" (click)="pick(r.key)" (dblclick)="showMoves(i)">
+              <td><button type="button" class="name-link" (click)="pick(r.key); showMoves(i)">{{ i.itemName }}</button>@if (i.itemCode) { <small class="sub2">{{ i.itemCode }}</small> }</td><td></td>
+              <td class="r num">{{ qtyText(+i.issued) }} {{ i.unitSymbol }}</td><td class="r num">{{ i.back ? qtyText(+i.back) + ' ' + i.unitSymbol : '—' }}</td><td class="r num">{{ qtyText(usedQty(i)) }} {{ i.unitSymbol }}</td>
+              @if (data()?.showValue) { <td class="r amt">{{ i.noCost && !usedValue(i) ? 'not known' : money(usedValue(i)) }}</td> }
+            </tr>
+          } @else {
+            <tr [class.sel]="r.key === cursor()" (click)="pick(r.key)" (dblclick)="toggle(r.project)">
+              <td><button type="button" class="xp" [attr.aria-expanded]="shown(r.project)" [attr.aria-label]="'Items of ' + r.project.name" (click)="$event.stopPropagation(); toggle(r.project)"><span class="material-icons" aria-hidden="true">{{ shown(r.project) ? 'expand_more' : 'chevron_right' }}</span><b>{{ r.project.name }}</b></button></td>
+              <td>{{ r.project.customer || '—' }}</td><td class="r muted" colspan="3">{{ countOf(r.project.items.length, 'item') }}</td>
+              @if (data()?.showValue) { <td class="r amt"><b>{{ money(r.project.used) }}</b></td> }
+            </tr>
+          }
+        } @empty { <tr><td colspan="6" class="state">{{ busy() ? 'Loading…' : data()?.rows?.length ? 'Nothing like this here.' : 'No material was issued in this period.' }}</td></tr> }
+        @if (projects().length && data()?.showValue) { <tr class="tt"><td colspan="5"><b>Total of {{ countOf(projects().length, 'project') }}</b></td><td class="r amt"><b>{{ money(sum().used) }}</b></td></tr> }
+      </tbody>
+    </table>
+  </div>
+  <div class="cards">
+    @for (p of projects(); track p.id) {
+      <button type="button" class="vc" [attr.aria-expanded]="shown(p)" (click)="toggle(p)">
+        <span class="m"><b>{{ p.name }}</b><small>{{ countOf(p.items.length, 'item') }}@if (p.customer) { · {{ p.customer }} }</small></span>
+        <span class="r">@if (data()?.showValue) { <b class="amt">{{ money(p.used) }}</b> }</span></button>
+      @if (shown(p)) {
+        @for (i of p.items; track i.itemId) {
+          <button type="button" class="vc sub" (click)="showMoves(i)"><span class="m"><b>{{ i.itemName }}</b><small>Used {{ qtyText(usedQty(i)) }} {{ i.unitSymbol }}@if (i.back) { · {{ qtyText(+i.back) }} taken back }</small></span>
+            <span class="r">@if (data()?.showValue) { <span class="amt">{{ money(usedValue(i)) }}</span> }</span></button>
+        }
+      }
+    } @empty { <div class="state">{{ busy() ? 'Loading…' : 'No material here.' }}</div> }
+    @if (projects().length && data()?.showValue) { <div class="ctot"><b>Total</b><b class="num">{{ money(sum().used) }}</b></div> }
+  </div>
+  <div class="list-foot"><span class="keys"><kbd>Space</kbd> items</span><span class="keys"><kbd>Enter</kbd> on an item: its issues and returns</span><span class="keys"><kbd>Alt+E</kbd> Excel</span></div>
+</div>
+
+@if (item(); as i) {
+  <div class="ask-bg" (click)="closeMoves()"></div>
+  <div class="ask wide pick" role="dialog" aria-modal="true" aria-labelledby="mv-t">
+    <h3 id="mv-t">{{ i.itemName }} <small class="muted">{{ i.projectName }} · {{ dmy(from()) }} to {{ dmy(to()) }}</small></h3>
+    <div class="pl mv">
+      @for (r of moves()?.rows ?? []; track r.voucherId) {
+        <button type="button" class="pr" (click)="openVoucher.emit(r.voucherId)"><span class="num">{{ dmy(r.voucherDate) }}</span><span class="c-it"><b>{{ r.voucherNo }}</b><small>{{ r.kind === BACK ? 'Taken back into' : 'Issued from' }} {{ r.godown }}@if (r.handledBy) { · {{ r.handledBy }} }</small></span>
+          <span class="r num">{{ signed(r) }}</span>@if (moves()!.showValue) { <span class="r num">{{ r.kind === BACK ? '−' : '' }}{{ money(r.value) }}</span> }</button>
+      } @empty { <p class="muted">{{ moves() ? 'Nothing in this period.' : 'Loading…' }}</p> }
+      @if (moves()?.rows?.length) { <div class="pr tt"><span></span><b>Used</b><b class="r num">{{ qtyText(usedQty(i)) }} {{ i.unitSymbol }}</b>@if (moves()!.showValue) { <b class="r num">{{ money(moves()!.value) }}</b> }</div> }
+    </div>
+    <div class="ask-b"><button type="button" class="btn" (click)="closeMoves()">Close</button></div>
+  </div>
+}

@@ -61,7 +61,7 @@ namespace EncryptzBL.Infrastructure.Products.Modules
             if (dto.HsnSac != null && (dto.HsnSac.Length < 2 || dto.HsnSac.Length > 8 || !dto.HsnSac.All(char.IsAsciiDigit)))
                 return "HSN/SAC code must be 2 to 8 digits";
             if (dto.GstPercent.HasValue && !EncryptzBL.Common.Crm.CrmRules.GstRates.Contains(dto.GstPercent.Value))
-                return "GST rate must be 0, 5, 12, 18 or 28 percent";
+                return EncryptzBL.Common.Crm.CrmRules.GstRatesText;
             return null;
         }
 

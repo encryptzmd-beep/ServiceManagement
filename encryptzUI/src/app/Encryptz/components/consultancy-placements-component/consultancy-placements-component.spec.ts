@@ -1,3 +1,4 @@
+import { DialogService } from '../../Services/dialog-service';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -102,18 +103,18 @@ describe('ConsultancyPlacementsComponent', () => {
     expect(c.form()).toEqual(expect.objectContaining({ candidateKey: 'k-1', candidateName: 'Anu Thomas' }));
   });
 
-  it('marks a fee paid, and removes a placement only after the person confirmed', () => {
+  it('marks a fee paid, and removes a placement only after the person confirmed', async () => {
     const fixture = create();
     const c = fixture.componentInstance;
 
     c.setFee(c.data().items[0], 'Paid');
     expect(calls.find(x => x[0] === 'savePlacement')![1].feeStatus).toBe('Paid');
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    c.remove(c.data().items[0]);
+    const confirmSpy = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
+    await c.remove(c.data().items[0]);
     expect(calls.some(x => x[0] === 'deletePlacement')).toBe(false);
-    confirmSpy.mockReturnValue(true);
-    c.remove(c.data().items[0]);
+    confirmSpy.mockResolvedValue(true);
+    await c.remove(c.data().items[0]);
     expect(calls).toContainEqual(['deletePlacement', 1]);
     confirmSpy.mockRestore();
   });

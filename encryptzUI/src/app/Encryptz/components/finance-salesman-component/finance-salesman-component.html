@@ -1,0 +1,108 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="toolbarMode()" [label]="label()" caption="Finance › Masters › Salesman"
+      [canNew]="canNew()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" [cancelLabel]="cancelLabel()"
+      [canPrint]="true" [canDiscard]="editing()" [busy]="busy() || loading()"
+      [previousId]="editing() ? null : position().prev" [nextId]="editing() ? null : position().next"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (branchName()) { <span class="pill navyp">{{ branchName() }} · {{ count() }} {{ count() === 1 ? 'salesman' : 'salesmen' }}</span> }
+        @if (readOnly() && !loading()) { <span class="pill navyp">Read only</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+    } @else {
+      <div class="split">
+        <div class="card list">
+          <div class="bar">
+            @if (branches().length > 1) {
+              <label class="br"><span class="material-icons" aria-hidden="true">store</span>
+                <select aria-label="Branch" [disabled]="editing()" [ngModel]="branchId()" (ngModelChange)="setBranch($event)">
+                  @for (b of branches(); track b.locationId) { <option [ngValue]="b.locationId">{{ b.locationName }}{{ b.isActive ? '' : ' (inactive)' }}</option> }
+                </select></label>
+            } @else {
+              <span class="br one"><span class="material-icons" aria-hidden="true">store</span>{{ branchName() }}</span>
+            }
+            <span class="find"><span class="material-icons" aria-hidden="true">search</span>
+              <input class="find-box" type="search" placeholder="Find name, code, mobile or user…" aria-label="Find salesman" [ngModel]="search()" (ngModelChange)="search.set($event)" /></span>
+            <label class="tog"><input type="checkbox" [ngModel]="showInactive()" (ngModelChange)="showInactive.set($event)" /> Show inactive</label>
+          </div>
+          <div class="head" aria-hidden="true"><span>Salesman</span><span>Code</span><span>Mobile</span><span>ERP user</span><span>Status</span></div>
+          <div class="rows" role="listbox" aria-label="Salesmen">
+            @for (s of shown(); track s.salesmanId) {
+              <div class="s" role="option" tabindex="-1" [class.sel]="s.salesmanId === selectedId()" [class.inactive]="!s.isActive"
+                   [attr.aria-selected]="s.salesmanId === selectedId()" (click)="select(s.salesmanId)" (dblclick)="onEdit()">
+                <span class="c-name"><b>{{ s.name }}</b>@if (s.code) { <span class="code ph">{{ s.code }}</span> }</span>
+                <span class="c-code">@if (s.code) { <span class="code">{{ s.code }}</span> }</span>
+                <span class="c-mob">{{ mobileText(s.mobile) || '—' }}</span>
+                <span class="c-user">@if (s.userName) { <span class="user"><span class="material-icons" aria-hidden="true">person</span>{{ s.userName }}</span> } @else { <span class="muted">{{ '—' }}</span> }</span>
+                <span class="c-st" [class.ok]="s.isActive" [class.off]="!s.isActive">● {{ s.isActive ? 'Active' : 'Inactive' }}</span>
+                <span class="c-sub ph muted">{{ s.userName || 'No ERP user' }}</span>
+              </div>
+            } @empty {
+              <div class="muted none">{{ inBranch().length ? 'No salesman matches.' : 'No salesman in ' + branchName() + ' yet.' + (canNew() ? ' Press Alt+N to add one.' : '') }}</div>
+            }
+          </div>
+          <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new</span><span><kbd>Ctrl+F</kbd> find</span></div>
+        </div>
+
+        <aside class="side" [class.on-top]="editing()">
+          @if (editing() && form(); as f) {
+            <div class="card edit-panel">
+              <h3>{{ mode() === 'new' ? 'New salesman' : selected()?.name }}</h3>
+              <div class="crumb">Finance › Masters › Salesman · {{ branchName() }}</div>
+              <label class="f" for="sm-name">Name <span class="req">*</span></label>
+              <input id="sm-name" class="inp" name="salesmanName" maxlength="60" autocomplete="off" [ngModel]="f.name" (ngModelChange)="patch({ name: $event })" />
+              <div class="row2">
+                <div>
+                  <label class="f gap" for="sm-code">Code</label>
+                  <input id="sm-code" class="inp mono" name="code" maxlength="10" autocomplete="off" [ngModel]="f.code" (ngModelChange)="patch({ code: $event })" />
+                </div>
+                <div>
+                  <label class="f gap" for="sm-mobile">Mobile</label>
+                  <input id="sm-mobile" class="inp" name="mobile" maxlength="12" inputmode="numeric" autocomplete="off" [ngModel]="f.mobile" (ngModelChange)="patch({ mobile: $event })" />
+                </div>
+              </div>
+              <label class="f gap" for="sm-email">E-mail</label>
+              <input id="sm-email" class="inp" name="email" type="email" maxlength="120" autocomplete="off" [ngModel]="f.email" (ngModelChange)="patch({ email: $event })" />
+              <label class="f gap" for="sm-user">ERP user</label>
+              <select id="sm-user" class="inp" name="user" [ngModel]="f.userId" (ngModelChange)="patch({ userId: $event })">
+                <option [ngValue]="null">None</option>
+                @for (u of freeUsers(); track u.userId) { <option [ngValue]="u.userId">{{ u.fullName }}{{ u.email ? ' (' + u.email + ')' : '' }}</option> }
+              </select>
+              <div class="hint">Optional. This user's sales vouchers fill in this salesman by themselves.</div>
+              @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+              <div class="btns">
+                <button type="button" class="btn" (click)="onDiscard()">Discard</button>
+                <button type="button" class="btn pri" [disabled]="!canSave() || busy()" (click)="onSave()">Save</button>
+              </div>
+            </div>
+          } @else if (selected(); as s) {
+            <div class="card sd">
+              <h2>{{ s.name }} @if (s.code) { <span class="code">{{ s.code }}</span> }</h2>
+              <div class="crumb">{{ branchName() }}</div>
+              <dl class="ro-list">
+                <dt>Mobile</dt><dd>{{ mobileText(s.mobile) || '—' }}</dd>
+                <dt>E-mail</dt><dd>{{ s.email || '—' }}</dd>
+                <dt>ERP user</dt><dd>{{ s.userName || 'None' }}</dd>
+                <dt>Status</dt><dd [class.ok]="s.isActive" [class.off]="!s.isActive">● {{ s.isActive ? 'Active' : 'Inactive' }}</dd>
+              </dl>
+            </div>
+            <div class="card history">
+              <h3>History</h3>
+              <app-finance-history [items]="history()" [changesOf]="historyOf" />
+            </div>
+          }
+        </aside>
+      </div>
+    }
+  </section>
+</div>

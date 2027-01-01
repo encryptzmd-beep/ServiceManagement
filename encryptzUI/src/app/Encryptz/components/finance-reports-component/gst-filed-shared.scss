@@ -1,0 +1,8 @@
+/* The box that marks a GST return as filed, and the strip on GSTR-1 and GSTR-3B (page 53, approved mock docs/mockups/finance-gst-filed.html). Theme tokens only. */
+.ov { position: fixed; inset: 0; background: rgba(15, 45, 74, .45); display: grid; place-items: center; padding: 14px; z-index: 60; }
+.mf { width: min(600px, 100%); max-height: calc(100dvh - 120px); overflow: auto; padding: 18px; box-sizing: border-box;
+  h3 { margin: 0 0 6px; font-size: 15px; color: var(--fin-ink); } > p { margin: 0 0 10px; color: var(--fin-muted); font-size: 12.5px; }
+  .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } label { font-size: 12px; color: var(--fin-muted); display: grid; gap: 4px; } .nt { margin-top: 10px; }
+  .note { margin-top: 12px; } .f2 ~ p { margin-top: 12px; } .act { display: flex; gap: 8px; margin-top: 14px; } }
+.fs { margin-bottom: 10px; line-height: 1.8; .pill { margin: 0 8px 0 0; } a { color: var(--fin-pri-ink); font-weight: 600; } .btn { margin-left: 6px; } }
+@media (max-width: 600px) { .mf { padding: 14px; .f2 { grid-template-columns: 1fr; } } }

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance theme chooser</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: #dfe3e8; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #111827; }
+  h1 { font-size: 17px; margin: 0 0 4px; } .lead { margin: 0 0 14px; color: #4b5563; font-size: 12.5px; }
+  .cap { font-weight: 700; font-size: 12px; color: #4b5563; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+
+  /* theme tokens (the four chosen) */
+  .t-e { --side:#0b2239; --side-ink:#9fb3c8; --side-on:#1b4a7a; --pri:#1b4a7a; --tint:#eaf1f8; --bg:#f3f5f8; --line:#dde3ea; --line2:#eef1f5; --ink:#0f1b2d; --muted:#4f5b6e; --accent:#a15c00; --accent-tint:#fdf2e2; }
+  .t-a { --side:#1f2a37; --side-ink:#a9b6c6; --side-on:#0f766e; --pri:#0f766e; --tint:#e6f4f2; --bg:#f5f7f8; --line:#e2e6ea; --line2:#f0f2f4; --ink:#111827; --muted:#4b5563; --accent:#b45309; --accent-tint:#fef3e2; }
+
+  /* app header (shared, unchanged) */
+  .app { border: 1px solid #c9d0d8; border-radius: 10px; overflow: hidden; background: var(--bg); position: relative; }
+  .hdr { height: 44px; background: #1b4a7a; color: #fff; display: flex; align-items: center; padding: 0 14px; gap: 10px; font-weight: 600; }
+  .hdr .lg { width: 20px; height: 20px; background: #d42b2b; border-radius: 5px; }
+  .hdr .r { margin-left: auto; font-weight: 400; font-size: 12px; opacity: .85; }
+  .body { display: grid; grid-template-columns: 64px 1fr; min-height: 470px; }
+  .rail { background: var(--side); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; }
+  .ri { width: 56px; padding: 7px 0 5px; border-radius: 8px; color: var(--side-ink); text-align: center; font-size: 9.5px; }
+  .ri i { display: block; font-style: normal; font-size: 17px; line-height: 1.2; }
+  .ri.on { background: var(--side-on); color: #fff; }
+  .ri.open { background: rgba(255,255,255,.12); color: #fff; box-shadow: 0 0 0 1.5px rgba(255,255,255,.5) inset; }
+  .ri.bot { margin-top: auto; }
+  .main { padding: 12px; position: relative; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+  .bar { display: flex; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line2); }
+  .chip { padding: 4px 9px; font-size: 11.5px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); }
+  .chip.on { background: var(--pri); color: #fff; border-color: var(--pri); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line2); }
+  td { padding: 6px 8px; font-size: 12px; border-bottom: 1px solid var(--line2); color: var(--ink); }
+  tr.sel td { background: var(--tint); } tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--pri); }
+  a.no { color: var(--pri); font: 600 12px Consolas, monospace; text-decoration: underline; }
+  .st { font-size: 10.5px; font-weight: 700; border-radius: 9px; padding: 1px 7px; color: var(--accent); background: var(--accent-tint); }
+  .amt { font: 600 12px Consolas, monospace; text-align: right; }
+
+  /* the chooser */
+  .pop { position: absolute; left: 70px; bottom: 10px; width: 380px; background: #fff; border: 1px solid #d5dbe2; border-radius: 10px; box-shadow: 0 8px 24px rgba(15,27,45,.18); color: #111827; z-index: 2; }
+  .pop .h { padding: 12px 14px 8px; border-bottom: 1px solid #eef1f5; }
+  .pop .h b { font-size: 14px; display: block; } .pop .h small { color: #4b5563; font-size: 11.5px; }
+  .opts { padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .op { border: 1.5px solid #dce3ea; border-radius: 9px; padding: 7px; background: #fff; position: relative; }
+  .op.on { border-color: #1b4a7a; box-shadow: 0 0 0 2px #dbe6f3; }
+  .op .pv { height: 58px; border-radius: 6px; overflow: hidden; display: grid; grid-template-columns: 16px 1fr; border: 1px solid rgba(0,0,0,.08); }
+  .op .pv .s { background: var(--p-side); }
+  .op .pv .m { background: var(--p-bg); padding: 6px; display: grid; gap: 4px; align-content: start; }
+  .op .pv .m i { display: block; height: 6px; border-radius: 3px; background: var(--p-line); }
+  .op .pv .m i.a { width: 46%; background: var(--p-pri); height: 9px; }
+  .op .pv .m i.t { background: var(--p-tint); height: 8px; box-shadow: inset 2px 0 0 var(--p-pri); }
+  .op .pv .m i.w { width: 30%; background: var(--p-acc); }
+  .op .nm { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-weight: 600; font-size: 12.5px; }
+  .op .nm .rd { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #9aa5b5; flex: none; }
+  .op.on .nm .rd { border: 4px solid #1b4a7a; }
+  .op small { display: block; color: #4b5563; font-size: 11px; margin: 1px 0 0 20px; }
+  .op .df { position: absolute; top: 11px; right: 11px; font-size: 9.5px; font-weight: 700; background: #fff; color: #1b4a7a; border-radius: 4px; padding: 0 5px; }
+  .pop .f { border-top: 1px solid #eef1f5; padding: 9px 14px; font-size: 11px; color: #4b5563; display: flex; justify-content: space-between; align-items: center; background: #fafbfc; border-radius: 0 0 10px 10px; }
+  kbd { font: 500 10px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: #fff; }
+  .p-e { --p-side:#0b2239; --p-bg:#f3f5f8; --p-pri:#1b4a7a; --p-tint:#eaf1f8; --p-line:#dde3ea; --p-acc:#a15c00; }
+  .p-a { --p-side:#1f2a37; --p-bg:#f5f7f8; --p-pri:#0f766e; --p-tint:#e6f4f2; --p-line:#e2e6ea; --p-acc:#b45309; }
+  .p-g { --p-side:#ffffff; --p-bg:#f8fafc; --p-pri:#1d4ed8; --p-tint:#e8effd; --p-line:#e5e7eb; --p-acc:#b45309; }
+  .p-g .pv .s { border-right: 1px solid #e5e7eb; }
+  .p-h { --p-side:#0b0f14; --p-bg:#0f141a; --p-pri:#4b8fd6; --p-tint:#16263a; --p-line:#263040; --p-acc:#f0b35a; }
+
+  .row { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+  .desk { flex: 1 1 820px; }
+
+  /* phone */
+  .ph { width: 390px; border: 1px solid #c9d0d8; border-radius: 18px; overflow: hidden; background: #f3f5f8; position: relative; height: 700px; flex: none; }
+  .ph .hdr { height: 46px; }
+  .ph .dr { position: absolute; top: 46px; left: 0; bottom: 0; width: 250px; background: #0b2239; color: #c8d4e2; padding: 8px; font-size: 12.5px; }
+  .ph .dr div { padding: 8px 10px; border-radius: 6px; } .ph .dr .on { background: #1b4a7a; color: #fff; }
+  .ph .shade { position: absolute; inset: 46px 0 0 0; background: rgba(0,0,0,.35); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 20px rgba(0,0,0,.2); }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: #c9d0d8; margin: 8px auto 2px; }
+  .sheet .h { padding: 6px 16px 8px; } .sheet .h b { font-size: 15px; display: block; } .sheet .h small { color: #4b5563; font-size: 12px; }
+  .sheet .opts { padding: 4px 12px 8px; }
+  .sheet .f { padding: 10px 16px 14px; font-size: 11.5px; color: #4b5563; border-top: 1px solid #eef1f5; }
+  .notes { background: #fff; border: 1px solid #dce3ec; border-radius: 10px; padding: 12px 16px; font-size: 12.5px; color: #33425c; }
+  .notes li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<h1>Finance: theme chooser</h1>
+<p class="lead">A <b>Theme</b> button sits at the bottom of the Finance menu, above Expand. It opens a small panel with the four themes. A click changes the look at once and keeps it for this user on this device. Navy is the default, so nothing changes for anyone until they choose.</p>
+
+<div class="cap">1 · Desktop: the chooser open (Navy chosen)</div>
+<div class="row">
+<div class="desk">
+<div class="app t-e">
+  <div class="hdr"><span class="lg"></span>Encryptz ERP<span class="r">Zelovate · Kochi branch · Anjali Menon ▾</span></div>
+  <div class="body">
+    <div class="rail">
+      <div class="ri"><i>▦</i>Home</div><div class="ri"><i>☰</i>Masters</div><div class="ri on"><i>🧾</i>Vouchers</div><div class="ri"><i>📊</i>Reports</div><div class="ri"><i>⚙</i>Settings</div>
+      <div class="ri bot open"><i>🎨</i>Theme</div><div class="ri"><i>»</i>Expand</div>
+    </div>
+    <div class="main">
+      <div class="card"><div class="bar"><span class="chip on">Not invoiced 3</span><span class="chip">Part 1</span><span class="chip">Invoiced</span><span class="chip">All</span></div>
+        <table><tr><th>Date</th><th>Number</th><th>Customer</th><th style="text-align:right">Value</th><th>Status</th></tr>
+        <tr class="sel"><td>24-12-2026</td><td><a class="no">DC/0004</a></td><td>Joseph Engineering Works</td><td class="amt">86,350.00</td><td><span class="st">Not invoiced</span></td></tr>
+        <tr><td>24-12-2026</td><td><a class="no">DC/0003</a></td><td>Kerala Electricals Supply</td><td class="amt">2,400.00</td><td><span class="st">Not invoiced</span></td></tr>
+        <tr><td>23-12-2026</td><td><a class="no">DC/0002</a></td><td>Mary Thomas Clinic</td><td class="amt">1,200.00</td><td><span class="st">Not invoiced</span></td></tr></table></div>
+
+      <div class="pop" role="dialog" aria-label="Theme">
+        <div class="h"><b>Theme</b><small>How Finance looks for you. Prints stay black on white.</small></div>
+        <div class="opts">
+          <div class="op p-e on"><div class="pv"><span class="s"></span><span class="m"><i class="a"></i><i class="t"></i><i></i><i class="w"></i></span></div><div class="nm"><span class="rd"></span>Navy</div><small>The brand colours. Default.</small></div>
+          <div class="op p-a"><div class="pv"><span class="s"></span><span class="m"><i class="a"></i><i class="t"></i><i></i><i class="w"></i></span></div><div class="nm"><span class="rd"></span>Teal</div><small>Slate and teal, calm.</small></div>
+          <div class="op p-g"><div class="pv"><span class="s"></span><span class="m"><i class="a"></i><i class="t"></i><i></i><i class="w"></i></span></div><div class="nm"><span class="rd"></span>Light</div><small>White menu, blue actions.</small></div>
+          <div class="op p-h"><div class="pv"><span class="s"></span><span class="m"><i class="a"></i><i class="t"></i><i></i><i class="w"></i></span></div><div class="nm"><span class="rd"></span>Dark</div><small>Dark screens for night work.</small></div>
+        </div>
+        <div class="f"><span>Kept on this device</span><span><kbd>←</kbd> <kbd>→</kbd> choose · <kbd>Esc</kbd> close</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div>
+<div class="cap" style="margin-top:0">2 · Phone 390px: Theme in the menu drawer opens a bottom sheet</div>
+<div class="ph">
+  <div class="hdr"><span>☰</span><span class="lg"></span>Encryptz ERP</div>
+  <div class="dr"><div>Home</div><div>Masters</div><div class="on">Vouchers</div><div>Reports</div><div>Settings</div><div>🎨 Theme</div></div>
+  <div class="shade"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="h"><b>Theme</b><small>How Finance looks for you. Prints stay black on white.</small></div>
+    <div class="opts">
+      <div class="op p-e"><div class="pv"><span class="s"></span><span class="m"><i class="a"></i><i class="t"></i><i></i><i class="w"></i></span></div><div class="nm"><span class="rd"></span>Navy</div><small>The brand colours.</small></div>
+      <div class="op p-a on"><div class="pv"><span class="s"></span><span class="m"><i class="a"></i><i class="t"></i><i></i><i class="w"></i></span></div><div class="nm"><span class="rd"></span>Teal</div><small>Slate and teal, calm.</small></div>
+      <div class="op p-g"><div class="pv"><span class="s"></span><span class="m"><i class="a"></i><i class="t"></i><i></i><i class="w"></i></span></div><div class="nm"><span class="rd"></span>Light</div><small>White menu, blue actions.</small></div>
+      <div class="op p-h"><div class="pv"><span class="s"></span><span class="m"><i class="a"></i><i class="t"></i><i></i><i class="w"></i></span></div><div class="nm"><span class="rd"></span>Dark</div><small>Dark screens.</small></div>
+    </div>
+    <div class="f">Kept on this device. Tap outside to close.</div>
+  </div>
+</div>
+</div>
+</div>
+
+<div class="cap">3 · After choosing Teal: the same page</div>
+<div class="app t-a" style="max-width:none">
+  <div class="hdr"><span class="lg"></span>Encryptz ERP<span class="r">Zelovate · Kochi branch · Anjali Menon ▾</span></div>
+  <div class="body" style="min-height:200px">
+    <div class="rail"><div class="ri"><i>▦</i>Home</div><div class="ri"><i>☰</i>Masters</div><div class="ri on"><i>🧾</i>Vouchers</div><div class="ri"><i>📊</i>Reports</div><div class="ri bot"><i>🎨</i>Theme</div></div>
+    <div class="main"><div class="card"><div class="bar"><span class="chip on">Not invoiced 3</span><span class="chip">Part 1</span><span class="chip">Invoiced</span><span class="chip">All</span></div>
+      <table><tr><th>Date</th><th>Number</th><th>Customer</th><th style="text-align:right">Value</th><th>Status</th></tr>
+      <tr class="sel"><td>24-12-2026</td><td><a class="no">DC/0004</a></td><td>Joseph Engineering Works</td><td class="amt">86,350.00</td><td><span class="st">Not invoiced</span></td></tr>
+      <tr><td>24-12-2026</td><td><a class="no">DC/0003</a></td><td>Kerala Electricals Supply</td><td class="amt">2,400.00</td><td><span class="st">Not invoiced</span></td></tr></table></div></div>
+  </div>
+</div>
+
+<div class="cap">Notes</div>
+<div class="notes"><ul>
+  <li>The top app header (navy bar, logo, user menu) is shared by every module and stays as it is. The theme changes the Finance menu and every Finance page under it.</li>
+  <li>The four themes are A Teal, E Navy, G Light and H Dark from the options mock. Full screens of each are in finance-theme-options.html.</li>
+  <li>Red stays for errors only in all four. Printed bills and challans always print black on white with the tenant header, whatever the theme.</li>
+  <li>Default is Navy, so live users see the brand colours until they choose another.</li>
+</ul></div>
+</body>
+</html>

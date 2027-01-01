@@ -26,6 +26,7 @@ import { interviewLabel } from '../../Services/job-labels';
 import { ScrollIntoViewOn } from '../shared/scroll-into-view';
 import { EscapeClose } from '../shared/escape-close';
 import { hiringAppOfRoute, hiringBase, hiringRefusal } from '../shared/hiring-app';
+import { DialogService } from '../../Services/dialog-service';
 
 /** The API keeps at most this many jobs that are not closed per company (PersonalDB/12). */
 const MAX_NOT_CLOSED = 100;
@@ -52,6 +53,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
   ],
 })
 export class HiringComponent implements OnInit {
+  private ask = inject(DialogService);
   private api = inject(CompanyJobsService);
   private auth = inject(AuthService);
   private router = inject(Router);
@@ -268,10 +270,10 @@ export class HiringComponent implements OnInit {
     this.formStart = JSON.stringify(this.form());
   }
 
-  closeForm(): void {
+  async closeForm(): Promise<void> {
     if (this.saving()) return;
     const changed = this.form() && JSON.stringify(this.form()) !== this.formStart;
-    if (changed && !window.confirm('Discard this job? What you typed is not saved.')) return;
+    if (changed && !(await this.ask.confirm('Discard this job? What you typed is not saved.'))) return;
     this.form.set(null);
     this.formError.set('');
   }
@@ -333,8 +335,8 @@ export class HiringComponent implements OnInit {
     this.setStatus(posting, 'Open');
   }
 
-  close(posting: CompanyPosting): void {
-    if (!window.confirm(`Close "${posting.title}"? It will no longer be found and takes no more applications. The applications stay.`)) return;
+  async close(posting: CompanyPosting): Promise<void> {
+    if (!(await this.ask.confirm(`Close "${posting.title}"? It will no longer be found and takes no more applications. The applications stay.`))) return;
     this.setStatus(posting, 'Closed');
   }
 
@@ -345,8 +347,8 @@ export class HiringComponent implements OnInit {
     });
   }
 
-  remove(posting: CompanyPosting): void {
-    if (!window.confirm(`Remove "${posting.title}"?`)) return;
+  async remove(posting: CompanyPosting): Promise<void> {
+    if (!(await this.ask.confirm(`Remove "${posting.title}"?`))) return;
     this.api.deletePosting(posting.postingId).subscribe({
       next: res => { this.notify(res.message, res.success); this.load(); },
       error: () => this.notify('Could not remove it. Please try again', false),

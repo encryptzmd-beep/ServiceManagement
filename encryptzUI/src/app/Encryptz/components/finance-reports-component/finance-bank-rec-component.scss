@@ -1,0 +1,21 @@
+/* Finance › Banking › Bank Reconciliation and Statement templates: the approved mock docs/mockups/finance-bank-reconciliation.html
+   (on top of the styles of GSTR-2B). Theme tokens only. */
+.ason { display: inline-flex; align-items: center; gap: 7px; color: var(--fin-muted); font-size: 12.5px; .inp { width: auto; min-height: 34px; padding: 4px 9px; font-weight: 600; } }
+.gpk.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.g2note.bn { margin: 0 0 10px; }
+.br { .mt tbody td { vertical-align: middle; } td.cdt { .cd { width: 142px; min-height: 28px; padding: 2px 8px; } .btn { margin-left: 6px; } } .sm2.in { display: inline; margin-left: 5px; } .tx { overflow-wrap: anywhere; } td.how { min-width: 170px; font-size: 12.5px; } .foot { align-items: center; .fb { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; } } }
+.cl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.am { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; small { display: block; color: var(--fin-muted); } }
+.cdl { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--fin-muted); font-size: 12.5px; .cd { width: 160px; } }
+.sb { h4 { margin: 16px 0 6px; font-size: 12.5px; color: var(--fin-muted); } .act { flex-wrap: wrap; }
+  .f2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; label { font-size: 12px; color: var(--fin-muted); display: grid; gap: 4px; } .w { grid-column: 1 / -1; } .inp { box-sizing: border-box; } } }
+.sb.im { width: min(820px, 100%); .kvs .inp { min-width: 220px; } .pvw { margin-top: 10px; } }
+.sb.ch { width: min(740px, 100%); }
+.see { margin: 0 0 10px; color: var(--fin-ink); font-size: 13px; } .tx { overflow-wrap: anywhere; }
+.fls { display: grid; max-height: 200px; overflow-y: auto; > div { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--fin-line-2); > span { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--fin-ink); } small { display: block; color: var(--fin-muted); } } }
+.chs { max-height: 44vh; overflow-y: auto; border: 1px solid var(--fin-line-2); border-radius: 8px; margin-top: 8px; label { display: flex; align-items: flex-start; gap: 10px; padding: 8px 11px; border-bottom: 1px solid var(--fin-line-2); color: var(--fin-ink); cursor: pointer; > span:nth-child(2) { flex: 1; min-width: 0; } small { display: block; color: var(--fin-muted); font-size: 12px; } &.on { background: var(--fin-tint); } &:focus-within { outline: 2px solid var(--fin-focus); outline-offset: -2px; } } }
+.sumr { display: flex; gap: 12px; align-items: baseline; margin-top: 10px; color: var(--fin-muted); font-size: 12.5px; b { color: var(--fin-ink); font-variant-numeric: tabular-nums; } .okk { color: var(--fin-success-ink); font-weight: 600; } }
+.pvw { overflow-x: auto; border: 1px solid var(--fin-line-2); border-radius: 8px; }
+.pvt { width: 100%; border-collapse: collapse; th, td { padding: 6px 10px; border-bottom: 1px solid var(--fin-line-2); text-align: left; font-size: 12.5px; white-space: nowrap; color: var(--fin-ink); vertical-align: top; } th { color: var(--fin-muted); font-size: 11.5px; } .a { text-align: right; font-variant-numeric: tabular-nums; } td.wr { white-space: normal; min-width: 200px; overflow-wrap: anywhere; } }
+@media (max-width: 1100px) { .gpk.five { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .gpk.five { grid-template-columns: 1fr 1fr; > :last-child { grid-column: span 2; } } .ason { width: 100%; .inp { flex: 1; } } .sb .f2 { grid-template-columns: 1fr; } .br .foot .fb { margin-left: 0; } .kvs .inp { min-width: 0 !important; } }

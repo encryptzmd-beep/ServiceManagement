@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance › Masters › Items · GST rate for codes with more than one rate</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .mono { font-family: Consolas, monospace; } .r { text-align: right; } .muted { color: #5a6578; font-size: 12px; }
+  .tag { font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; }
+  .tag.amb { background: #fff4e0; color: #9a5b00; } .tag.nv { background: #eef3f9; color: #1b4a7a; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 6px; }
+  .sec { border-top: 1px solid #eef1f5; margin-top: 12px; padding-top: 4px; }
+  .sec h4 { margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #1b4a7a; display: flex; justify-content: space-between; }
+  .sec h4 small { text-transform: none; letter-spacing: 0; color: #8a96a8; font-weight: 500; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; width: 100%; }
+  .inp.need { border-color: #e0a030; box-shadow: 0 0 0 2px #fff4e0; }
+  .picked { display: flex; justify-content: space-between; align-items: center; border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 10px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .note.amb { border-left-color: #e0a030; background: #fffaf0; }
+  .drop { border: 1px solid #c8d2de; border-radius: 8px; background: #fff; box-shadow: 0 6px 16px rgba(15,45,74,.12); margin-top: 2px; }
+  .opt { padding: 7px 10px; border-bottom: 1px solid #f2f4f7; font-size: 12.5px; } .opt:last-child { border-bottom: 0; }
+  .opt.cur { background: #eef3f9; } .opt small { color: #5a6578; display: block; font-size: 11.5px; }
+  dl { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; margin: 10px 0 0; font-size: 12.5px; } dt { color: #5a6578; } dd { margin: 0; }
+  .phone { width: 390px; } .phone .page { grid-template-columns: 1fr; padding: 10px; } .phone .row2 { grid-template-columns: 1fr; gap: 0; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<h1>Finance › Masters › Items: GST rate of an item whose code has more than one rate</h1>
+<p class="lead">About a third of the HSN / SAC codes (7,089 of 22,510) have more than one GST rate "as described" today, for example 8536 (switches and relays): 5% or 18% by what exactly the goods are. The item keeps the rate that fits it, so a voucher does not ask on every line. A code with one rate shows nothing new.</p>
+
+<div class="cap">1 · Desktop: list and form (Compressor relay, HSN 8536)</div>
+<div class="frame"><div class="page">
+  <div class="card">
+    <table>
+      <thead><tr><th>Code</th><th>Name</th><th>Unit</th><th>HSN/SAC</th><th>GST today</th><th class="r">Stock</th><th class="r">Sales rate</th></tr></thead>
+      <tbody>
+        <tr><td>—</td><td>AC service visit</td><td>JOB</td><td class="mono">998719</td><td><b>18%</b></td><td class="r">—</td><td class="r">750.00</td></tr>
+        <tr class="sel"><td class="mono">CR-220</td><td>Compressor relay</td><td>NOS</td><td class="mono">8536</td><td><b>18%</b> <span class="tag nv">chosen</span></td><td class="r">5</td><td class="r">240.00</td></tr>
+        <tr><td class="mono">SW-16</td><td>Isolator switch 16A</td><td>NOS</td><td class="mono">8536</td><td>5% / 18% <span class="tag amb">choose</span></td><td class="r">—</td><td class="r">310.00</td></tr>
+        <tr><td class="mono">SAC-15</td><td>Split AC 1.5 ton Inverter 5 star</td><td>NOS</td><td class="mono">8415</td><td><b>18%</b></td><td class="r">3</td><td class="r">41,000.00</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card sd">
+    <h2>Compressor relay</h2><div class="crumb">Editing · linked to spare part CR-220</div>
+    <div class="sec">
+      <h4>Tax <small>rate from the HSN master</small></h4>
+      <div class="row2">
+        <div><label>HSN/SAC</label><div class="picked"><span class="mono">8536</span><span class="muted">✕</span></div>
+          <div class="hint">Electrical apparatus for switching or protecting circuits …</div></div>
+        <div><label>Taxability</label><div class="inp">Taxable ▾</div></div>
+      </div>
+      <label>GST rate for this item</label>
+      <div class="inp">18% · as described in 9/2025-CT(R) Sch II S.No 387 ▾</div>
+      <div class="hint">8536 has 5% and 18% today. Pick the one that fits this item; vouchers use it (a line can still change it).</div>
+      <div class="note"><span>ℹ</span><span>GST today: <b>18%</b> (CGST 9% + SGST 9%). A voucher takes the rate of its own date.</span></div>
+      <label>Input credit</label><div class="inp">Inputs ▾</div>
+    </div>
+  </div>
+</div></div>
+
+<div class="cap">2 · The choice open, and a new item with no choice yet</div>
+<div class="grid2">
+  <div class="card sd" style="width:460px">
+    <label>GST rate for this item</label>
+    <div class="inp need">Choose the rate ▾</div>
+    <div class="drop">
+      <div class="opt cur"><b>5%</b><small>as described in 9/2025-CT(R) Sch I S.No 437</small></div>
+      <div class="opt"><b>18%</b><small>as described in 9/2025-CT(R) Sch II S.No 387</small></div>
+    </div>
+    <div class="note amb"><span>!</span><span>Not chosen: the item can be saved, but every voucher line will ask for the rate until it is chosen here.</span></div>
+  </div>
+  <div class="card sd" style="width:360px">
+    <h2>Compressor relay</h2><div class="crumb">Spare parts · Goods</div>
+    <dl>
+      <dt>HSN/SAC</dt><dd><span class="mono">8536</span></dd>
+      <dt>GST today</dt><dd><b>18%</b> <span class="tag nv">chosen of 5% / 18%</span></dd>
+      <dt>Stock</dt><dd>Koratty: 5 NOS · 900.00</dd>
+    </dl>
+    <p class="hint" style="margin-top:12px">History: <b>GST rate</b> — → 18%. The linked spare part's GST % becomes 18 too.</p>
+  </div>
+</div>
+
+<div class="cap">3 · Phone (390px): Tax section of the form</div>
+<div class="frame phone"><div class="page"><div class="card sd">
+  <div class="sec" style="border-top:0;margin-top:0">
+    <h4>Tax</h4>
+    <label>HSN/SAC</label><div class="picked"><span class="mono">8536</span><span class="muted">✕</span></div>
+    <label>Taxability</label><div class="inp">Taxable ▾</div>
+    <label>GST rate for this item</label>
+    <div class="inp">18% · Sch II S.No 387 ▾</div>
+    <div class="hint">8536 has 5% and 18% today. Pick the one that fits this item.</div>
+    <div class="note"><span>ℹ</span><span>GST today: <b>18%</b> (CGST 9% + SGST 9%).</span></div>
+  </div>
+</div></div></div>
+</body>
+</html>

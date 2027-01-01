@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Customer portal: Timeline of a complaint (mock)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#1e293b;background:#e2e8f0;padding:24px}
+h1{font-size:18px;margin:0 0 4px}.note{color:#475569;margin:0 0 18px;max-width:900px}h2{font-size:14px;margin:0 0 8px;color:#0f2d4a}
+.row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}.desk{flex:1 1 640px;min-width:0}.phone{width:390px}
+.frame{background:#f3f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:16px}.desk+.desk{margin-top:0}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:14px}
+.no{font:12px Consolas,monospace;color:#1b4a7a;background:#eef4fa;padding:2px 8px;border-radius:4px}
+.t{font-weight:600;font-size:16px;margin:8px 0}.meta{color:#64748b;font-size:13px}.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.st{font-size:12px;font-weight:600;color:#b45309;background:#fef3e2;border-radius:20px;padding:3px 10px;height:max-content}
+.tb{display:flex;align-items:center;gap:6px;border:1px solid #cbd5e1;background:#fff;color:#1b4a7a;font:600 13px "Segoe UI",Arial;border-radius:8px;padding:0 14px;height:44px;margin-top:14px;cursor:pointer}
+.tl{margin:14px 0 0;padding:0;list-style:none}.tl li{position:relative;padding:0 0 16px 24px}
+.tl li:before{content:"";position:absolute;left:2px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--c,#94a3b8)}
+.tl li:not(:last-child):after{content:"";position:absolute;left:6px;top:18px;bottom:-4px;width:2px;background:#e2e8f0}
+.tl b{font-weight:600}.tl .w{float:right;color:#64748b;font-size:12px}.tl .s{color:#475569;font-size:13px;display:block}
+.msg{color:#64748b;font-size:13px;margin-top:12px}.err{color:#b91c1c}.lnk{color:#1b4a7a;font-weight:600;text-decoration:underline}
+</style></head><body>
+<h1>My Complaints: Timeline</h1>
+<p class="note">Every complaint has the Timeline button; the lines are read when it is opened. The customer sees what happened, when, and which technician. Remarks written by the staff are not shown; the customer's own message is.</p>
+<div class="row">
+<div class="desk"><h2>Desktop: opened</h2><div class="frame"><div class="card">
+<div class="top"><div><span class="no">CMP-2026-0006</span><div class="t">Outdoor unit noise</div><div class="meta">Hamster 1.5 Ton Inverter Split AC · SN-1001 · 07 Dec 2026</div></div><span class="st">In Progress</span></div>
+<button class="tb">▴ Timeline</button>
+<ul class="tl">
+<li style="--c:#15803d"><span class="w">30 Dec, 04:10 PM</span><b>Work completed</b><span class="s">Technician: Sijo Kochi</span></li>
+<li style="--c:#d97706"><span class="w">30 Dec, 12:12 PM</span><b>Work started</b><span class="s">Technician: Sijo Kochi</span></li>
+<li><span class="w">15 Dec, 09:05 AM</span><b>Your message</b><span class="s">Please come after 4 PM.</span></li>
+<li style="--c:#1b4a7a"><span class="w">14 Dec, 07:29 PM</span><b>Technician assigned</b><span class="s">Sijo Kochi</span></li>
+<li style="--c:#1b4a7a"><span class="w">07 Dec, 07:29 PM</span><b>Complaint registered</b></li>
+</ul></div>
+<div class="card"><div class="top"><div><span class="no">CMP-2026-0012</span><div class="t">Water leaking from the indoor unit</div><div class="meta">Hamster 2 Ton Split AC · 10 Dec 2026</div></div><span class="st">In Progress</span></div><button class="tb">▾ Timeline</button></div></div></div>
+<div class="phone"><h2>Phone, 390px: opened</h2><div class="frame"><div class="card">
+<span class="no">CMP-2026-0006</span><div class="t">Outdoor unit noise</div><span class="st">In Progress</span>
+<button class="tb" style="width:100%;justify-content:center">▴ Timeline</button>
+<ul class="tl">
+<li style="--c:#d97706"><b>Work started</b><span class="s">Technician: Sijo Kochi</span><span class="s">30 Dec, 12:12 PM</span></li>
+<li style="--c:#1b4a7a"><b>Technician assigned</b><span class="s">Sijo Kochi</span><span class="s">14 Dec, 07:29 PM</span></li>
+<li style="--c:#1b4a7a"><b>Complaint registered</b><span class="s">07 Dec, 07:29 PM</span></li></ul></div>
+<div class="card"><b>While it is read</b><div class="msg">Loading the timeline…</div></div>
+<div class="card"><b>Nothing yet</b><div class="msg">No updates yet.</div></div>
+<div class="card"><b>It could not be read</b><div class="msg err">The timeline could not be loaded. <span class="lnk">Try again</span></div></div>
+</div></div></div></body></html>

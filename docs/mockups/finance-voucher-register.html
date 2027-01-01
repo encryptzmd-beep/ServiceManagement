@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Finance › Vouchers › Voucher Register</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border: 1px solid #e3e8ef; border-radius: 10px; background: #fff; margin-bottom: 12px; }
+  .strip div { padding: 10px 14px; border-right: 1px solid #eef1f5; } .strip div:last-child { border-right: 0; }
+  .strip small { display: block; color: #6b7a90; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; } .strip b { font: 700 15px Consolas, monospace; color: #14263d; }
+  .strip .red b { color: #d42b2b; }
+  .choose { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; padding: 12px 16px; border-bottom: 1px solid #eef1f5; }
+  .choose .inp { min-width: 120px; }
+  tr.ob td, tr.cb td { background: #f6f8fb; font-weight: 700; } tr.tt td { border-top: 2px solid #d6dde7; font-weight: 700; }
+  .part small { display: block; color: #6b7a90; font-size: 11.5px; }
+  .tabs2 { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid #eef1f5; } .tabs2 span { padding: 9px 12px; font-size: 13px; color: #5a6578; } .tabs2 .on { color: #1b4a7a; font-weight: 700; border-bottom: 2px solid #d42b2b; }
+  .phone .strip { grid-template-columns: 1fr 1fr; } .phone .strip div:nth-child(n+3) { display: none; }
+.od{color:#d42b2b;font-weight:600;margin-left:6px} .pr td{white-space:nowrap}
+.wk{display:flex;align-items:stretch} .rk{width:178px;flex:none;background:#fff;border-left:1px solid #dce3ec;padding:8px 0;font-size:12px}
+.rk h4{margin:8px 12px 4px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8a96a8}
+.rk div{display:flex;justify-content:space-between;padding:5px 12px;color:#1b4a7a;font-weight:600} .rk div:hover{background:#eef3f9}
+.rk div kbd{font:10.5px Consolas,monospace;color:#5a6578;background:#f4f6f9;border:1px solid #dce3ec;border-radius:4px;padding:0 4px}
+.rk div.off{color:#b4bfcd} .rk div.off kbd{color:#b4bfcd}
+tr.dl td{background:#fafbfd;font-size:12px;color:#5a6578;padding-top:3px;padding-bottom:3px} tr.dl td.part{padding-left:28px}
+.altbar{display:flex;gap:12px;align-items:center;background:#0f2d4a;color:#fff;padding:8px 14px;font-size:12.5px} .altbar b{color:#fff} .altbar span.k{margin-left:auto;opacity:.8}
+.newrow td{background:#fff7e0 !important}
+@media (max-width:900px){.rk{display:none}}
+</style><style>
+tr.g td{font-weight:700;color:#0f1b3d} tr.sg td:first-child{padding-left:28px;font-weight:600;color:#1b4a7a}
+tr.l1 td:first-child{padding-left:28px} tr.l2 td:first-child{padding-left:44px} tr.l1 td, tr.l2 td{font-size:12.5px;color:#33425c}
+tr.diff td{color:#d42b2b;font-weight:600;font-style:italic;background:#fff6f6}
+td.amt{text-align:right;font:600 12.5px Consolas,monospace;white-space:nowrap}
+.tog i.onT{background:#1b4a7a} .tog i.onT::after{left:14px}
+.crumb2{padding:10px 16px;border-bottom:1px solid #eef1f5;font-size:13px} .lnk{color:#1b4a7a;text-decoration:underline}
+.diffp{color:#d42b2b;background:#fff6f6}
+</style><style>
+.pl2{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #eef1f5}
+.pl2>div{min-width:0} .pl2>div:first-child{border-right:2px solid #d6dde7}
+.pl2 .h{display:flex;justify-content:space-between;font-size:10.5px;color:#8a96a8;text-transform:uppercase;letter-spacing:.05em;font-weight:700;padding:9px 14px;border-bottom:1px solid #eef1f5}
+.r{display:grid;grid-template-columns:minmax(0,1fr) 120px 130px;gap:8px;padding:7px 14px;border-bottom:1px solid #f2f4f7;font-size:12.5px;align-items:center}
+.r .a{text-align:right;font:12.5px Consolas,monospace;white-space:nowrap} .r.g{font-weight:700;color:#0f1b3d} .r.g .a2{font-weight:700}
+.r.l{color:#33425c} .r.l .n{padding-left:16px} .r.gp{font-weight:700;color:#1e7a45;background:#f3faf6} .r.np{font-weight:700;color:#1e7a45;background:#e3f3ea}
+.r.nl{font-weight:700;color:#d42b2b;background:#fff6f6} .r.tt{border-top:2px solid #d6dde7;font-weight:700;background:#fbfcfd} .r.sel{background:#eef3f9;box-shadow:inset 3px 0 0 #d42b2b}
+.r.sp{height:8px;padding:0;border:0} .r.st small{display:block;color:#8a96a8;font-size:11px;font-weight:400}
+.sec{font-size:10.5px;color:#8a96a8;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:8px 14px;background:#f6f8fb;border-bottom:1px solid #eef1f5}
+.tog i.onT{background:#1b4a7a} .tog i.onT::after{left:14px}
+.crumb2{padding:10px 16px;border-bottom:1px solid #eef1f5;font-size:13px} .lnk{color:#1b4a7a;text-decoration:underline}
+td.amt{text-align:right;font:600 12.5px Consolas,monospace;white-space:nowrap}
+.v .r{grid-template-columns:minmax(0,1fr) auto}
+</style><style>
+.vr td.n{font:600 12.5px Consolas,monospace;color:#1b4a7a} .vr td.a{text-align:right;font:12.5px Consolas,monospace;white-space:nowrap}
+.vr tr.cx td{color:#a0a9b8} .vr tr.cx td.a{text-decoration:line-through}
+.vr tr.oo td.d{color:#d42b2b;font-weight:600} .oo small.why{display:block;color:#d42b2b;font-size:11px}
+.vr td small{display:block;color:#8a96a8;font-size:11px}
+.vr tr.mo td{font-weight:600} .vr tr.mo.empty td{color:#a0a9b8;font-weight:400}
+.ck{display:inline-block;width:14px;height:14px;border:1.5px solid #9aa6b6;border-radius:3px;vertical-align:middle}
+.ck.on{background:#1b4a7a;border-color:#1b4a7a;position:relative} .ck.on::after{content:"";position:absolute;left:3.5px;top:0.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;padding:12px 16px;border-bottom:1px solid #eef1f5;background:#fbfcfd}
+.filters .inp{min-width:140px;font-size:12.5px} .filters .rng{display:flex;gap:4px;align-items:center}
+.filters .rng .inp{min-width:90px}
+.bulk{display:flex;gap:10px;align-items:center;background:#0f2d4a;color:#fff;padding:8px 14px;font-size:12.5px}
+.bulk .btn{background:#fff;color:#1b4a7a;border-color:#fff;padding:4px 12px;font-weight:600} .bulk .lnk2{color:#c9d6e4;text-decoration:underline;margin-left:auto}
+.tag{font-size:10.5px;font-weight:700;border-radius:10px;padding:1px 8px;background:#eef3f9;color:#1b4a7a}
+.tag.cx{background:#f4f6f9;color:#8a96a8}
+.page2{background:#fff;border:1px solid #c8d2de;width:330px;padding:16px;font-size:11px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.page2 .lh{display:flex;gap:8px;align-items:center;border-bottom:2px solid #1b4a7a;padding-bottom:6px;margin-bottom:8px}
+.page2 .lh b{font-size:12px} .page2 .lh i{font-style:normal;width:22px;height:22px;border-radius:4px;background:#1b4a7a;color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700}
+.page2 table td,.page2 table th{padding:3px 4px;font-size:10.5px}
+.phone .vc{padding:10px 12px;border-bottom:1px solid #f2f4f7;display:flex;gap:10px} .phone .vc .l{flex:1;min-width:0} .phone .vc .r{text-align:right;font:600 12.5px Consolas,monospace}
+.phone .vc small{display:block;color:#8a96a8;font-size:11px}
+</style>
+</head><body>
+<h1>Finance › Vouchers › Voucher Register</h1>
+<p class="lead">Every voucher of the branch, by type and month (Tally's voucher register), to check, find and print vouchers in bulk. Choose a type (All by default) and a period (This FY); the months come first with the number of vouchers and their total; Enter on a month lists its vouchers in number order (by series), with filters for party / ledger, amount, status, cost centre, project, series and who entered it. A voucher whose date is earlier than the one before it in the same series is marked red. Tick vouchers (Space, Ctrl+A) to print them all at once (each on its own page in the letterhead) or take them to Excel. Enter opens a voucher on its own page; Esc comes back to the same row.</p>
+
+<div class="cap">1 · Desktop · All types · This FY · month summary (default)</div>
+<div class="frame">
+  <div class="tb"><span class="b off"><i>＋</i>New<small>Alt+C</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b off"><i>💾</i>Save<small>Ctrl+S</small></span><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b off"><i>⊘</i>Cancel</span><span class="sep"></span><span class="b off"><i>‹</i>Previous</span><span class="b off"><i>›</i>Next</span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Vouchers</small><b>Voucher Register</b><span class="pill">01-04-2026 – 31-03-2027</span></span></div>
+  <div class="wk"><div style="padding:16px;flex:1;min-width:0">
+    <div class="card vr">
+      <div class="choose">
+        <div><label>Voucher type</label><span class="chips"><span class="on">All</span><span>Journal</span><span>Contra</span><span>Receipt</span><span>Payment</span><span style="color:#b4bfcd">Sales</span><span style="color:#b4bfcd">Purchase</span></span></div>
+        <div><label>Period</label><span class="chips"><span>This month</span><span class="on">This FY</span><span>From – To</span></span></div>
+        <div><label>Branch</label><div class="inp dis">Koratty</div></div>
+        <span class="tog" style="margin-left:auto"><i></i> Show cancelled</span>
+      </div>
+      <div style="padding:12px 16px"><div class="strip" style="margin:0">
+        <div><small>Vouchers</small><b>14</b></div>
+        <div><small>Total</small><b>2,93,350.00</b></div>
+        <div><small>Cancelled</small><b>2</b></div>
+        <div><small>Out of order</small><b style="color:#d42b2b">1</b></div>
+        <div><small>By type</small><b style="font-size:12px">J 4 · C 2 · R 4 · P 4</b></div>
+      </div></div>
+      <table>
+        <tr><th>Month</th><th style="text-align:right">Journal</th><th style="text-align:right">Contra</th><th style="text-align:right">Receipt</th><th style="text-align:right">Payment</th><th style="text-align:right">Vouchers</th><th style="text-align:right">Total</th></tr>
+        <tr class="mo empty"><td>April 2026</td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a">0</td><td class="a">0.00</td></tr>
+        <tr class="mo empty"><td>May – November 2026</td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a">0</td><td class="a">0.00</td></tr>
+        <tr class="mo sel"><td>December 2026</td><td class="a">4</td><td class="a">2</td><td class="a">4</td><td class="a">4</td><td class="a">14</td><td class="a">2,93,350.00</td></tr>
+        <tr class="mo empty"><td>January 2027</td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a">0</td><td class="a">0.00</td></tr>
+        <tr class="mo empty"><td>February – March 2027</td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a"></td><td class="a">0</td><td class="a">0.00</td></tr>
+        <tr class="tt"><td>Total</td><td class="a">4</td><td class="a">2</td><td class="a">4</td><td class="a">4</td><td class="a">14</td><td class="a">2,93,350.00</td></tr>
+      </table>
+      <div class="foot"><span><kbd>Enter</kbd> the month's vouchers</span><span><kbd>Alt+F2</kbd> period</span><span>Every month of the period is listed (grey when empty) · cancelled vouchers are counted apart, never in the total</span></div>
+    </div>
+  </div>
+  <div class="rk">
+    <h4>Open</h4>
+    <div>Open month / voucher <kbd>Enter</kbd></div>
+    <div>Up one level <kbd>Esc</kbd></div>
+    <div>Period <kbd>Alt+F2</kbd></div>
+    <div>Filters <kbd>Ctrl+F2</kbd></div>
+    <h4>Select</h4>
+    <div class="off">Tick / untick <kbd>Space</kbd></div>
+    <div class="off">Tick all <kbd>Ctrl+A</kbd></div>
+    <h4>New voucher</h4>
+    <div>Contra <kbd>F4</kbd></div>
+    <div>Payment <kbd>F5</kbd></div>
+    <div>Receipt <kbd>F6</kbd></div>
+    <div>Journal <kbd>F7</kbd></div>
+    <h4>Report</h4>
+    <div>Print <kbd>Alt+P</kbd></div>
+    <div>Find <kbd>Ctrl+F</kbd></div>
+  </div></div></div>
+
+<div class="cap">2 · Enter on December: the month's vouchers in number order, filters open (Ctrl+F2), three ticked</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Vouchers</small><b>Voucher Register</b><span class="pill">December 2026</span></span></div>
+  <div class="wk"><div style="padding:16px;flex:1;min-width:0">
+    <div class="card vr">
+      <div class="crumb2"><span class="lnk">Voucher Register</span> › <b>December 2026</b> · All types <span class="muted" style="margin-left:10px"><kbd>Esc</kbd> back to the months</span></div>
+      <div class="filters">
+        <div><label>Party / ledger</label><div class="inp">Mary Thomas Clinic</div></div>
+        <div><label>Amount</label><div class="rng"><div class="inp mono">5,000</div>–<div class="inp mono">50,000</div></div></div>
+        <div><label>Status</label><span class="chips"><span class="on">Saved</span><span>Cancelled</span><span>Both</span></span></div>
+        <div><label>Cost centre</label><div class="inp" style="color:#8a96a8">Any</div></div>
+        <div><label>Project</label><div class="inp" style="color:#8a96a8">Any</div></div>
+        <div><label>Series</label><div class="inp" style="color:#8a96a8">Any</div></div>
+        <div><label>Entered by</label><div class="inp" style="color:#8a96a8">Anyone</div></div>
+        <span class="btn" style="margin-left:auto">Clear filters</span>
+      </div>
+      <div class="bulk"><span class="ck on" style="border-color:#fff"></span><b>3 vouchers ticked</b> · 72,000.00 <span class="btn">🖶 Print all (Alt+P)</span><span class="btn">⇩ Excel</span><span class="lnk2">Untick all</span></div>
+      <table>
+        <tr><th style="width:30px"></th><th>Date</th><th>Number</th><th>Type</th><th>Particulars</th><th>Reference / instrument</th><th style="text-align:right">Amount</th><th>Entered by</th></tr>
+        <tr><td><span class="ck on"></span></td><td class="d">16-12-2026</td><td class="n">RV/0001</td><td><span class="tag">Receipt</span></td><td>Mary Thomas Clinic<small>into Federal Bank — Current A/c</small></td><td>NEFT · FDRL2612160042</td><td class="a">15,000.00</td><td>Leo Joseph<small>16-12 · 11:42</small></td></tr>
+        <tr class="sel"><td><span class="ck on"></span></td><td class="d">18-12-2026</td><td class="n">RV/0002</td><td><span class="tag">Receipt</span></td><td>Mary Thomas Clinic<small>into Main Cash</small></td><td>Cash</td><td class="a">17,000.00</td><td>Anitha Paul<small>18-12 · 16:05</small></td></tr>
+        <tr class="oo"><td><span class="ck"></span></td><td class="d">15-12-2026<small class="why">earlier than RV/0002 (18-12)</small></td><td class="n">RV/0003</td><td><span class="tag">Receipt</span></td><td>Mary Thomas Clinic<small>into Main Cash</small></td><td>—</td><td class="a">8,000.00</td><td>Anitha Paul<small>19-12 · 10:12</small></td></tr>
+        <tr><td><span class="ck on"></span></td><td class="d">20-12-2026</td><td class="n">JV/0004</td><td><span class="tag">Journal</span></td><td>Mary Thomas Clinic<small>Cr Sales</small></td><td>AMC December</td><td class="a">40,000.00</td><td>Leo Joseph<small>21-12 · 12:30</small></td></tr>
+        <tr class="cx"><td><span class="ck"></span></td><td class="d">21-12-2026</td><td class="n">RV/0004</td><td><span class="tag cx">Cancelled</span></td><td>Mary Thomas Clinic<small>Wrong party · Leo Joseph</small></td><td>—</td><td class="a">12,000.00</td><td>Leo Joseph<small>21-12 · 09:10</small></td></tr>
+        <tr class="tt"><td></td><td colspan="5">4 vouchers · Total (cancelled left out)</td><td class="a">80,000.00</td><td></td></tr>
+      </table>
+      <div class="foot"><span><kbd>Enter</kbd> open the voucher</span><span><kbd>Space</kbd> tick</span><span><kbd>Ctrl+A</kbd> tick all</span><span><kbd>Alt+P</kbd> print the ticked (or the list)</span><span><kbd>Esc</kbd> back</span><span>Order: series, then number · red date: earlier than the voucher before it</span></div>
+    </div>
+  </div>
+  <div class="rk">
+    <h4>Open</h4>
+    <div>Open voucher <kbd>Enter</kbd></div>
+    <div>Back to months <kbd>Esc</kbd></div>
+    <div>Period <kbd>Alt+F2</kbd></div>
+    <div>Filters <kbd>Ctrl+F2</kbd></div>
+    <h4>Select</h4>
+    <div>Tick / untick <kbd>Space</kbd></div>
+    <div>Tick all <kbd>Ctrl+A</kbd></div>
+    <h4>Voucher</h4>
+    <div>Duplicate <kbd>Alt+2</kbd></div>
+    <div>Cancel <kbd>Alt+D</kbd></div>
+    <h4>New voucher</h4>
+    <div>Receipt <kbd>F6</kbd></div>
+    <div>Journal <kbd>F7</kbd></div>
+    <h4>Report</h4>
+    <div>Print <kbd>Alt+P</kbd></div>
+    <div>Find <kbd>Ctrl+F</kbd></div>
+  </div></div></div>
+
+<div class="cap">3 · Alt+P with vouchers ticked: one print, each voucher on its own page in the letterhead (as from the voucher's own page)</div>
+<div class="grid2">
+  <div class="page2"><div class="lh"><i>ZT</i><div><b>ZELOVA TECHNOLOGIES</b><br>Koratty, Thrissur</div></div>
+    <b>Receipt · RV/0001</b> <span class="muted">16-12-2026</span>
+    <p style="margin:6px 0">Received with thanks from Mary Thomas Clinic the sum of 15,000.00 in Federal Bank — Current A/c by NEFT FDRL2612160042.</p>
+    <table><tr><th>#</th><th>Particulars</th><th style="text-align:right">Debit</th><th style="text-align:right">Credit</th></tr>
+      <tr><td>1</td><td>Federal Bank — Current A/c</td><td style="text-align:right">15,000.00</td><td></td></tr>
+      <tr><td>2</td><td>Mary Thomas Clinic {AMC/1126}</td><td></td><td style="text-align:right">15,000.00</td></tr></table>
+    <p class="muted" style="margin:6px 0 0">Amount in words: Fifteen thousand rupees only · page 1 of 3</p></div>
+  <div class="page2"><div class="lh"><i>ZT</i><div><b>ZELOVA TECHNOLOGIES</b><br>Koratty, Thrissur</div></div>
+    <b>Receipt · RV/0002</b> <span class="muted">18-12-2026</span>
+    <p style="margin:6px 0">Received with thanks from Mary Thomas Clinic the sum of 17,000.00 in Main Cash.</p>
+    <table><tr><th>#</th><th>Particulars</th><th style="text-align:right">Debit</th><th style="text-align:right">Credit</th></tr>
+      <tr><td>1</td><td>Main Cash</td><td style="text-align:right">17,000.00</td><td></td></tr>
+      <tr><td>2</td><td>Mary Thomas Clinic</td><td></td><td style="text-align:right">17,000.00</td></tr></table>
+    <p class="muted" style="margin:6px 0 0">Amount in words: Seventeen thousand rupees only · page 2 of 3</p></div>
+  <div class="page2"><div class="lh"><i>ZT</i><div><b>ZELOVA TECHNOLOGIES</b><br>Koratty, Thrissur</div></div>
+    <b>Journal · JV/0004</b> <span class="muted">20-12-2026</span>
+    <table style="margin-top:6px"><tr><th>#</th><th>Particulars</th><th style="text-align:right">Debit</th><th style="text-align:right">Credit</th></tr>
+      <tr><td>1</td><td>Mary Thomas Clinic</td><td style="text-align:right">40,000.00</td><td></td></tr>
+      <tr><td>2</td><td>Sales</td><td></td><td style="text-align:right">40,000.00</td></tr></table>
+    <p class="muted" style="margin:6px 0 0">Narration: AMC service charges for December, Mary Thomas Clinic · page 3 of 3</p></div>
+</div>
+<p class="muted" style="margin-top:8px">Nothing ticked: Alt+P prints the list as on screen (landscape). At most 200 vouchers in one print.</p>
+
+<div class="cap">4 · Phone 390px: months, then voucher cards (tick with the box)</div>
+<div class="grid2">
+<div class="frame phone">
+  <div class="tb"><span class="b"><i>🖶</i>Print</span><span class="b"><i>⇩</i>Excel</span><span class="b"><i>⌕</i>Find</span></div>
+  <div class="page"><div class="card">
+    <div class="choose" style="padding:10px"><div style="width:100%"><label>Voucher type</label><span class="chips" style="display:flex;overflow:hidden"><span class="on">All</span><span>Jrnl</span><span>Contra</span><span>Rcpt</span><span>Pymt</span></span></div>
+      <div style="width:100%"><label>Period</label><span class="chips" style="display:flex"><span>Month</span><span class="on">FY</span><span>From–To</span></span></div></div>
+    <div style="padding:10px 10px 0"><div class="strip" style="grid-template-columns:1fr 1fr"><div><small>Vouchers</small><b>14</b></div><div><small>Total</small><b>2,93,350.00</b></div></div></div>
+    <div class="pc"><div class="l"><b>April 2026</b><span class="muted">no vouchers</span></div><div class="r">0.00</div></div>
+    <div class="pc sel"><div class="l"><b>December 2026</b><span class="muted">J 4 · C 2 · R 4 · P 4</span></div><div class="r"><b>2,93,350.00</b><br>14 vouchers</div></div>
+    <div class="pc"><div class="l"><b>January 2027</b><span class="muted">no vouchers</span></div><div class="r">0.00</div></div>
+  </div></div></div>
+<div class="frame phone">
+  <div class="tb"><span class="b"><i>🖶</i>Print</span><span class="b"><i>⇩</i>Excel</span><span class="b"><i>⌕</i>Find</span></div>
+  <div class="page"><div class="card vr">
+    <div class="crumb2">‹ <b>December 2026</b> · All</div>
+    <div style="padding:8px 10px;border-bottom:1px solid #eef1f5"><span class="btn">Filters · 2</span></div>
+    <div class="bulk"><b>2 ticked</b> · 55,000.00 <span class="btn">Print</span></div>
+    <div class="vc"><span class="ck on"></span><div class="l"><b class="sym">RV/0001</b> · Receipt<small>16-12-2026 · Mary Thomas Clinic</small><small>NEFT · FDRL2612160042</small></div><div class="r">15,000.00</div></div>
+    <div class="vc oo"><span class="ck"></span><div class="l"><b class="sym">RV/0003</b> · Receipt<small style="color:#d42b2b">15-12-2026 · earlier than RV/0002</small><small>Mary Thomas Clinic</small></div><div class="r">8,000.00</div></div>
+    <div class="vc"><span class="ck on"></span><div class="l"><b class="sym">JV/0004</b> · Journal<small>20-12-2026 · Mary Thomas Clinic</small><small>Cr Sales</small></div><div class="r">40,000.00</div></div>
+  </div></div></div>
+</div>
+</body></html>

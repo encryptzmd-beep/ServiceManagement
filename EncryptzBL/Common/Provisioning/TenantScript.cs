@@ -46,7 +46,7 @@ namespace EncryptzBL.Common.Provisioning
 
         private static readonly Regex DigitsThenUnderscore = new(@"^[0-9]+_", RegexOptions.CultureInvariant);
 
-        private static readonly Regex FollowUpName = new(@"^(?<number>[0-9]{2})_.*\.sql\z",
+        private static readonly Regex FollowUpName = new(@"^(?<number>[0-9]{2,3})_.*\.sql\z",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         /// <summary>
@@ -89,13 +89,13 @@ namespace EncryptzBL.Common.Provisioning
             {
                 var name = Path.GetFileName(file);
                 if (DigitsThenUnderscore.IsMatch(name) && !FollowUpName.IsMatch(name))
-                    throw new InvalidOperationException($"Tenant scripts are numbered with two digits (10 to 99): {name}");
+                    throw new InvalidOperationException($"Tenant scripts are numbered with two or three digits (10 to 999): {name}");
             }
 
             var followUps = Directory.GetFiles(folder, "*.sql")
                 .Select(file => (File: file, Name: Path.GetFileName(file), Match: FollowUpName.Match(Path.GetFileName(file))))
                 .Where(x => x.Match.Success && int.Parse(x.Match.Groups["number"].Value) >= 10)
-                .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => int.Parse(x.Match.Groups["number"].Value)).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(x => ParseFollowUp(x.Name, File.ReadAllText(x.File)))
                 .ToList();
 

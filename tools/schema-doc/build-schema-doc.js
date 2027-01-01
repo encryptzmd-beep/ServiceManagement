@@ -42,7 +42,7 @@ const KNOWN = {
 };
 
 const numbered = (dir, filter = () => true) =>
-  fs.readdirSync(dir).filter(f => /^\d{2}_.*\.sql$/i.test(f) && filter(f)).sort((a, b) => a.localeCompare(b));
+  fs.readdirSync(dir).filter(f => /^\d{2,3}_.*\.sql$/i.test(f) && filter(f)).sort((a, b) => parseInt(a, 10) - parseInt(b, 10) || a.localeCompare(b));
 
 function plan() {
   const main = path.join(DB_DIR, 'MainDB');

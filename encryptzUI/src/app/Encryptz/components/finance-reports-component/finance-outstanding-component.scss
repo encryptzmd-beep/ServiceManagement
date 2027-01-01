@@ -1,0 +1,61 @@
+/* Finance › Reports › Outstanding: the approved mock docs/mockups/finance-outstanding-accounts.html (on top of the Ledger report's styles). */
+
+.tabs2 > button small { font: 10.5px Consolas, monospace; color: var(--fin-subtle); margin-left: 4px; }
+.choose { .dt .inp, .gp .inp { min-height: 34px; padding: 5px 10px; font-size: 13px; } .gp .inp { min-width: 210px; } }
+.od-tog { margin-left: auto; }
+.crumb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 9px 16px; border-bottom: 1px solid var(--fin-line-2); font-size: 13px; color: var(--fin-muted);
+  b { color: var(--fin-ink); } .lnk { border: 0; background: none; padding: 0; font: inherit; color: var(--fin-pri-ink); text-decoration: underline; cursor: pointer; }
+  .esc { margin-left: auto; font-size: 11.5px; kbd { font: 10.5px Consolas, monospace; background: var(--fin-surface); border: 1px solid var(--fin-line); border-radius: 4px; padding: 0 4px; } } }
+.bar .xbtn:disabled { opacity: .5; cursor: default; }
+
+/* party-wise: party, bills, 5 ageing columns (4 by bill date), on account, pending, ledger balance */
+.head, .r { grid-template-columns: minmax(180px, 1fr) 50px repeat(5, 110px) 110px 120px 130px; }
+.bb .head, .bb .r { grid-template-columns: minmax(180px, 1fr) 50px repeat(4, 110px) 110px 120px 130px; }
+.head.bw, .r.bw { grid-template-columns: 92px 130px minmax(0, 1fr) 92px 100px 130px; }
+.head.ln, .r.ln { grid-template-columns: 92px 130px 100px 92px 90px 120px 110px 120px minmax(0, 1fr); }
+.r { .pn { color: var(--fin-ink); font-weight: 600; cursor: pointer; &:hover { color: var(--fin-pri-ink); text-decoration: underline; } }
+  .amt.red { color: var(--fin-danger-ink); } .sym { font-weight: 600; } }
+.r.adv { background: var(--fin-warn-tint); }
+.r .odp { color: var(--fin-danger-ink) !important; }
+.rows > .r:not(.tt) { cursor: pointer; }
+.rows { overflow-x: auto; }
+.list .head { overflow: hidden; }
+.wt { --wt: 1230px; &.bw { --wt: 790px; } &.ln { --wt: 1000px; } }
+
+@media (max-width: 1700px) {
+  .head, .r, .bb .head, .bb .r { font-size: 12px; }
+  .head:not(.bw):not(.ln), .r:not(.bw):not(.ln) { grid-template-columns: minmax(150px, 1fr) 40px repeat(5, 92px) 92px 104px 116px; }
+  .wt:not(.bw):not(.ln) { --wt: 1090px; }
+  .bb .head:not(.bw):not(.ln), .bb .r:not(.bw):not(.ln) { grid-template-columns: minmax(150px, 1fr) 40px repeat(4, 92px) 92px 104px 116px; }
+}
+
+@media (max-width: 1400px) {
+  .head:not(.bw):not(.ln), .r:not(.bw):not(.ln) { grid-template-columns: minmax(130px, 1fr) 34px repeat(5, 84px) 84px 98px 116px; }
+  .wt:not(.bw):not(.ln) { --wt: 1010px; }
+  .bb .head:not(.bw):not(.ln), .bb .r:not(.bw):not(.ln) { grid-template-columns: minmax(130px, 1fr) 34px repeat(4, 84px) 84px 98px 116px; }
+}
+
+@media (max-width: 600px) {
+  .tabs2 { padding: 0 8px; > button { flex: 1; } }
+  .choose { .dt, .gp { width: calc(50% - 8px); .inp { width: 100%; min-width: 0; } } }
+  .od-tog { margin-left: 0; }
+  .crumb { padding: 8px 12px; .muted, .esc { display: none; } }
+  .bar .xbtn { flex: 1; justify-content: center; } .bar .xl { flex: 0 0 auto; }
+  .rows > .r, .rows > .r.bw, .rows > .r.ln, .bb .rows > .r { grid-template-columns: minmax(0, 1fr) auto; }
+  .r.bw > .c-no, .r.ln > .sym { display: block; grid-column: 1; }
+  .r.bw > .pt { display: block; grid-column: 1; }
+  .r.ln > .phd { display: block; grid-column: 1; font-size: 12px; color: var(--fin-muted); }
+  .r.ln > .sym { font-weight: 600; color: var(--fin-pri-ink); }
+  .r .ph small { display: block; }
+  .rows > .r.tt { display: grid; > span { display: none; } .pt, .ph { display: block; } .ph { grid-column: 2; grid-row: 1; } }
+}
+/* the total line: its label across the first columns */
+.r.ln.tt > .pt { grid-column: span 4; }
+.r.bw.tt > .pt { grid-column: span 5; }
+@media (max-width: 600px) { .r.ln.tt > .pt, .r.bw.tt > .pt { grid-column: 1; } }
+@media (max-width: 600px) {
+  /* the strip: receivable / payable and overdue, as the mock */
+  .strip > div { display: none; } .strip > div:nth-child(-n+2) { display: block; } .strip > div.red { grid-column: auto; border-top: 0; }
+  /* the total line: label and amount only */
+  .rows > .r.tt:not(.bh) { display: grid; > span { display: none; } > .pt, > .ph { display: block; } > .ph { grid-column: 2; grid-row: 1; } }
+}

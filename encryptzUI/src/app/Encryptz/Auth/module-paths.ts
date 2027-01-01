@@ -10,6 +10,7 @@ const under = (path: string, page: string) => path === page || path.startsWith(p
 export function moduleOfMenu(path: string): string {
   const p = normalizeMenuPath((path || '').split(/[?#]/, 1)[0]);
   if (under(p, 'crm')) return 'CRM';
+  if (under(p, 'finance')) return 'ACCOUNTS';
   if (under(p, 'consultancy')) return 'JOBCONSULTANCY';
   if (under(p, 'hr')) return 'PAYROLL';
   if (under(p, 'sales/warranty')) return 'SERVICE';
@@ -19,7 +20,7 @@ export function moduleOfMenu(path: string): string {
 }
 
 const MODULE_NAMES: Record<string, string> = {
-  CRM: 'CRM', SALES: 'Sales', SUPPLYCHAIN: 'Supply Chain', SERVICE: 'Operations', JOBCONSULTANCY: 'Job Consultancy', PAYROLL: 'HR & Payroll',
+  CRM: 'CRM', ACCOUNTS: 'Finance', SALES: 'Sales', SUPPLYCHAIN: 'Supply Chain', SERVICE: 'Operations', JOBCONSULTANCY: 'Job Consultancy', PAYROLL: 'HR & Payroll',
 };
 export const moduleNameOf = (key: string): string => MODULE_NAMES[(key || '').toUpperCase()] ?? key;
 

@@ -228,6 +228,10 @@ export interface Complaint {
   slaDeadline?: string;
   isSLABreached: boolean;
   isCustomerConfirmed: boolean;
+  closedAt?: string;
+  natureOfJob?: string;
+  warrantyStatus?: string;
+  warrantyExpiryDate?: string;
   createdAt: string;
   updatedAt: string;
   images: ComplaintImage[];
@@ -1205,6 +1209,10 @@ export interface AssignedTech {
 }
 
 export interface TimelineItem {
+  timelineId: number;
+  statusName: string;
+  statusColor?: string;
+  actionAt: string;
   auditId: number;
   action: string;
   remarks?: string;

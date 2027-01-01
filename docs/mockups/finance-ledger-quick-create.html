@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Alt+C opens the Ledger form as a popup</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { position: relative; background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: top; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 34px; }
+  .inp.on { border-color: #1b4a7a; box-shadow: 0 0 0 2px #d3e0ee; }
+  .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .muted { color: #5a6578; font-size: 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #1b4a7a; background: #fff; }
+  .dc { font: 700 12px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border: 1px solid #d3e0ee; border-radius: 6px; padding: 5px 0; width: 44px; text-align: center; display: inline-block; }
+  .dc.cr { color: #8a4b00; background: #fdf1e3; border-color: #f3dcc0; }
+  .lp { position: relative; }
+  .list { position: absolute; left: 0; top: 40px; width: 480px; background: #fff; border: 1px solid #dce3ec; border-radius: 8px; box-shadow: 0 6px 16px rgba(15,45,74,.12); z-index: 2; }
+  .opt { padding: 7px 12px; font-size: 13px; display: flex; justify-content: space-between; } .opt small { display: block; color: #5a6578; font-size: 11.5px; }
+  .none { padding: 10px 12px; color: #8a96a8; font-size: 12.5px; }
+  .create { display: flex; gap: 8px; align-items: center; padding: 9px 12px; border-top: 1px solid #eef1f5; background: #f5f8fb; color: #1b4a7a; font-weight: 600; font-size: 12.5px; border-radius: 0 0 8px 8px; }
+  .create.on { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .shade { position: absolute; inset: 0; background: rgba(15,27,61,.35); }
+  .dlg { position: absolute; z-index: 3; background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(15,45,74,.25); width: 520px; }
+  .dlg h3 { margin: 0; padding: 12px 16px; font-size: 14px; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 12px 12px 0 0; display: flex; align-items: center; gap: 8px; }
+  .dlg h3 .r { margin-left: auto; font-weight: 400; font-size: 11.5px; color: #5a6578; }
+  .body { padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .span2 { grid-column: 1 / -1; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 0 0 4px; } .req { color: #d42b2b; }
+  .seg { display: inline-flex; border: 1px solid #cfd8e3; border-radius: 9px; padding: 3px; gap: 2px; background: #f5f7fa; }
+  .seg span { border-radius: 7px; padding: 5px 11px; font-size: 12.5px; color: #33425c; } .seg span.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 3px; } .ok { color: #1e7a45; }
+  .foot { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid #eef1f5; }
+  .foot .l { margin-right: auto; color: #1b4a7a; font-size: 12px; text-decoration: underline; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .note { background: #f3f7fb; border: 1px solid #dfe8f2; border-left: 3px solid #1b4a7a; padding: 8px 12px; color: #33425c; font-size: 12px; border-radius: 0 8px 8px 0; }
+  .grid2 { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .phone { width: 390px; height: 700px; }
+  .phone .dlg { left: 0; right: 0; bottom: 0; width: auto; border-radius: 14px 14px 0 0; }
+  .phone .body { grid-template-columns: 1fr; }
+  .phone .span2 { grid-column: auto; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .pg { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 14px; padding: 14px 16px; max-height: 470px; overflow: hidden; }
+  .sec { border: 1px solid #dce3ec; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; } .sec h4 { margin: 0 0 8px; font-size: 13px; color: #0f2d4a; }
+  .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; } .s2 { grid-column: span 2; } .s3 { grid-column: 1 / -1; }
+</style></head><body>
+<h1>Alt+C: create a ledger from any ledger picker</h1>
+<p class="lead">In every Finance box that picks a ledger, <kbd>Alt+C</kbd> (or the "Create ledger" row under the matches) opens the <b>full Ledger form</b> of Masters › Ledgers as a popup over the page. The name typed so far is filled in; a party box starts in Sundry Debtors or Creditors. Nothing on the page behind is lost (the journal, its lines and narration stay as typed). Save creates the ledger, closes the popup and puts the ledger into the box it was called from; Close goes back with nothing changed. Needs the Create right on Finance Ledgers.<br>Where: Journal lines · Godowns (job-worker party) · Finance Settings › Projects (customer) · Opening Balances. Later vouchers get it from the same picker.</p>
+
+<div class="cap">1 · Journal line: "Rent" has no match · the last row offers Alt+C</div>
+<div class="frame" style="height:330px; padding:16px">
+  <div class="card">
+    <table>
+      <tr><th style="width:34px">#</th><th style="width:60px">Dr / Cr</th><th>Ledger</th><th style="width:180px">Cost centre / Project</th><th style="width:130px;text-align:right">Debit</th><th style="width:130px;text-align:right">Credit</th></tr>
+      <tr><td class="muted">1</td><td><span class="dc">Dr</span></td><td><div class="lp"><div class="inp on">Rent Koratty</div>
+        <div class="list">
+          <div class="none">No ledger matches "Rent Koratty".</div>
+          <div class="create on">＋ Create ledger "Rent Koratty" <kbd>Alt+C</kbd></div>
+        </div></div></td><td class="muted">—</td><td><div class="inp"></div></td><td><div class="inp"></div></td></tr>
+      <tr><td class="muted">2</td><td><span class="dc cr">Cr</span></td><td><div class="inp muted">Type the ledger…</div></td><td class="muted">—</td><td><div class="inp"></div></td><td><div class="inp"></div></td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="cap">2 · Alt+C: the full Ledger form opens as a popup over the journal (the journal stays as it was behind it)</div>
+<div class="frame" style="height:640px">
+  <div style="padding:16px; filter:blur(0)"><div class="card" style="padding:10px 14px">
+    <b>New journal</b> <span class="muted">· JV/0003 · 20-12-2026 · line 1 Dr <i>Rent Koratty</i> · line 2 Cr Federal Bank 25,000.00 · narration typed</span></div></div>
+  <div class="shade"></div>
+  <div class="dlg big" style="left:50%; top:16px; transform:translateX(-50%); width:1000px">
+    <h3>New ledger <span class="pill">from Journal · line 1</span><span class="r"><kbd>Ctrl+A</kbd> save and use · <kbd>Esc</kbd> close, back to the journal</span></h3>
+    <div class="pg">
+      <div>
+        <div class="sec"><h4>Ledger</h4>
+          <div class="g3"><div class="s2"><label>Name <span class="req">*</span></label><div class="inp on">Rent Koratty</div></div><div><label>Alias</label><div class="inp"></div></div>
+          <div class="s2"><label>Group <span class="req">*</span> <kbd>Alt+G</kbd></label><div class="inp">Expenses › Indirect Expenses</div></div><div></div>
+          <div class="s3"><label>Track by</label><span class="seg"><span class="on">Branch only</span><span>Cost centre</span><span>Project</span></span></div></div>
+        </div>
+        <div class="sec"><h4>More details <span class="muted">your own fields</span></h4><div class="g3"><div><label>Route</label><div class="inp">—</div></div></div></div>
+        <div class="sec"><h4>Opening balance</h4>
+          <table><tr><th>Branch</th><th style="text-align:right">Amount</th><th>Dr / Cr</th></tr>
+          <tr><td>Koratty</td><td style="text-align:right"><div class="inp" style="width:140px;display:inline-block"></div></td><td><span class="seg"><span class="on">Dr</span><span>Cr</span></span></td></tr></table></div>
+        <div class="sec"><h4>Notes</h4><div class="inp" style="min-height:44px"></div></div>
+      </div>
+      <div class="side"><div class="sec"><h4>Same form as Masters › Ledgers</h4><div class="muted">Every field, card and check of the ledger page: party, bank and tax cards follow the group. Nothing typed in the journal is lost.</div></div></div>
+    </div>
+    <div class="foot"><span class="muted" style="margin-right:auto">After saving: the ledger is put on journal line 1, its balance and project box load, the cursor goes to the amount.</span><span class="btn">Close</span><span class="btn pri">Save and use</span></div>
+  </div>
+</div>
+
+<div class="grid2">
+<div>
+<div class="cap">3 · A party box (Godowns › job worker): the form starts in Sundry Creditors</div>
+<div class="frame" style="width:600px; height:420px">
+  <div class="shade"></div>
+  <div class="dlg" style="left:24px; top:20px; width:552px">
+    <h3>New ledger <span class="pill">from Godowns · job worker</span></h3>
+    <div class="body">
+      <div class="span2"><label>Name <span class="req">*</span></label><div class="inp on">Joseph Engineering Works</div></div>
+      <div class="span2"><label>Group <span class="req">*</span></label><div class="inp">Current Liabilities › Sundry Creditors</div></div>
+      <div class="span2"><label>Role</label><span class="seg"><span>Customer</span><span class="on">Supplier</span><span>Both</span></span></div>
+      <div><label>Mobile</label><div class="inp">90000 00141</div></div>
+      <div><label>GSTIN</label><div class="inp" style="font-family:Consolas">32ABCDE1234F1Z5</div><div class="hint ok">Valid · Kerala</div></div>
+      <div class="span2 muted">… the rest of the party form (address, credit, bill-wise, openings) as on the ledger page</div>
+    </div>
+    <div class="foot"><span class="btn" style="margin-left:auto">Close</span><span class="btn pri">Save and use</span></div>
+  </div>
+</div>
+</div>
+<div>
+<div class="cap">4 · Phone 390px: the popup fills the screen; Close returns to the journal</div>
+<div class="frame phone">
+  <div class="dlg" style="top:0; bottom:0; border-radius:0">
+    <h3>New ledger <span class="r">✕</span></h3>
+    <div class="body">
+      <div><label>Name <span class="req">*</span></label><div class="inp on">Rent Koratty</div></div>
+      <div><label>Group <span class="req">*</span></label><div class="inp">Expenses › Indirect Expenses</div></div>
+      <div><label>Alias</label><div class="inp"></div></div>
+      <div><label>Track by</label><span class="seg"><span class="on">Branch</span><span>Cost centre</span><span>Project</span></span></div>
+      <div><label>Opening · Koratty</label><div class="inp"></div></div>
+      <div class="muted">… the other cards, scrolling</div>
+    </div>
+    <div class="foot" style="position:absolute; left:0; right:0; bottom:0; background:#fff"><span class="btn" style="margin-left:auto">Close</span><span class="btn pri">Save and use</span></div>
+  </div>
+</div>
+</div>
+</div>
+
+<div class="cap">5 · Without the Create right on Finance Ledgers</div>
+<div class="card" style="width:520px; padding:10px 14px; font-size:12.5px">⚠ You cannot create ledgers. Ask the owner to tick Create on Finance Ledgers in Users &amp; Roles. <span class="muted">(the Create ledger row is not shown)</span></div>
+</body></html>

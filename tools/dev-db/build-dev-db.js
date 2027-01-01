@@ -47,14 +47,15 @@ const args = process.argv.slice(2);
 const has = name => args.includes(name);
 const value = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 
+// -f 65001: the scripts are UTF-8; without it sqlcmd reads them as Windows-1252 and stores "â€º" for "›"
 function sqlcmd(a) {
-  return execFileSync('sqlcmd', ['-S', SERVER, '-b', '-I', ...a], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync('sqlcmd', ['-S', SERVER, '-b', '-I', '-f', '65001', ...a], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 const q = (db, text) => sqlcmd(['-d', db, '-Q', text]);
 const lit = s => "N'" + String(s).replace(/'/g, "''") + "'";
 
 const numbered = (dir, filter = () => true) =>
-  fs.readdirSync(dir).filter(f => /^\d{2}_.*\.sql$/i.test(f) && filter(f)).sort((a, b) => a.localeCompare(b));
+  fs.readdirSync(dir).filter(f => /^\d{2,3}_.*\.sql$/i.test(f) && filter(f)).sort((a, b) => parseInt(a, 10) - parseInt(b, 10) || a.localeCompare(b));
 
 function ensureDb(db) {
   if (has('--fresh'))

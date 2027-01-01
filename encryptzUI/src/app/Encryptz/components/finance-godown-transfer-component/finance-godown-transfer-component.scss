@@ -1,0 +1,50 @@
+// Finance › Inventory › Godown Transfer (mock docs/mockups/finance-godown-transfer.html); the Physical Stock page's styles come first.
+
+.gsel { width: auto; min-width: 150px; }
+.gt-t { font-size: 13.5px; color: var(--fin-ink); }
+.arrow { color: var(--fin-pri-ink); font-weight: 700; }
+.pk-b { margin-left: auto; }
+.warn-t { color: var(--fin-warn-ink); font-family: inherit; }
+.sm-l .wr { white-space: normal; text-align: right; }
+
+.ct.gt { .ch, .cr { grid-template-columns: 30px minmax(160px, 1fr) 110px 96px 110px 130px 24px; }
+  &.val .ch, &.val .cr { grid-template-columns: 30px minmax(150px, 1fr) 96px 92px 96px 116px 92px 104px 24px; }
+  &.ro .ch, &.ro .cr { grid-template-columns: 30px minmax(160px, 1fr) 160px; }
+  &.ro.val .ch, &.ro.val .cr { grid-template-columns: 30px minmax(160px, 1fr) 160px 110px 120px; }
+  .cr.newl { grid-template-columns: 30px minmax(160px, 520px); }
+  .ch span { overflow-wrap: anywhere; line-height: 1.2; }
+  .ch { height: auto; min-height: 34px; padding-top: 5px; padding-bottom: 5px; } }
+.c-it .ph, .c-df .ph { display: none; }
+.sns { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.sn { font: 11px Consolas, monospace; color: var(--fin-pri-ink); background: var(--fin-tint); border-radius: 4px; padding: 0 5px; }
+.cb.sn-b { cursor: pointer; &.empty { font: 500 12px inherit; font-family: inherit; color: var(--fin-pri-ink); } }
+.rm { border: 0; background: none; color: var(--fin-subtle); cursor: pointer; padding: 4px; &:hover, &:focus { color: var(--fin-ink); } }
+.newl { position: relative; .inp { width: 100%; } }
+.ai { display: flex; justify-content: space-between; gap: 12px; align-items: center; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--fin-line-2); background: none; color: var(--fin-ink); font: inherit; padding: 7px 10px; cursor: pointer;
+  &.on, &:hover { background: var(--fin-tint); } b { font-weight: 600; display: block; } small { color: var(--fin-muted); } }
+
+.sg .on { background: var(--fin-tint); border-color: var(--fin-pri); }
+.sg .off em { margin-left: auto; font-size: 10.5px; }
+.srl .sadd { margin-top: 10px; margin-bottom: 0; .inp { flex: 1; } }
+.ask.pick { top: 8vh; .sadd { margin-top: 10px; .inp { flex: 1; } } h3 small { font-weight: 400; margin-left: 6px; } }
+.pl { max-height: 52vh; overflow: auto; border: 1px solid var(--fin-line-2); border-radius: 8px; }
+.pr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 96px 92px; gap: 10px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--fin-line-2); font-size: 12.5px;
+  &.on { background: var(--fin-tint); }
+  &.ph-r { font-size: 10.5px; color: var(--fin-subtle); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; } }
+.cnt { margin-right: auto; font-size: 12px; color: var(--fin-muted); align-self: center; }
+
+@media (max-width: 600px) {
+  .gsel { width: 100%; }
+  .bar .find { flex: 1 1 100%; }
+  .pk-b { margin-left: 0; kbd { display: none; } }
+  .ct.gt { .cr, &.val .cr, &.ro .cr, &.ro.val .cr { grid-template-columns: minmax(0, 1fr) auto 26px; grid-template-areas: 'it cn rm' 'it df rm'; }
+    &.ro .cr, &.ro.val .cr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'it cn'; }
+    .cr.newl { grid-template-columns: 1fr; grid-template-areas: 'it'; .inp { min-height: 42px; } }
+    .cr .c-rs { display: none; } .cr .c-n { display: none; } .cr .c-va { display: none; }
+    .cr.tot { .c-co, .c-n { display: none; } .c-it { grid-area: it; } .c-cn { grid-area: cn; } } }
+  .c-it .ph, .c-df .ph { display: inline; }
+  .c-df { .u { display: none; } }
+  .rm { grid-area: rm; padding: 10px 4px; }
+  .cb.sn-b.empty { font-size: 13px; }
+  .pr { grid-template-columns: 22px minmax(0, 1fr) 60px 96px; gap: 8px; padding: 8px; }
+}

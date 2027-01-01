@@ -18,6 +18,15 @@ namespace EncryptzTests
     /// <summary>SaaS plan, Phase 5: company database scripts (registry, test run, publish, runs, schema history).</summary>
     public class DbScriptTests
     {
+        [Fact]
+        public void The_dev_database_script_reads_the_scripts_as_utf_8()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "tools", "dev-db"))) dir = dir.Parent;
+            var js = File.ReadAllText(Path.Combine(dir!.FullName, "tools", "dev-db", "build-dev-db.js"));
+            Assert.Contains("['-S', SERVER, '-b', '-I', '-f', '65001', ...a]", js);     // else "›" is stored as three wrong characters
+        }
+
         private static string Root()
         {
             var dir = AppContext.BaseDirectory;
@@ -62,6 +71,45 @@ namespace EncryptzTests
         [Theory]
         [InlineData("10_Branch_Access.sql", "10_Branch_Access")]
         [InlineData("54_Schema_History.sql", "54_Schema_History")]
+        [InlineData("100_Finance_Sales_Return.sql", "100_Finance_Sales_Return")]   // after 99 the numbers have three digits
+        [InlineData("101_Finance_Gst_Registers.sql", "101_Finance_Gst_Registers")]
+        [InlineData("102_Finance_Stock_Summary.sql", "102_Finance_Stock_Summary")]
+        [InlineData("103_Finance_Closing_Stock.sql", "103_Finance_Closing_Stock")]
+        [InlineData("104_Finance_Physical_Stock.sql", "104_Finance_Physical_Stock")]
+        [InlineData("105_Finance_Godown_Transfer.sql", "105_Finance_Godown_Transfer")]
+        [InlineData("106_Finance_Stock_Journal.sql", "106_Finance_Stock_Journal")]
+        [InlineData("107_Finance_Bom.sql", "107_Finance_Bom")]
+        [InlineData("108_Finance_Branch_Transfer.sql", "108_Finance_Branch_Transfer")]
+        [InlineData("109_Finance_Delivery_Note_Rate_Gst.sql", "109_Finance_Delivery_Note_Rate_Gst")]
+        [InlineData("110_Finance_One_Lock_Order.sql", "110_Finance_One_Lock_Order")]
+        [InlineData("111_Finance_Returns_Bills_In_Use.sql", "111_Finance_Returns_Bills_In_Use")]
+        [InlineData("112_Finance_Job_Work.sql", "112_Finance_Job_Work")]
+        [InlineData("113_Finance_Batch_Expiry.sql", "113_Finance_Batch_Expiry")]
+        [InlineData("114_Finance_Serial_Tracking.sql", "114_Finance_Serial_Tracking")]
+        [InlineData("115_Finance_Stock_Analysis.sql", "115_Finance_Stock_Analysis")]
+        [InlineData("116_Finance_Gross_Profit.sql", "116_Finance_Gross_Profit")]
+        [InlineData("117_Finance_Project_Material.sql", "117_Finance_Project_Material")]
+        [InlineData("118_Finance_Project_Statement.sql", "118_Finance_Project_Statement")]
+        [InlineData("119_Finance_Gstr1.sql", "119_Finance_Gstr1")]
+        [InlineData("120_Finance_Gstr3b.sql", "120_Finance_Gstr3b")]
+        [InlineData("121_Finance_Gst_Filed.sql", "121_Finance_Gst_Filed")]
+        [InlineData("122_Finance_Cancelled_Links.sql", "122_Finance_Cancelled_Links")]
+        [InlineData("123_Complaint_Status_Text.sql", "123_Complaint_Status_Text")]
+        [InlineData("124_Customer_Timeline.sql", "124_Customer_Timeline")]
+        [InlineData("125_Internal_Note.sql", "125_Internal_Note")]
+        [InlineData("126_Customer_My_Complaints.sql", "126_Customer_My_Complaints")]
+        [InlineData("127_Customer_Claim_Account.sql", "127_Customer_Claim_Account")]
+        [InlineData("128_Customer_Check_By_Mobile.sql", "128_Customer_Check_By_Mobile")]
+        [InlineData("129_Finance_Hsn_Summary.sql", "129_Finance_Hsn_Summary")]
+        [InlineData("130_Finance_Gstr2b.sql", "130_Finance_Gstr2b")]
+        [InlineData("131_Finance_Bank_Reconciliation.sql", "131_Finance_Bank_Reconciliation")]
+        [InlineData("132_Finance_Cheque_Register.sql", "132_Finance_Cheque_Register")]
+        [InlineData("133_Finance_Number_Gaps.sql", "133_Finance_Number_Gaps")]
+        [InlineData("134_Finance_Number_Year.sql", "134_Finance_Number_Year")]
+        [InlineData("135_Finance_Start_Number.sql", "135_Finance_Start_Number")]
+        [InlineData("136_Finance_Voucher_Audit.sql", "136_Finance_Voucher_Audit")]
+        [InlineData("137_Finance_Approvals.sql", "137_Finance_Approvals")]
+        [InlineData("138_Finance_Search.sql", "138_Finance_Search")]
         [InlineData("01_Initial_Schema.sql", null)]     // the base scripts are not company scripts
         [InlineData("readme.txt", null)]
         public void Only_numbered_files_from_10_up_are_company_scripts(string file, string? key)

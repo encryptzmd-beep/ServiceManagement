@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { ApiResult, PLATFORM_API } from './platform-session';
 import type { SupportAccessOverrideRequest, SupportAccessView, SupportTicketDetail } from '../Services/company-support-service';
 import type { ConnectionTestResult, PlatformProject } from '../Services/platform-service';
+import type { HsnDetail, HsnImportResult, HsnImportRow, HsnList, HsnListQuery, HsnRateAdd, HsnSave, HsnStats } from '../Models/HsnModels';
 
 export interface PlatformUser {
   platformUserId: number;
@@ -83,6 +84,31 @@ export function legacyAdminsToAdd(legacy: LegacyPlatformAdmin[], users: Platform
 @Injectable({ providedIn: 'root' })
 export class PlatformConsoleApi {
   private http = inject(HttpClient);
+
+  // ── HSN / SAC standard list (MainDB 109, hsn.manage) ──
+  hsnStats(asOn?: string): Observable<ApiResult<HsnStats>> {
+    return this.http.get<ApiResult<HsnStats>>(`${PLATFORM_API}/hsn/stats`, { params: asOn ? { asOn } : {} });
+  }
+  hsnList(q: HsnListQuery): Observable<ApiResult<HsnList>> {
+    let params = new HttpParams();
+    Object.entries(q).forEach(([k, v]) => { if (v !== '' && v != null) params = params.set(k, String(v)); });
+    return this.http.get<ApiResult<HsnList>>(`${PLATFORM_API}/hsn`, { params });
+  }
+  hsnGet(code: string): Observable<ApiResult<HsnDetail>> {
+    return this.http.get<ApiResult<HsnDetail>>(`${PLATFORM_API}/hsn/${encodeURIComponent(code)}`);
+  }
+  hsnSave(dto: HsnSave): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/hsn`, dto);
+  }
+  hsnAddRate(dto: HsnRateAdd): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/hsn/rates`, dto);
+  }
+  hsnVerify(hsnSacId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/hsn/verify`, { hsnSacId });
+  }
+  hsnImport(rows: HsnImportRow[], apply: boolean): Observable<ApiResult<HsnImportResult>> {
+    return this.http.post<ApiResult<HsnImportResult>>(`${PLATFORM_API}/hsn/import`, { rows, apply });
+  }
 
   users(): Observable<ApiResult<PlatformUsersPage>> {
     return this.http.get<ApiResult<PlatformUsersPage>>(`${PLATFORM_API}/users`);

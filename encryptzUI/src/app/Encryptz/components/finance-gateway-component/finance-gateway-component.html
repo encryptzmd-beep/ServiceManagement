@@ -1,0 +1,70 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar [keys]="true" mode="view" label="Gateway" caption="Finance" [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canPrint]="false" [canDiscard]="false" (find)="onFind()">
+      <span class="tb-chips"><span class="pill navyp">{{ pill() }}</span></span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card state err" role="alert">{{ error() }} <button type="button" class="btn sm" (click)="start()">Try again</button></div>
+    } @else if (me() && !me()!.enabled) {
+      <div class="card offn" role="note"><span class="material-icons" aria-hidden="true">info</span>
+        <span>Finance is switched off for this tenant. @if (me()!.isOwner) { Switch it on in <a routerLink="/finance/settings">Finance Settings</a>. } @else { The owner switches it on in Finance Settings. }</span></div>
+    } @else if (!me()) {
+      <div class="card state" aria-busy="true">Loading…</div>
+    } @else {
+      @if (figures().length) {
+        <div class="fig">
+          @for (f of figures(); track f.name) {
+            <a class="card" [routerLink]="f.path" [queryParams]="f.query" [attr.aria-busy]="waiting().has(f.part)">
+              <small>{{ f.name }}</small>
+              @if (f.value !== null) { <b [class.neg]="f.neg">{{ f.value }}</b><span [class.bad]="f.bad">{{ f.sub }}</span> }
+              @else if (failed().has(f.part)) { <b class="none">—</b><span>could not be read</span> }
+              @else { <i class="load" aria-hidden="true"></i><span>&nbsp;</span> }
+            </a>
+          }
+        </div>
+      }
+
+      <div class="gw">
+        <div class="card list attn">
+          <div class="hd"><h2>Needs attention</h2><span>@if (alerts().length) { {{ alerts().length }} }</span></div>
+          @for (a of alerts(); track a.id) {
+            <a class="al" [routerLink]="a.path" [queryParams]="a.query">
+              <span class="dot {{ a.level }}" aria-hidden="true">{{ a.badge }}</span>
+              <span class="tx"><b>{{ a.title }}</b><small>{{ a.sub }}</small></span>
+              <span class="lk">{{ a.link }} ›</span>
+            </a>
+          }
+          @if (missed()) { <div class="msg" role="alert">Could not check: {{ missed() }}. <button type="button" class="btn sm" (click)="retry()">Try again</button></div> }
+          @if (checking()) { <div class="msg" aria-busy="true">Checking…</div> }
+          @else if (!alerts().length && !missed()) { <div class="msg">Nothing needs attention today.</div> }
+        </div>
+
+        <div class="col">
+          @if (keys().length) {
+            <div class="card list">
+              <div class="hd"><h2>Enter a voucher</h2><span class="ky">the keys work on every Finance page</span></div>
+              <div class="vk">
+                @for (k of keys(); track k.key) { <a [routerLink]="newPath(k.type)" [queryParams]="{ open: 'new' }">{{ k.name }}<kbd>{{ k.key }}</kbd></a> }
+              </div>
+            </div>
+          }
+          <div class="card list last">
+            <div class="hd"><h2>Last entered</h2>@if (canDaybook()) { <a routerLink="/finance/reports/daybook">Daybook ›</a> }</div>
+            @for (v of recent(); track v.voucherId) {
+              <button type="button" class="rv" [disabled]="!v.page" (click)="open(v)">
+                <span class="tx"><b>{{ v.voucherNo || 'Draft' }}</b> <em>{{ typeText(v) }}</em>@if (v.status === 3) { <i class="st">Cancelled</i> }<small>{{ v.name }}</small></span>
+                <span class="am">@if (+v.amount) { <b [class.gone]="v.status === 3">{{ money(v.amount) }}</b> }<small>{{ v.createdBy }}, {{ v.when }}</small></span>
+              </button>
+            }
+            @if (waiting().has('recent')) { <div class="msg" aria-busy="true">Loading…</div> }
+            @else if (failed().has('recent')) { <div class="msg" role="alert">Could not read the last vouchers. <button type="button" class="btn sm" (click)="retry()">Try again</button></div> }
+            @else if (!recent().length) { <div class="msg">No voucher is entered yet.</div> }
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+</div>

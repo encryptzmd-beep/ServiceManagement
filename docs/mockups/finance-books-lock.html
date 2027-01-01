@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mock: Finance › Settings › Books Lock</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.45 Inter, "Segoe UI", Arial, sans-serif; color: #1f2a3d; background: #eef1f5; }
+  h2.cap { font-size: 13px; color: #5a6578; margin: 26px 16px 8px; text-transform: uppercase; letter-spacing: .05em; }
+  .frame { background: #f5f7fa; border: 1px solid #d5dce6; margin: 0 16px; }
+  .top { height: 44px; background: #fff; border-bottom: 1px solid #e3e8ef; display: flex; align-items: center; padding: 0 16px; gap: 8px; font-weight: 700; }
+  .top .r { color: #d42b2b; } .top .br { font-weight: 400; color: #5a6578; }
+  .wrap { display: flex; } .side { width: 52px; background: #0f2d4a; min-height: 470px; } .main { flex: 1; min-width: 0; }
+  .tb { height: 58px; background: #fff; border-bottom: 1px solid #e3e8ef; display: flex; align-items: center; padding: 0 16px; gap: 18px; font-size: 12px; color: #1b4a7a; }
+  .tb .off { color: #b6bfcc; } .tb .t { margin-left: auto; text-align: right; } .tb .t b { display: block; font-size: 16px; color: #1f2a3d; }
+  .page { padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 10px; padding: 16px; }
+  .state { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 10px; border: 1px solid #dce3ec; background: #fff; margin-bottom: 14px; }
+  .state .ic { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .state.lock .ic { background: #fde8e8; color: #d42b2b; } .state.open .ic { background: #e3f3ea; color: #1e7a45; }
+  .state b { font-size: 16px; display: block; } .state span { color: #5a6578; font-size: 12.5px; }
+  h3 { font-size: 13px; color: #1b4a7a; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .04em; }
+  label { display: block; font-size: 12px; color: #5a6578; margin: 10px 0 4px; }
+  .inp { border: 1px solid #cfd8e3; border-radius: 7px; padding: 7px 10px; font: inherit; background: #fff; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .btn { border: 1px solid #cfd8e3; background: #fff; border-radius: 7px; padding: 7px 14px; color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .btn.p { background: #1b4a7a; color: #fff; border-color: #1b4a7a; } .btn.red { color: #d42b2b; border-color: #efc4c4; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { border: 1px solid #dce3ec; border-radius: 14px; padding: 3px 10px; font-size: 12px; color: #33425c; background: #fff; }
+  .note { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #f3f6fa; color: #33425c; font-size: 12.5px; }
+  .note.amb { background: #fff8e6; color: #7a5200; border: 1px solid #f0dca8; }
+  ul.what { margin: 6px 0 0; padding-left: 18px; color: #33425c; } ul.what li { margin: 3px 0; }
+  .muted { color: #8a96a8; font-size: 12px; }
+  .hist .h { border-left: 2px solid #dce3ec; padding: 0 0 12px 12px; position: relative; }
+  .hist .h::before { content: ''; position: absolute; left: -6px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: #1b4a7a; }
+  .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 10px; }
+  .tag.l { background: #fde8e8; color: #b3261e; } .tag.u { background: #e3f3ea; color: #1d7a45; }
+  /* voucher */
+  .vpage { padding: 14px 16px; }
+  .vhead { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 12px; background: #fde8e8; color: #b3261e; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; } th { text-align: left; font-size: 10.5px; text-transform: uppercase; color: #8a96a8; padding: 8px; border-bottom: 1px solid #eef1f5; }
+  td { padding: 8px; border-bottom: 1px solid #f2f4f7; } .n { text-align: right; }
+  .err { margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: #fdecec; color: #b3261e; font-size: 12.5px; border: 1px solid #f3c7c7; }
+  .phone { width: 390px; margin: 0 16px 30px; background: #f5f7fa; border: 1px solid #d5dce6; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; }
+</style></head><body>
+
+<h2 class="cap">1 · Books Lock page (Finance › Settings › Books Lock) · accountant with the "Finance Books Lock" right</h2>
+<div class="frame">
+  <div class="top">ZELOVA <span class="r">TECHNOLOGIES</span> <span class="br">· Koratty</span></div>
+  <div class="wrap"><div class="side"></div><div class="main">
+    <div class="tb"><span>Lock</span><span>Reopen</span><span>Print</span><span class="t">Finance › Settings › Books Lock<b>Books Lock</b></span></div>
+    <div class="page">
+      <div>
+        <div class="state lock"><div class="ic">🔒</div><div><b>Books are locked up to 31-03-2026</b><span>Locked by Anitha Mathew (Accountant) on 15-05-2026 10:42 · for all branches</span></div></div>
+        <div class="card">
+          <h3>Lock the books</h3>
+          <label>Lock every voucher dated on or before</label>
+          <div class="row"><input class="inp" value="30-06-2026" size="12"><span class="btn p">Lock</span></div>
+          <div class="chips"><span class="chip">End of last month · 30-11-2026</span><span class="chip">End of last quarter · 30-09-2026</span><span class="chip">End of last year · 31-03-2026</span></div>
+          <div class="note">1,284 vouchers are dated from 01-04-2026 to 30-06-2026 and will be locked with this date.</div>
+          <h3 style="margin-top:18px">What a lock does</h3>
+          <ul class="what">
+            <li>No voucher dated on or before the date can be added, edited or cancelled: Journal, Contra, Receipt, Payment, Credit / Debit Notes, and Purchase and Sales when they come.</li>
+            <li>Opening balances and stock openings are locked too when the date is on or after the books start (01-04-2025).</li>
+            <li>Vouchers stay readable and printable; reports do not change.</li>
+            <li>To correct a locked day, <b>Reopen</b> moves the date back (or removes the lock) with a reason; lock again when the correction is done. Both are in the history.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card hist">
+        <h3>History</h3>
+        <div class="h"><span class="tag l">Locked</span> up to <b>31-03-2026</b><div class="muted">Anitha Mathew · 15-05-2026 10:42</div></div>
+        <div class="h"><span class="tag u">Reopened</span> 31-03-2026 → 31-12-2025<div class="muted">Anitha Mathew · 02-05-2026 18:05 · "Correct the March GST entry"</div></div>
+        <div class="h"><span class="tag l">Locked</span> up to <b>31-03-2026</b><div class="muted">Anitha Mathew · 30-04-2026 17:20</div></div>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<h2 class="cap">2 · Reopen for correction (the same right as Lock): move the date back, with a reason</h2>
+<div class="frame" style="padding:16px">
+  <div class="card" style="max-width:520px">
+    <h3>Reopen for correction</h3>
+    <label>Keep locked up to</label>
+    <div class="row"><input class="inp" value="31-12-2025" size="12"><span class="muted">empty = no lock</span></div>
+    <label>Reason (kept in the history)</label>
+    <input class="inp" style="width:100%" value="Correct the March GST entry">
+    <div class="note amb">Vouchers from 01-01-2026 to 31-03-2026 can be changed again until the books are locked again (Lock up to 31-03-2026 after the correction).</div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><span class="btn">Cancel</span><span class="btn red">Reopen</span></div>
+  </div>
+</div>
+
+<h2 class="cap">3 · A voucher in the locked period: Edit and Cancel are off, the reason is shown</h2>
+<div class="frame">
+  <div class="tb"><span class="off">Edit</span><span class="off">Save</span><span>Print</span><span class="off">Cancel</span><span>Previous</span><span>Next</span><span class="t">Finance › Vouchers › Receipt<b>RCT/2025-26/0412</b></span></div>
+  <div class="vpage">
+    <div class="card">
+      <span class="pill">🔒 Locked · books locked up to 31-03-2026</span>
+      <div class="vhead" style="margin-top:12px"><div><label>Date</label>14-03-2026</div><div><label>Number</label>RCT/2025-26/0412</div><div><label>Received from</label>Kerala Electricals Supply</div><div><label>Into</label>SBI Current A/c</div></div>
+      <table><tr><th>Ledger</th><th class="n">Debit</th><th class="n">Credit</th></tr>
+        <tr><td>SBI Current A/c</td><td class="n">25,000.00</td><td></td></tr><tr><td>Kerala Electricals Supply</td><td></td><td class="n">25,000.00</td></tr></table>
+    </div>
+    <div class="err">A new voucher or a changed date on or before 31-03-2026 is refused on Save: "Books are locked up to 31-03-2026. Choose a later date, or reopen the books for correction."</div>
+  </div>
+</div>
+
+<h2 class="cap">4 · Phone 390px</h2>
+<div class="phone">
+  <div class="top">ZELOVA <span class="r">TECH…</span></div>
+  <div class="page">
+    <div class="state lock"><div class="ic">🔒</div><div><b>Locked up to 31-03-2026</b><span>Anitha Mathew · 15-05-2026</span></div></div>
+    <div class="card"><h3>Lock the books</h3><label>On or before</label><div class="row"><input class="inp" value="30-06-2026" size="11"><span class="btn p">Lock</span></div>
+      <div class="chips"><span class="chip">Last month</span><span class="chip">Last quarter</span><span class="chip">Last year</span></div>
+      <div class="note">1,284 vouchers will be locked.</div></div>
+    <div class="card hist"><h3>History</h3><div class="h"><span class="tag l">Locked</span> up to <b>31-03-2026</b><div class="muted">Anitha Mathew · 15-05-2026</div></div></div>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance theme options (A–H)</title>
+<style>
+  /* Four new themes. The same screen is drawn under each; only the tokens differ. */
+  .t-a { --side:#1f2a37; --side-ink:#cbd5e1; --side-on:#0f766e; --pri:#0f766e; --pri-dark:#115e59; --tint:#e6f4f2; --accent:#b45309; --accent-tint:#fef3e2;
+         --danger:#b42318; --danger-tint:#fdecec; --ok:#15803d; --ok-tint:#e7f5ec; --bg:#f5f7f8; --ink:#111827; --ink2:#374151; --muted:#4b5563; --line:#e2e6ea; --line2:#f0f2f4; --head:#fafbfb; --logo:#14b8a6; }
+  .t-b { --side:#14281d; --side-ink:#c9d6cd; --side-on:#1d6b47; --pri:#1d6b47; --pri-dark:#155238; --tint:#e8f3ec; --accent:#c2410c; --accent-tint:#fdeee4;
+         --danger:#b42318; --danger-tint:#fdecec; --ok:#1d6b47; --ok-tint:#e8f3ec; --bg:#f6f6f2; --ink:#1a1f1c; --ink2:#36403a; --muted:#4f5a53; --line:#e3e3dc; --line2:#efefe9; --head:#fbfbf8; --logo:#4ade80; }
+  .t-c { --side:#1e1b4b; --side-ink:#c7c8e8; --side-on:#4338ca; --pri:#4338ca; --pri-dark:#3730a3; --tint:#eef0fd; --accent:#be123c; --accent-tint:#fdeef2;
+         --danger:#b42318; --danger-tint:#fdecec; --ok:#15803d; --ok-tint:#e7f5ec; --bg:#f7f7f5; --ink:#18181b; --ink2:#3f3f46; --muted:#52525b; --line:#e4e4e0; --line2:#f0f0ed; --head:#fbfbfa; --logo:#a5b4fc; }
+  .t-d { --side:#1f2125; --side-ink:#d1d5db; --side-on:#c2410c; --pri:#c2410c; --pri-dark:#9a3412; --tint:#fdf0e8; --accent:#1d4ed8; --accent-tint:#e8effd;
+         --danger:#b42318; --danger-tint:#fdecec; --ok:#15803d; --ok-tint:#e7f5ec; --bg:#f6f6f6; --ink:#111111; --ink2:#3a3a3a; --muted:#555555; --line:#e3e3e3; --line2:#f0f0f0; --head:#fafafa; --logo:#fb923c; }
+
+  .t-e { --side:#0b2239; --side-ink:#c8d4e2; --side-on:#1b4a7a; --pri:#1b4a7a; --pri-dark:#133a61; --tint:#eaf1f8; --accent:#a15c00; --accent-tint:#fdf2e2;
+         --danger:#b42318; --danger-tint:#fdecec; --ok:#15803d; --ok-tint:#e7f5ec; --bg:#f3f5f8; --ink:#0f1b2d; --ink2:#33425c; --muted:#4f5b6e; --line:#dde3ea; --line2:#eef1f5; --head:#fafbfc; --logo:#d42b2b; }
+  .t-f { --side:#0e2a33; --side-ink:#c5d6db; --side-on:#0e5a6b; --pri:#0e5a6b; --pri-dark:#0a4654; --tint:#e5f1f3; --accent:#a16207; --accent-tint:#fcf3dc;
+         --danger:#b42318; --danger-tint:#fdecec; --ok:#15803d; --ok-tint:#e7f5ec; --bg:#f4f6f6; --ink:#102027; --ink2:#34474f; --muted:#4e6068; --line:#dde5e7; --line2:#eef2f3; --head:#fafbfb; --logo:#eab308; }
+  .t-g { --side:#ffffff; --side-ink:#374151; --side-on:#e8effd; --side-on-ink:#1d4ed8; --side-head:#111827; --side-line:#e5e7eb; --pri:#1d4ed8; --pri-dark:#1e40af; --tint:#e8effd; --accent:#b45309; --accent-tint:#fef3e2;
+         --danger:#b42318; --danger-tint:#fdecec; --ok:#15803d; --ok-tint:#e7f5ec; --bg:#f8fafc; --ink:#111827; --ink2:#374151; --muted:#4b5563; --line:#e5e7eb; --line2:#f1f5f9; --head:#f8fafc; --logo:#1d4ed8; }
+  .t-h { --side:#0b0f14; --side-ink:#a8b3c2; --side-on:#1e3a5f; --side-on-ink:#e6edf6; --pri:#4b8fd6; --pri-dark:#3a78bd; --pri-ink:#0b0f14; --tint:#16263a; --accent:#f0b35a; --accent-tint:#2d2414;
+         --danger:#f47067; --danger-tint:#3a1c1c; --ok:#57c785; --ok-tint:#15291e; --bg:#0f141a; --card:#161c24; --ink:#e6edf6; --ink2:#c3cdd9; --muted:#97a3b3; --line:#263040; --line2:#1e2632; --head:#1a212b; --inp-line:#334155; --logo:#4b8fd6; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: #dfe3e8; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #111827; }
+  h1 { font-size: 17px; margin: 0 0 4px; } .lead { margin: 0 0 16px; color: #4b5563; font-size: 12.5px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .opt h2 { font-size: 14px; margin: 0 0 2px; } .opt p { margin: 0 0 8px; font-size: 12px; color: #4b5563; }
+  .sw { display: flex; gap: 4px; margin: 0 0 8px; flex-wrap: wrap; }
+  .sw span { display: inline-flex; align-items: center; gap: 4px; font: 10.5px Consolas, monospace; background: var(--card, #fff); border: 1px solid #d5dbe2; border-radius: 5px; padding: 2px 6px 2px 2px; color: #374151; }
+  .sw i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0,0,0,.1); }
+
+  /* the screen */
+  .scr { display: grid; grid-template-columns: 150px 1fr; border-radius: 10px; overflow: hidden; border: 1px solid #c9d0d8; background: var(--bg); color: var(--ink); min-height: 520px; }
+  .sb { border-right: 1px solid var(--side-line, transparent); background: var(--side); color: var(--side-ink); padding: 10px 0; font-size: 12px; }
+  .sb .lg { display: flex; align-items: center; gap: 7px; padding: 2px 12px 12px; color: var(--side-head, #fff); font-weight: 700; }
+  .sb .lg i { width: 18px; height: 18px; border-radius: 5px; background: var(--logo); display: inline-block; }
+  .sb .gp { padding: 8px 12px 3px; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+  .sb .mi { padding: 6px 12px; } .sb .mi.on { background: var(--side-on); color: var(--side-on-ink, #fff); font-weight: 600; }
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .top { background: var(--card, #fff); border-bottom: 1px solid var(--line); padding: 8px 12px; display: flex; align-items: center; gap: 2px; }
+  .top .b { width: 46px; text-align: center; font-size: 10.5px; color: var(--pri); font-weight: 600; }
+  .top .b i { display: block; font-style: normal; font-size: 13px; } .top .b.cx { color: var(--danger); } .top .b.off { color: var(--muted); opacity: .55; }
+  .top .t { margin-left: auto; text-align: right; } .top .t small { display: block; font-size: 10.5px; color: var(--muted); } .top .t b { font-size: 14px; }
+  .bd { padding: 10px; display: grid; gap: 10px; }
+  .card { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 8px; }
+  .card h3 { margin: 0; padding: 7px 12px; font-size: 12.5px; background: var(--head); border-bottom: 1px solid var(--line2); border-radius: 8px 8px 0 0; }
+  .bar { display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line2); }
+  .find { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; color: var(--muted); font-size: 11.5px; width: 140px; }
+  .chips { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .chips span { padding: 4px 8px; font-size: 11.5px; color: var(--ink2); border-right: 1px solid var(--line2); }
+  .chips span:last-child { border-right: 0; } .chips .on { background: var(--pri); color: var(--pri-ink, #fff); font-weight: 600; }
+  .chips b { font-size: 10px; border-radius: 7px; padding: 0 5px; margin-left: 4px; background: var(--tint); color: var(--pri); }
+  .chips .on b { background: var(--card, #fff); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line2); }
+  td { padding: 6px 8px; font-size: 12px; border-bottom: 1px solid var(--line2); }
+  .r { text-align: right; } .amt { font: 600 12px Consolas, monospace; white-space: nowrap; }
+  a.no { color: var(--pri); font: 600 12px Consolas, monospace; text-decoration: underline; }
+  tr.sel td { background: var(--tint); } tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--pri); }
+  tr.bad td { background: var(--danger-tint); } tr.bad td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+  .st { font-size: 10.5px; font-weight: 700; border-radius: 9px; padding: 1px 7px; white-space: nowrap; }
+  .st.o { color: var(--accent); background: var(--accent-tint); } .st.p { color: var(--pri); background: var(--tint); }
+  .st.d { color: var(--ok); background: var(--ok-tint); } .st.c { color: var(--danger); background: var(--danger-tint); }
+  .ban { padding: 6px 10px; border-radius: 6px; font-size: 12px; border-left: 4px solid; }
+  .ban.w { color: var(--accent); background: var(--accent-tint); border-color: var(--accent); }
+  .ban.e { color: var(--danger); background: var(--danger-tint); border-color: var(--danger); }
+  .two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+  .fg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 8px 12px; }
+  label { display: block; font-size: 10.5px; font-weight: 600; color: var(--ink2); margin-bottom: 2px; } .req { color: var(--danger); }
+  .inp { border: 1px solid var(--inp-line, #c9d0d8); border-radius: 6px; padding: 4px 7px; font-size: 12px; background: var(--card, #fff); }
+  .inp.f { border-color: var(--pri); box-shadow: 0 0 0 2px var(--tint); }
+  .inp.err { border-color: var(--danger); }
+  .hint { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .btns { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line2); }
+  .btn { border: 1px solid var(--inp-line, #c9d0d8); border-radius: 6px; padding: 4px 10px; font-size: 12px; background: var(--card, #fff); color: var(--ink2); }
+  .btn.p { background: var(--pri); border-color: var(--pri); color: var(--pri-ink, #fff); font-weight: 600; } .btn.x { background: var(--danger); border-color: var(--danger); color: var(--pri-ink, #fff); font-weight: 600; }
+  .bal { padding: 6px 12px 8px; } .bal .big { font: 700 17px Consolas, monospace; }
+  .bal .row { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); padding: 2px 0; } .bal .row b { color: var(--ink); font-family: Consolas, monospace; }
+  .tg { font: 700 9.5px "Segoe UI", Arial, sans-serif; border-radius: 3px; padding: 0 4px; margin-left: 3px; vertical-align: 2px; }
+  .tg.dr { color: var(--pri); background: var(--tint); } .tg.cr { color: var(--ink2); background: var(--line2); }
+
+  /* phones */
+  .phones { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+  .ph { width: 390px; border-radius: 16px; overflow: hidden; border: 1px solid #c9d0d8; background: var(--bg); color: var(--ink); }
+  .ph .hd { background: var(--side); color: var(--side-head, #fff); border-bottom: 1px solid var(--side-line, transparent); padding: 9px 12px; display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; }
+  .ph .hd span { font-weight: 400; opacity: .8; }
+  .vc { display: flex; justify-content: space-between; gap: 8px; background: var(--card, #fff); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 7px 9px; }
+  .vc.sel { background: var(--tint); box-shadow: inset 3px 0 0 var(--pri); }
+  .vc small { display: block; font-size: 10.5px; color: var(--muted); margin: 2px 0; }
+  .ph .fab { margin: 6px 9px 10px; text-align: center; background: var(--pri); color: var(--pri-ink, #fff); border-radius: 8px; padding: 8px; font-weight: 600; font-size: 12.5px; }
+  .cap { font-weight: 700; font-size: 12px; color: #4b5563; margin: 26px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+</style>
+</head>
+<body>
+<h1>Finance: eight theme options</h1>
+<p class="lead">The same Delivery Note list and Sales Invoice form under each theme: sidebar, toolbar, filter chips, selected row, error row, warning and refusal bars, buttons, status chips and the customer card with Dr / Cr. Red is kept for errors only in every option. Flat colours, no gradients, glass or blobs. Phone 390px views are below.</p>
+
+<div class="grid">
+<!-- ===== A ===== -->
+<div class="opt"><h2>A · Slate + teal</h2><p>Calm and modern. Teal for actions and the selected row, amber for what needs attention.</p>
+<div class="sw"><span><i style="background:#1f2a37"></i>#1f2a37</span><span><i style="background:#0f766e"></i>#0f766e</span><span><i style="background:#e6f4f2"></i>#e6f4f2</span><span><i style="background:#b45309"></i>#b45309</span><span><i style="background:#b42318"></i>#b42318</span><span><i style="background:#f5f7f8"></i>#f5f7f8</span></div>
+<div class="scr t-a">
+  <div class="sb"><div class="lg"><i></i>Encryptz</div><div class="gp">Finance</div><div class="mi">Dashboard</div><div class="mi">Ledgers</div><div class="gp">Vouchers</div><div class="mi">Sales Invoice</div><div class="mi on">Delivery Note</div><div class="mi">Receipt</div><div class="mi">Purchase</div><div class="gp">Reports</div><div class="mi">Day book</div><div class="mi">Stock summary</div></div>
+  <div class="main">
+    <div class="top"><span class="b"><i>＋</i>New</span><span class="b off"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print</span><span class="b cx"><i>⊘</i>Cancel</span><span class="t"><small>Finance › Vouchers</small><b>Delivery Note</b></span></div>
+    <div class="bd">
+      <div class="card"><div class="bar"><span class="find">⌕ Find number…</span><span class="chips"><span class="on">Not invoiced<b>3</b></span><span>Part<b>1</b></span><span>Invoiced</span><span>All</span></span></div>
+        <table><tr><th>Date</th><th>Number</th><th>Customer</th><th class="r">Value</th><th>Status</th></tr>
+        <tr class="sel"><td>24-12-2026</td><td><a class="no">DC/0004</a></td><td>Joseph Engineering Works</td><td class="r amt">86,350.00</td><td><span class="st o">Not invoiced</span></td></tr>
+        <tr><td>24-12-2026</td><td><a class="no">DC/0003</a></td><td>Kerala Electricals Supply</td><td class="r amt">2,400.00</td><td><span class="st p">Part invoiced</span></td></tr>
+        <tr><td>23-12-2026</td><td><a class="no">DC/0002</a></td><td>Mary Thomas Clinic</td><td class="r amt">1,200.00</td><td><span class="st d">Invoiced</span></td></tr>
+        <tr><td>22-12-2026</td><td><a class="no">DC/0001</a></td><td>Al Noor Trading LLC</td><td class="r amt">640.00</td><td><span class="st c">Cancelled</span></td></tr></table></div>
+      <div class="ban w">⚠ HSN 8415: the rate 18% is not verified yet.</div>
+      <div class="ban e">Compressor relay: 7 is more than is left on DC/0001 (6).</div>
+      <div class="two">
+        <div class="card"><h3>Sales invoice · INV/26-27/0004</h3><div class="fg"><div><label>Customer <span class="req">*</span></label><div class="inp f">Joseph Engineering Works</div><div class="hint">CGST + SGST · Alt+O 2 DC lines</div></div><div><label>Qty <span class="req">*</span></label><div class="inp err amt">7</div><div class="hint">up to 6</div></div></div><div class="btns"><span class="btn p">Save Ctrl+A</span><span class="btn">Keep it</span><span class="btn x">Cancel</span></div></div>
+        <div class="card"><h3>Joseph Engineering Works</h3><div class="bal"><div class="big">6,79,680.00<span class="tg cr">Cr</span></div><div class="row"><span>This invoice</span><b>98,742.40<span class="tg dr">Dr</span></b></div><div class="row"><span>After saving</span><b>5,80,937.60<span class="tg cr">Cr</span></b></div></div></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<!-- ===== B ===== -->
+<div class="opt"><h2>B · Ledger green</h2><p>Classic books-of-account feel on a paper background. Green for actions, rust for attention.</p>
+<div class="sw"><span><i style="background:#14281d"></i>#14281d</span><span><i style="background:#1d6b47"></i>#1d6b47</span><span><i style="background:#e8f3ec"></i>#e8f3ec</span><span><i style="background:#c2410c"></i>#c2410c</span><span><i style="background:#b42318"></i>#b42318</span><span><i style="background:#f6f6f2"></i>#f6f6f2</span></div>
+<div class="scr t-b">
+  <div class="sb"><div class="lg"><i></i>Encryptz</div><div class="gp">Finance</div><div class="mi">Dashboard</div><div class="mi">Ledgers</div><div class="gp">Vouchers</div><div class="mi">Sales Invoice</div><div class="mi on">Delivery Note</div><div class="mi">Receipt</div><div class="mi">Purchase</div><div class="gp">Reports</div><div class="mi">Day book</div><div class="mi">Stock summary</div></div>
+  <div class="main">
+    <div class="top"><span class="b"><i>＋</i>New</span><span class="b off"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print</span><span class="b cx"><i>⊘</i>Cancel</span><span class="t"><small>Finance › Vouchers</small><b>Delivery Note</b></span></div>
+    <div class="bd">
+      <div class="card"><div class="bar"><span class="find">⌕ Find number…</span><span class="chips"><span class="on">Not invoiced<b>3</b></span><span>Part<b>1</b></span><span>Invoiced</span><span>All</span></span></div>
+        <table><tr><th>Date</th><th>Number</th><th>Customer</th><th class="r">Value</th><th>Status</th></tr>
+        <tr class="sel"><td>24-12-2026</td><td><a class="no">DC/0004</a></td><td>Joseph Engineering Works</td><td class="r amt">86,350.00</td><td><span class="st o">Not invoiced</span></td></tr>
+        <tr><td>24-12-2026</td><td><a class="no">DC/0003</a></td><td>Kerala Electricals Supply</td><td class="r amt">2,400.00</td><td><span class="st p">Part invoiced</span></td></tr>
+        <tr><td>23-12-2026</td><td><a class="no">DC/0002</a></td><td>Mary Thomas Clinic</td><td class="r amt">1,200.00</td><td><span class="st d">Invoiced</span></td></tr>
+        <tr><td>22-12-2026</td><td><a class="no">DC/0001</a></td><td>Al Noor Trading LLC</td><td class="r amt">640.00</td><td><span class="st c">Cancelled</span></td></tr></table></div>
+      <div class="ban w">⚠ HSN 8415: the rate 18% is not verified yet.</div>
+      <div class="ban e">Compressor relay: 7 is more than is left on DC/0001 (6).</div>
+      <div class="two">
+        <div class="card"><h3>Sales invoice · INV/26-27/0004</h3><div class="fg"><div><label>Customer <span class="req">*</span></label><div class="inp f">Joseph Engineering Works</div><div class="hint">CGST + SGST · Alt+O 2 DC lines</div></div><div><label>Qty <span class="req">*</span></label><div class="inp err amt">7</div><div class="hint">up to 6</div></div></div><div class="btns"><span class="btn p">Save Ctrl+A</span><span class="btn">Keep it</span><span class="btn x">Cancel</span></div></div>
+        <div class="card"><h3>Joseph Engineering Works</h3><div class="bal"><div class="big">6,79,680.00<span class="tg cr">Cr</span></div><div class="row"><span>This invoice</span><b>98,742.40<span class="tg dr">Dr</span></b></div><div class="row"><span>After saving</span><b>5,80,937.60<span class="tg cr">Cr</span></b></div></div></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<!-- ===== C ===== -->
+<div class="opt"><h2>C · Indigo + warm grey</h2><p>Crisp, product-like. Indigo for actions on warm neutral greys, rose for attention.</p>
+<div class="sw"><span><i style="background:#1e1b4b"></i>#1e1b4b</span><span><i style="background:#4338ca"></i>#4338ca</span><span><i style="background:#eef0fd"></i>#eef0fd</span><span><i style="background:#be123c"></i>#be123c</span><span><i style="background:#b42318"></i>#b42318</span><span><i style="background:#f7f7f5"></i>#f7f7f5</span></div>
+<div class="scr t-c">
+  <div class="sb"><div class="lg"><i></i>Encryptz</div><div class="gp">Finance</div><div class="mi">Dashboard</div><div class="mi">Ledgers</div><div class="gp">Vouchers</div><div class="mi">Sales Invoice</div><div class="mi on">Delivery Note</div><div class="mi">Receipt</div><div class="mi">Purchase</div><div class="gp">Reports</div><div class="mi">Day book</div><div class="mi">Stock summary</div></div>
+  <div class="main">
+    <div class="top"><span class="b"><i>＋</i>New</span><span class="b off"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print</span><span class="b cx"><i>⊘</i>Cancel</span><span class="t"><small>Finance › Vouchers</small><b>Delivery Note</b></span></div>
+    <div class="bd">
+      <div class="card"><div class="bar"><span class="find">⌕ Find number…</span><span class="chips"><span class="on">Not invoiced<b>3</b></span><span>Part<b>1</b></span><span>Invoiced</span><span>All</span></span></div>
+        <table><tr><th>Date</th><th>Number</th><th>Customer</th><th class="r">Value</th><th>Status</th></tr>
+        <tr class="sel"><td>24-12-2026</td><td><a class="no">DC/0004</a></td><td>Joseph Engineering Works</td><td class="r amt">86,350.00</td><td><span class="st o">Not invoiced</span></td></tr>
+        <tr><td>24-12-2026</td><td><a class="no">DC/0003</a></td><td>Kerala Electricals Supply</td><td class="r amt">2,400.00</td><td><span class="st p">Part invoiced</span></td></tr>
+        <tr><td>23-12-2026</td><td><a class="no">DC/0002</a></td><td>Mary Thomas Clinic</td><td class="r amt">1,200.00</td><td><span class="st d">Invoiced</span></td></tr>
+        <tr><td>22-12-2026</td><td><a class="no">DC/0001</a></td><td>Al Noor Trading LLC</td><td class="r amt">640.00</td><td><span class="st c">Cancelled</span></td></tr></table></div>
+      <div class="ban w">⚠ HSN 8415: the rate 18% is not verified yet.</div>
+      <div class="ban e">Compressor relay: 7 is more than is left on DC/0001 (6).</div>
+      <div class="two">
+        <div class="card"><h3>Sales invoice · INV/26-27/0004</h3><div class="fg"><div><label>Customer <span class="req">*</span></label><div class="inp f">Joseph Engineering Works</div><div class="hint">CGST + SGST · Alt+O 2 DC lines</div></div><div><label>Qty <span class="req">*</span></label><div class="inp err amt">7</div><div class="hint">up to 6</div></div></div><div class="btns"><span class="btn p">Save Ctrl+A</span><span class="btn">Keep it</span><span class="btn x">Cancel</span></div></div>
+        <div class="card"><h3>Joseph Engineering Works</h3><div class="bal"><div class="big">6,79,680.00<span class="tg cr">Cr</span></div><div class="row"><span>This invoice</span><b>98,742.40<span class="tg dr">Dr</span></b></div><div class="row"><span>After saving</span><b>5,80,937.60<span class="tg cr">Cr</span></b></div></div></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<!-- ===== D ===== -->
+<div class="opt"><h2>D · Graphite + orange</h2><p>Strong and warm. Neutral graphite with burnt-orange actions, blue for attention.</p>
+<div class="sw"><span><i style="background:#1f2125"></i>#1f2125</span><span><i style="background:#c2410c"></i>#c2410c</span><span><i style="background:#fdf0e8"></i>#fdf0e8</span><span><i style="background:#1d4ed8"></i>#1d4ed8</span><span><i style="background:#b42318"></i>#b42318</span><span><i style="background:#f6f6f6"></i>#f6f6f6</span></div>
+<div class="scr t-d">
+  <div class="sb"><div class="lg"><i></i>Encryptz</div><div class="gp">Finance</div><div class="mi">Dashboard</div><div class="mi">Ledgers</div><div class="gp">Vouchers</div><div class="mi">Sales Invoice</div><div class="mi on">Delivery Note</div><div class="mi">Receipt</div><div class="mi">Purchase</div><div class="gp">Reports</div><div class="mi">Day book</div><div class="mi">Stock summary</div></div>
+  <div class="main">
+    <div class="top"><span class="b"><i>＋</i>New</span><span class="b off"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print</span><span class="b cx"><i>⊘</i>Cancel</span><span class="t"><small>Finance › Vouchers</small><b>Delivery Note</b></span></div>
+    <div class="bd">
+      <div class="card"><div class="bar"><span class="find">⌕ Find number…</span><span class="chips"><span class="on">Not invoiced<b>3</b></span><span>Part<b>1</b></span><span>Invoiced</span><span>All</span></span></div>
+        <table><tr><th>Date</th><th>Number</th><th>Customer</th><th class="r">Value</th><th>Status</th></tr>
+        <tr class="sel"><td>24-12-2026</td><td><a class="no">DC/0004</a></td><td>Joseph Engineering Works</td><td class="r amt">86,350.00</td><td><span class="st o">Not invoiced</span></td></tr>
+        <tr><td>24-12-2026</td><td><a class="no">DC/0003</a></td><td>Kerala Electricals Supply</td><td class="r amt">2,400.00</td><td><span class="st p">Part invoiced</span></td></tr>
+        <tr><td>23-12-2026</td><td><a class="no">DC/0002</a></td><td>Mary Thomas Clinic</td><td class="r amt">1,200.00</td><td><span class="st d">Invoiced</span></td></tr>
+        <tr><td>22-12-2026</td><td><a class="no">DC/0001</a></td><td>Al Noor Trading LLC</td><td class="r amt">640.00</td><td><span class="st c">Cancelled</span></td></tr></table></div>
+      <div class="ban w">⚠ HSN 8415: the rate 18% is not verified yet.</div>
+      <div class="ban e">Compressor relay: 7 is more than is left on DC/0001 (6).</div>
+      <div class="two">
+        <div class="card"><h3>Sales invoice · INV/26-27/0004</h3><div class="fg"><div><label>Customer <span class="req">*</span></label><div class="inp f">Joseph Engineering Works</div><div class="hint">CGST + SGST · Alt+O 2 DC lines</div></div><div><label>Qty <span class="req">*</span></label><div class="inp err amt">7</div><div class="hint">up to 6</div></div></div><div class="btns"><span class="btn p">Save Ctrl+A</span><span class="btn">Keep it</span><span class="btn x">Cancel</span></div></div>
+        <div class="card"><h3>Joseph Engineering Works</h3><div class="bal"><div class="big">6,79,680.00<span class="tg cr">Cr</span></div><div class="row"><span>This invoice</span><b>98,742.40<span class="tg dr">Dr</span></b></div><div class="row"><span>After saving</span><b>5,80,937.60<span class="tg cr">Cr</span></b></div></div></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+<!-- ===== E ===== -->
+<div class="opt"><h2>E · Navy refresh</h2><p>Keeps the brand navy and red logo, but darker sidebar, lighter page and amber for attention. Closest to today.</p>
+<div class="sw"><span><i style="background:#0b2239"></i>#0b2239</span><span><i style="background:#1b4a7a"></i>#1b4a7a</span><span><i style="background:#eaf1f8"></i>#eaf1f8</span><span><i style="background:#a15c00"></i>#a15c00</span><span><i style="background:#b42318"></i>#b42318</span><span><i style="background:#f3f5f8"></i>#f3f5f8</span></div>
+<div class="scr t-e">
+  <div class="sb"><div class="lg"><i></i>Encryptz</div><div class="gp">Finance</div><div class="mi">Dashboard</div><div class="mi">Ledgers</div><div class="gp">Vouchers</div><div class="mi">Sales Invoice</div><div class="mi on">Delivery Note</div><div class="mi">Receipt</div><div class="mi">Purchase</div><div class="gp">Reports</div><div class="mi">Day book</div><div class="mi">Stock summary</div></div>
+  <div class="main">
+    <div class="top"><span class="b"><i>＋</i>New</span><span class="b off"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print</span><span class="b cx"><i>⊘</i>Cancel</span><span class="t"><small>Finance › Vouchers</small><b>Delivery Note</b></span></div>
+    <div class="bd">
+      <div class="card"><div class="bar"><span class="find">⌕ Find number…</span><span class="chips"><span class="on">Not invoiced<b>3</b></span><span>Part<b>1</b></span><span>Invoiced</span><span>All</span></span></div>
+        <table><tr><th>Date</th><th>Number</th><th>Customer</th><th class="r">Value</th><th>Status</th></tr>
+        <tr class="sel"><td>24-12-2026</td><td><a class="no">DC/0004</a></td><td>Joseph Engineering Works</td><td class="r amt">86,350.00</td><td><span class="st o">Not invoiced</span></td></tr>
+        <tr><td>24-12-2026</td><td><a class="no">DC/0003</a></td><td>Kerala Electricals Supply</td><td class="r amt">2,400.00</td><td><span class="st p">Part invoiced</span></td></tr>
+        <tr><td>23-12-2026</td><td><a class="no">DC/0002</a></td><td>Mary Thomas Clinic</td><td class="r amt">1,200.00</td><td><span class="st d">Invoiced</span></td></tr>
+        <tr><td>22-12-2026</td><td><a class="no">DC/0001</a></td><td>Al Noor Trading LLC</td><td class="r amt">640.00</td><td><span class="st c">Cancelled</span></td></tr></table></div>
+      <div class="ban w">⚠ HSN 8415: the rate 18% is not verified yet.</div>
+      <div class="ban e">Compressor relay: 7 is more than is left on DC/0001 (6).</div>
+      <div class="two">
+        <div class="card"><h3>Sales invoice · INV/26-27/0004</h3><div class="fg"><div><label>Customer <span class="req">*</span></label><div class="inp f">Joseph Engineering Works</div><div class="hint">CGST + SGST · Alt+O 2 DC lines</div></div><div><label>Qty <span class="req">*</span></label><div class="inp err amt">7</div><div class="hint">up to 6</div></div></div><div class="btns"><span class="btn p">Save Ctrl+A</span><span class="btn">Keep it</span><span class="btn x">Cancel</span></div></div>
+        <div class="card"><h3>Joseph Engineering Works</h3><div class="bal"><div class="big">6,79,680.00<span class="tg cr">Cr</span></div><div class="row"><span>This invoice</span><b>98,742.40<span class="tg dr">Dr</span></b></div><div class="row"><span>After saving</span><b>5,80,937.60<span class="tg cr">Cr</span></b></div></div></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<!-- ===== F ===== -->
+<div class="opt"><h2>F · Petrol + mustard</h2><p>Deep petrol blue-green with a mustard accent. Serious, not cold.</p>
+<div class="sw"><span><i style="background:#0e2a33"></i>#0e2a33</span><span><i style="background:#0e5a6b"></i>#0e5a6b</span><span><i style="background:#e5f1f3"></i>#e5f1f3</span><span><i style="background:#a16207"></i>#a16207</span><span><i style="background:#b42318"></i>#b42318</span><span><i style="background:#f4f6f6"></i>#f4f6f6</span></div>
+<div class="scr t-f">
+  <div class="sb"><div class="lg"><i></i>Encryptz</div><div class="gp">Finance</div><div class="mi">Dashboard</div><div class="mi">Ledgers</div><div class="gp">Vouchers</div><div class="mi">Sales Invoice</div><div class="mi on">Delivery Note</div><div class="mi">Receipt</div><div class="mi">Purchase</div><div class="gp">Reports</div><div class="mi">Day book</div><div class="mi">Stock summary</div></div>
+  <div class="main">
+    <div class="top"><span class="b"><i>＋</i>New</span><span class="b off"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print</span><span class="b cx"><i>⊘</i>Cancel</span><span class="t"><small>Finance › Vouchers</small><b>Delivery Note</b></span></div>
+    <div class="bd">
+      <div class="card"><div class="bar"><span class="find">⌕ Find number…</span><span class="chips"><span class="on">Not invoiced<b>3</b></span><span>Part<b>1</b></span><span>Invoiced</span><span>All</span></span></div>
+        <table><tr><th>Date</th><th>Number</th><th>Customer</th><th class="r">Value</th><th>Status</th></tr>
+        <tr class="sel"><td>24-12-2026</td><td><a class="no">DC/0004</a></td><td>Joseph Engineering Works</td><td class="r amt">86,350.00</td><td><span class="st o">Not invoiced</span></td></tr>
+        <tr><td>24-12-2026</td><td><a class="no">DC/0003</a></td><td>Kerala Electricals Supply</td><td class="r amt">2,400.00</td><td><span class="st p">Part invoiced</span></td></tr>
+        <tr><td>23-12-2026</td><td><a class="no">DC/0002</a></td><td>Mary Thomas Clinic</td><td class="r amt">1,200.00</td><td><span class="st d">Invoiced</span></td></tr>
+        <tr><td>22-12-2026</td><td><a class="no">DC/0001</a></td><td>Al Noor Trading LLC</td><td class="r amt">640.00</td><td><span class="st c">Cancelled</span></td></tr></table></div>
+      <div class="ban w">⚠ HSN 8415: the rate 18% is not verified yet.</div>
+      <div class="ban e">Compressor relay: 7 is more than is left on DC/0001 (6).</div>
+      <div class="two">
+        <div class="card"><h3>Sales invoice · INV/26-27/0004</h3><div class="fg"><div><label>Customer <span class="req">*</span></label><div class="inp f">Joseph Engineering Works</div><div class="hint">CGST + SGST · Alt+O 2 DC lines</div></div><div><label>Qty <span class="req">*</span></label><div class="inp err amt">7</div><div class="hint">up to 6</div></div></div><div class="btns"><span class="btn p">Save Ctrl+A</span><span class="btn">Keep it</span><span class="btn x">Cancel</span></div></div>
+        <div class="card"><h3>Joseph Engineering Works</h3><div class="bal"><div class="big">6,79,680.00<span class="tg cr">Cr</span></div><div class="row"><span>This invoice</span><b>98,742.40<span class="tg dr">Dr</span></b></div><div class="row"><span>After saving</span><b>5,80,937.60<span class="tg cr">Cr</span></b></div></div></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<!-- ===== G ===== -->
+<div class="opt"><h2>G · Light sidebar + blue</h2><p>White sidebar and bright blue actions. Very open and airy, like modern SaaS tools.</p>
+<div class="sw"><span><i style="background:#ffffff"></i>#ffffff</span><span><i style="background:#1d4ed8"></i>#1d4ed8</span><span><i style="background:#e8effd"></i>#e8effd</span><span><i style="background:#b45309"></i>#b45309</span><span><i style="background:#b42318"></i>#b42318</span><span><i style="background:#f8fafc"></i>#f8fafc</span></div>
+<div class="scr t-g">
+  <div class="sb"><div class="lg"><i></i>Encryptz</div><div class="gp">Finance</div><div class="mi">Dashboard</div><div class="mi">Ledgers</div><div class="gp">Vouchers</div><div class="mi">Sales Invoice</div><div class="mi on">Delivery Note</div><div class="mi">Receipt</div><div class="mi">Purchase</div><div class="gp">Reports</div><div class="mi">Day book</div><div class="mi">Stock summary</div></div>
+  <div class="main">
+    <div class="top"><span class="b"><i>＋</i>New</span><span class="b off"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print</span><span class="b cx"><i>⊘</i>Cancel</span><span class="t"><small>Finance › Vouchers</small><b>Delivery Note</b></span></div>
+    <div class="bd">
+      <div class="card"><div class="bar"><span class="find">⌕ Find number…</span><span class="chips"><span class="on">Not invoiced<b>3</b></span><span>Part<b>1</b></span><span>Invoiced</span><span>All</span></span></div>
+        <table><tr><th>Date</th><th>Number</th><th>Customer</th><th class="r">Value</th><th>Status</th></tr>
+        <tr class="sel"><td>24-12-2026</td><td><a class="no">DC/0004</a></td><td>Joseph Engineering Works</td><td class="r amt">86,350.00</td><td><span class="st o">Not invoiced</span></td></tr>
+        <tr><td>24-12-2026</td><td><a class="no">DC/0003</a></td><td>Kerala Electricals Supply</td><td class="r amt">2,400.00</td><td><span class="st p">Part invoiced</span></td></tr>
+        <tr><td>23-12-2026</td><td><a class="no">DC/0002</a></td><td>Mary Thomas Clinic</td><td class="r amt">1,200.00</td><td><span class="st d">Invoiced</span></td></tr>
+        <tr><td>22-12-2026</td><td><a class="no">DC/0001</a></td><td>Al Noor Trading LLC</td><td class="r amt">640.00</td><td><span class="st c">Cancelled</span></td></tr></table></div>
+      <div class="ban w">⚠ HSN 8415: the rate 18% is not verified yet.</div>
+      <div class="ban e">Compressor relay: 7 is more than is left on DC/0001 (6).</div>
+      <div class="two">
+        <div class="card"><h3>Sales invoice · INV/26-27/0004</h3><div class="fg"><div><label>Customer <span class="req">*</span></label><div class="inp f">Joseph Engineering Works</div><div class="hint">CGST + SGST · Alt+O 2 DC lines</div></div><div><label>Qty <span class="req">*</span></label><div class="inp err amt">7</div><div class="hint">up to 6</div></div></div><div class="btns"><span class="btn p">Save Ctrl+A</span><span class="btn">Keep it</span><span class="btn x">Cancel</span></div></div>
+        <div class="card"><h3>Joseph Engineering Works</h3><div class="bal"><div class="big">6,79,680.00<span class="tg cr">Cr</span></div><div class="row"><span>This invoice</span><b>98,742.40<span class="tg dr">Dr</span></b></div><div class="row"><span>After saving</span><b>5,80,937.60<span class="tg cr">Cr</span></b></div></div></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<!-- ===== H ===== -->
+<div class="opt"><h2>H · Dark mode</h2><p>Dark screens for long evening work. Could be a second choice beside a light theme.</p>
+<div class="sw"><span><i style="background:#0b0f14"></i>#0b0f14</span><span><i style="background:#4b8fd6"></i>#4b8fd6</span><span><i style="background:#16263a"></i>#16263a</span><span><i style="background:#f0b35a"></i>#f0b35a</span><span><i style="background:#f47067"></i>#f47067</span><span><i style="background:#0f141a"></i>#0f141a</span></div>
+<div class="scr t-h">
+  <div class="sb"><div class="lg"><i></i>Encryptz</div><div class="gp">Finance</div><div class="mi">Dashboard</div><div class="mi">Ledgers</div><div class="gp">Vouchers</div><div class="mi">Sales Invoice</div><div class="mi on">Delivery Note</div><div class="mi">Receipt</div><div class="mi">Purchase</div><div class="gp">Reports</div><div class="mi">Day book</div><div class="mi">Stock summary</div></div>
+  <div class="main">
+    <div class="top"><span class="b"><i>＋</i>New</span><span class="b off"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print</span><span class="b cx"><i>⊘</i>Cancel</span><span class="t"><small>Finance › Vouchers</small><b>Delivery Note</b></span></div>
+    <div class="bd">
+      <div class="card"><div class="bar"><span class="find">⌕ Find number…</span><span class="chips"><span class="on">Not invoiced<b>3</b></span><span>Part<b>1</b></span><span>Invoiced</span><span>All</span></span></div>
+        <table><tr><th>Date</th><th>Number</th><th>Customer</th><th class="r">Value</th><th>Status</th></tr>
+        <tr class="sel"><td>24-12-2026</td><td><a class="no">DC/0004</a></td><td>Joseph Engineering Works</td><td class="r amt">86,350.00</td><td><span class="st o">Not invoiced</span></td></tr>
+        <tr><td>24-12-2026</td><td><a class="no">DC/0003</a></td><td>Kerala Electricals Supply</td><td class="r amt">2,400.00</td><td><span class="st p">Part invoiced</span></td></tr>
+        <tr><td>23-12-2026</td><td><a class="no">DC/0002</a></td><td>Mary Thomas Clinic</td><td class="r amt">1,200.00</td><td><span class="st d">Invoiced</span></td></tr>
+        <tr><td>22-12-2026</td><td><a class="no">DC/0001</a></td><td>Al Noor Trading LLC</td><td class="r amt">640.00</td><td><span class="st c">Cancelled</span></td></tr></table></div>
+      <div class="ban w">⚠ HSN 8415: the rate 18% is not verified yet.</div>
+      <div class="ban e">Compressor relay: 7 is more than is left on DC/0001 (6).</div>
+      <div class="two">
+        <div class="card"><h3>Sales invoice · INV/26-27/0004</h3><div class="fg"><div><label>Customer <span class="req">*</span></label><div class="inp f">Joseph Engineering Works</div><div class="hint">CGST + SGST · Alt+O 2 DC lines</div></div><div><label>Qty <span class="req">*</span></label><div class="inp err amt">7</div><div class="hint">up to 6</div></div></div><div class="btns"><span class="btn p">Save Ctrl+A</span><span class="btn">Keep it</span><span class="btn x">Cancel</span></div></div>
+        <div class="card"><h3>Joseph Engineering Works</h3><div class="bal"><div class="big">6,79,680.00<span class="tg cr">Cr</span></div><div class="row"><span>This invoice</span><b>98,742.40<span class="tg dr">Dr</span></b></div><div class="row"><span>After saving</span><b>5,80,937.60<span class="tg cr">Cr</span></b></div></div></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+</div>
+
+<div class="cap">Phone 390px: the list as cards</div>
+<div class="phones">
+  <div class="ph t-a"><div class="hd">A · Delivery Note<span>4 DC</span></div><div class="vc sel"><span><b>DC/0004 · Joseph Engineering</b><small>24-12-2026 · stock out</small><span class="st o">Not invoiced</span></span><span class="amt">86,350.00</span></div><div class="vc"><span><b>DC/0003 · Kerala Electricals</b><small>24-12-2026 · challan</small><span class="st p">Part invoiced</span></span><span class="amt">2,400.00</span></div><div class="fab">＋ New delivery note</div></div>
+  <div class="ph t-b"><div class="hd">B · Delivery Note<span>4 DC</span></div><div class="vc sel"><span><b>DC/0004 · Joseph Engineering</b><small>24-12-2026 · stock out</small><span class="st o">Not invoiced</span></span><span class="amt">86,350.00</span></div><div class="vc"><span><b>DC/0003 · Kerala Electricals</b><small>24-12-2026 · challan</small><span class="st p">Part invoiced</span></span><span class="amt">2,400.00</span></div><div class="fab">＋ New delivery note</div></div>
+  <div class="ph t-c"><div class="hd">C · Delivery Note<span>4 DC</span></div><div class="vc sel"><span><b>DC/0004 · Joseph Engineering</b><small>24-12-2026 · stock out</small><span class="st o">Not invoiced</span></span><span class="amt">86,350.00</span></div><div class="vc"><span><b>DC/0003 · Kerala Electricals</b><small>24-12-2026 · challan</small><span class="st p">Part invoiced</span></span><span class="amt">2,400.00</span></div><div class="fab">＋ New delivery note</div></div>
+  <div class="ph t-d"><div class="hd">D · Delivery Note<span>4 DC</span></div><div class="vc sel"><span><b>DC/0004 · Joseph Engineering</b><small>24-12-2026 · stock out</small><span class="st o">Not invoiced</span></span><span class="amt">86,350.00</span></div><div class="vc"><span><b>DC/0003 · Kerala Electricals</b><small>24-12-2026 · challan</small><span class="st p">Part invoiced</span></span><span class="amt">2,400.00</span></div><div class="fab">＋ New delivery note</div></div>
+  <div class="ph t-e"><div class="hd">E · Delivery Note<span>4 DC</span></div><div class="vc sel"><span><b>DC/0004 · Joseph Engineering</b><small>24-12-2026 · stock out</small><span class="st o">Not invoiced</span></span><span class="amt">86,350.00</span></div><div class="vc"><span><b>DC/0003 · Kerala Electricals</b><small>24-12-2026 · challan</small><span class="st p">Part invoiced</span></span><span class="amt">2,400.00</span></div><div class="fab">＋ New delivery note</div></div>
+  <div class="ph t-f"><div class="hd">F · Delivery Note<span>4 DC</span></div><div class="vc sel"><span><b>DC/0004 · Joseph Engineering</b><small>24-12-2026 · stock out</small><span class="st o">Not invoiced</span></span><span class="amt">86,350.00</span></div><div class="vc"><span><b>DC/0003 · Kerala Electricals</b><small>24-12-2026 · challan</small><span class="st p">Part invoiced</span></span><span class="amt">2,400.00</span></div><div class="fab">＋ New delivery note</div></div>
+  <div class="ph t-g"><div class="hd">G · Delivery Note<span>4 DC</span></div><div class="vc sel"><span><b>DC/0004 · Joseph Engineering</b><small>24-12-2026 · stock out</small><span class="st o">Not invoiced</span></span><span class="amt">86,350.00</span></div><div class="vc"><span><b>DC/0003 · Kerala Electricals</b><small>24-12-2026 · challan</small><span class="st p">Part invoiced</span></span><span class="amt">2,400.00</span></div><div class="fab">＋ New delivery note</div></div>
+  <div class="ph t-h"><div class="hd">H · Delivery Note<span>4 DC</span></div><div class="vc sel"><span><b>DC/0004 · Joseph Engineering</b><small>24-12-2026 · stock out</small><span class="st o">Not invoiced</span></span><span class="amt">86,350.00</span></div><div class="vc"><span><b>DC/0003 · Kerala Electricals</b><small>24-12-2026 · challan</small><span class="st p">Part invoiced</span></span><span class="amt">2,400.00</span></div><div class="fab">＋ New delivery note</div></div>
+</div>
+</body>
+</html>
