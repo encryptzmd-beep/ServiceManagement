@@ -69,6 +69,16 @@ describe('FinanceItemsComponent', () => {
     expect(el(f).querySelector('.side2')!.textContent).toContain('Product');
   });
 
+  it('each row carries its group under the name and the full name as a tooltip, for a narrow list', () => {
+    const f = create();
+    const r = el(f).querySelector('.r:nth-child(3) .c-name')! as HTMLElement;
+    expect(r.querySelector('.grp-s')!.textContent).toBe('Primary');
+    expect(r.title).toBe('AC service visit');
+    // the heading and the rows leave out the same columns: they carry the same class names
+    const cls = (q: string) => [...el(f).querySelectorAll(q)].map(n => [...n.classList].find(c => c.startsWith('c-')));
+    expect(cls('.head > span')).toEqual(cls('.r:nth-child(1) > span'));
+  });
+
   it('the chips, the group and find ask the API again', async () => {
     const f = create();
     const c = f.componentInstance;

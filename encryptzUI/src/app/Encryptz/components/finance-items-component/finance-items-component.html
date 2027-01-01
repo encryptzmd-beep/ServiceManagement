@@ -48,15 +48,15 @@
             <button type="button" class="btn sm xl" (click)="onExcel()"><span class="material-icons" aria-hidden="true">download</span> Excel</button>
           </div>
           <div class="head" aria-hidden="true">
-            <span>Code</span><span>Name</span><span>Group</span><span>Unit</span><span>HSN/SAC</span><span>GST today</span>
-            <span class="num">Stock</span><span class="num">Sales rate</span><span class="num">MRP</span><span>Source</span>
+            <span class="c-code">Code</span><span class="c-name">Name</span><span class="c-grp">Group</span><span class="c-unit">Unit</span><span class="c-hsn">HSN/SAC</span><span class="c-gst">GST today</span>
+            <span class="c-stk num">Stock</span><span class="c-rate num">Sales rate</span><span class="c-mrp num">MRP</span><span class="c-src">Source</span>
           </div>
           <div class="rows" role="listbox" aria-label="Items">
             @for (r of rows(); track r.itemId) {
               <div class="r" role="option" tabindex="-1" [class.sel]="r.itemId === selectedId()" [class.inactive]="!r.isActive"
                    [attr.aria-selected]="r.itemId === selectedId()" (click)="select(r.itemId)" (dblclick)="onEdit()">
                 <span class="c-code mono">{{ r.code || '—' }}</span>
-                <span class="c-name"><b>{{ r.name }}</b>@if (!r.isActive) { <span class="off-t">inactive</span> }</span>
+                <span class="c-name" [title]="r.name"><b>{{ r.name }}</b>@if (!r.isActive) { <span class="off-t">inactive</span> }<small class="grp-s">{{ r.groupName || 'Primary' }}</small></span>
                 <span class="c-grp muted">{{ r.groupName || 'Primary' }}</span>
                 <span class="c-unit">{{ r.unitSymbol }}</span>
                 <span class="c-hsn mono">{{ r.hsnCode || '—' }}</span>

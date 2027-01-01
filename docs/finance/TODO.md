@@ -408,3 +408,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2027-01-01: page 59 Approvals: one list of every voucher that waits; payments, purchases and journals wait outside the books; the switch in Finance Settings works (ProjectDB 137).
 - 2027-01-01: page 60 Gateway: the first page of Finance, with figures, warnings, voucher keys and the last vouchers (no script).
 - 2027-01-01: this list brought up to date: marks of M0 to M2 checked against the code, progress table counted again. Page 61 Search everything: one box for ledgers, items, serial numbers, vouchers and pages (ProjectDB 138).
+- 2027-01-01: page 23 Items: the columns of the list follow its width, so the names are readable on a laptop (no script).

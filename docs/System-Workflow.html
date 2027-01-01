@@ -2891,6 +2891,7 @@
     <li>When the tenant does not use Finance, or the product has no item yet, nothing is shown.</li>
   </ul>
   <p>Print (Alt+P): the items as listed, inside the tenant letterhead.</p>
+  <p>The columns follow the room the list has, so the name always stays readable. A wide screen shows all ten columns. With less room the group moves under the name and MRP leaves the list; with still less (the menu kept open, or a small laptop) HSN/SAC and Source leave too, then Unit and Stock. What is not in the list is in the panel of the chosen item. Pointing at a name shows it in full.</p>
   <p class="muted">Phone: each item is a card (name and rate, code and GST, group and source); the form opens above the list.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Finance Settings › Inventory as the owner: the card shows the products, spare parts and "waiting for an item"; Create items asks, then the waiting count is 0 and Finance › Masters › Items lists them with groups from the categories.</li>
@@ -2903,6 +2904,7 @@
     <li>A second item with a taken name, code or barcode, Track expiry without Track batch, or a factor of 0: refused with the reason under the form.</li>
     <li>Deactivate a linked item: asked first, and the product shows Inactive too.</li>
     <li>A user with View only on Finance Items: Read only; New and Edit are off.</li>
+    <li>On a 1440px screen: the names are readable, each with its group under it; MRP is in the panel. Press Expand in the menu: HSN/SAC and Source leave the list and the names are still readable. On a 1900px screen all ten columns are there. Print and Excel have the same columns as always.</li>
     <li>Phone (390px): items are cards; New opens the form on top; the HSN picker fits the screen.</li>
     <li>Type an HSN in full (8415 or 84.15) without picking it and leave the box: it is taken. Type one that is not in the list and save: refused with the code named.</li>
     <li>Deactivate an item with stock: the question names the stock and the branch. The panel shows "Stock now" (all branches) and "Opening stock".</li>
@@ -5599,6 +5601,7 @@
     <tr><td>2027-01-01</td><td>Finance › Audit › Approvals (new page; tenant script 137): every voucher that waits for approval in one list: approve, or send back with a reason; the person who entered it corrects or withdraws it. Rules can now be for Purchase, Payment and Journal besides Purchase Order; these three stay out of the books (no number, posting or stock) until they are approved, and a change of a posted voucher waits while the books keep the old one. The number waiting shows on the Finance menu. The Approvals switch in Finance Settings now works: when it is off no voucher waits (before, a purchase order waited even then). The list of roles in a rule, and in a number series, was empty and now has the roles of the tenant. No new right.</td></tr>
     <tr><td>2027-01-01</td><td>Finance › Gateway (new page, Alt+G): the first page of Finance, in place of Finance Settings. Cash, bank, to receive and to pay, each as in its report; what needs attention (cash below zero, openings, approvals, overdue bills, recurring, items to buy, expiry, stock cost); the voucher keys; the last vouchers entered. A person sees only what they have the right for. No new right and no script.</td></tr>
     <tr><td>2027-01-01</td><td>Finance › Search everything (new, Ctrl+K on any Finance page; tenant script 138): one box for ledgers, items, serial numbers, vouchers (number, party, bill, cheque, amount) and pages, of the branch chosen and only what the person may view. Find a page in the menu finds pages as before; Ctrl+K no longer opens the menu. Something not saved is asked about before the page is left.</td></tr>
+    <tr><td>2027-01-01</td><td>Finance › Masters › Items: the names in the list are readable on a laptop. The columns follow the room the list has: the group moves under the name, and MRP, then HSN/SAC and Source, then Unit and Stock are shown only in the panel when there is no room. Wide screens, phone cards, Print and Excel are as before (no script).</td></tr>
   </table>
 </section>
 

@@ -23,6 +23,7 @@ Proposed (to be approved with the mock):
 - **Chips:** All · Goods · Services. A second row: Any source · From products · From spare parts · Finance only.
 - **Group filter** (with sub-groups), find on code, name, part number, barcode and HSN. "Show inactive" switch.
 - **Columns:** code, name, group, unit, HSN/SAC, GST today (from HSN, CGST + SGST shown as on page 22), stock (— for now), sales rate, MRP, source (Product / Spare part / Finance), status.
+- **Columns follow the width of the list card** (container query; mock `docs/mockups/finance-items-columns.html`), so the name keeps 200px or more: over 1130px all ten; up to 1130px the group under the name, no MRP; up to 840px also no HSN/SAC and Source; up to 650px also no Unit and Stock; up to 500px the phone cards. The panel has what the list leaves out.
 - **Keyboard:** ↑ ↓ move, Enter opens the item in the side panel, Alt+N new, Ctrl+F find, PgUp / PgDn previous / next.
 - **Export** to Excel (the shown columns, all pages).
 - 📱 **Cards:** name, code, unit, GST, sales rate, source chip.
