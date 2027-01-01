@@ -1,0 +1,39 @@
+/* Finance › Audit › Audit Trail, the vouchers: the approved mock docs/mockups/finance-audit-vouchers.html
+   (on top of finance-audit-trail-component.scss). Theme tokens only. */
+.kp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+  .card { padding: 10px 14px; } small { display: block; color: var(--fin-muted); font-size: 11.5px; } b { font-size: 19px; margin-right: 6px; font-variant-numeric: tabular-nums; } span { color: var(--fin-muted); font-size: 11.5px; } }
+.split.vt { grid-template-columns: minmax(0, 1fr) 380px;
+  .head, .r { grid-template-columns: 122px minmax(0, .9fr) minmax(0, 1.15fr) minmax(0, .65fr) 96px 92px 104px minmax(0, 1.2fr); }
+  .rows { max-height: calc(100vh - 390px); min-height: 200px; }
+  .r { min-height: 48px; padding-top: 5px; padding-bottom: 5px;
+    small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--fin-muted); font-size: 11.5px; } i, em { font-style: normal; } .nar, .c-sub { display: none; } }
+  .head span { white-space: nowrap; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .c-amt { s { display: block; font-size: 11.5px; color: var(--fin-subtle); } b { font-weight: 600; } }
+  .r .c-br, .r .c-dt { font-size: 12.5px; }
+}
+.act { white-space: nowrap; &.e { color: var(--fin-pri-ink); background: var(--fin-tint); } &.x { color: var(--fin-warn-ink); background: var(--fin-warn-tint); } }
+.late { display: inline-block; margin-top: 4px; color: var(--fin-warn-ink); background: var(--fin-warn-tint); border-radius: 10px; padding: 1px 8px; font-size: 11px; font-weight: 600; }
+.vt .cmp { font-variant-numeric: tabular-nums; th:first-child { width: 26%; } &.one th:first-child { width: 36%; } small { display: block; color: var(--fin-muted); font-size: 11.5px; } .old, .new { white-space: pre-line; overflow-wrap: anywhere; } }
+.vt .open { border: 0; background: none; padding: 0; font-family: inherit; cursor: pointer; }
+.vt .side { max-height: calc(100vh - 150px); overflow-y: auto; }
+.others .o { border-radius: 6px; padding: 7px 6px; &.on { background: var(--fin-tint); } }
+
+/* not wide enough for every column: the branch and the date stand under the number */
+@media (max-width: 1500px) {
+  .split.vt { .head, .r { grid-template-columns: 76px minmax(0, .8fr) minmax(0, 1.5fr) 88px 100px minmax(0, 1fr); } .c-br, .c-dt { display: none; } .r .nar { display: inline; } .r .c-when { white-space: normal; } }
+}
+/* a tablet and a phone: the change opens in place of the list, Back returns */
+@media (max-width: 1024px) {
+  .split.vt { grid-template-columns: minmax(0, 1fr); .side { display: none; max-height: none; } .rows { max-height: none; }
+    &.phone-open { .list { display: none; } .side { display: block; } .back { display: inline-flex; } } }
+  .ph-hide { display: none; }
+}
+@media (max-width: 600px) {
+  .kp { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; .card { margin: 0; padding: 9px 11px; } }
+  .vt select.sel { width: calc(50% - 4px); min-width: 0; }
+  .vt .xl { margin-left: 0; }
+  .split.vt .r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'no act' 'sub amt' 'sum amt'; gap: 2px 10px; padding: 9px 12px; align-items: start;
+    .c-no { grid-area: no; } .c-act { grid-area: act; text-align: right; } .c-amt { grid-area: amt; } .c-sub { display: block; grid-area: sub; font-size: 12px; } .c-sum { display: block; grid-area: sum; }
+    .c-no small { display: inline; margin-left: 6px; } .nar { display: none; } }
+}

@@ -67,7 +67,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   },
   {
     id: 'audit', label: 'Audit', icon: 'visibility', items: [
-      { label: 'Audit Trail', path: '/finance/audit/trail', icon: 'history', hint: 'Who changed which master, old → new', right: 'auditTrail' }, { label: 'Deleted Vouchers' }, { label: 'Chronological Errors' }, { label: 'Voucher Number Gaps', path: '/finance/audit/number-gaps', icon: 'format_list_numbered', hint: 'Missing and cancelled numbers of every series', right: 'numberGaps' }, { label: 'Approvals' },
+      { label: 'Audit Trail', path: '/finance/audit/trail', icon: 'history', hint: 'Who changed or cancelled which voucher or master, old → new', right: 'auditTrail' }, { label: 'Deleted Vouchers' }, { label: 'Chronological Errors' }, { label: 'Voucher Number Gaps', path: '/finance/audit/number-gaps', icon: 'format_list_numbered', hint: 'Missing and cancelled numbers of every series', right: 'numberGaps' }, { label: 'Approvals' },
     ],
   },
   {

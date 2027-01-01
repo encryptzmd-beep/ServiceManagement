@@ -11,7 +11,7 @@ import { printCompanyOf } from '../shared/document-print/document-print';
  * page X of Y). The header and table heads repeat on each page.
  */
 
-export interface PrintColumn { title: string; right?: boolean; mono?: boolean; }
+export interface PrintColumn { title: string; right?: boolean; mono?: boolean; /** line: never broken over two lines; words: broken only between words. */ keep?: 'line' | 'words'; }
 /** One table row; `cls` = 'group' (a band across the table), 'total', 'bold', 'l1', 'l2' … (indent). */
 export interface PrintRow { cells: string[]; cls?: string; }
 export type PrintBlock =
@@ -95,7 +95,7 @@ function blockHtml(b: PrintBlock): string {
     return `${head}<dl>${b.fields.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('')}</dl>`;
   }
   // an amount or a date is never broken over two lines; the text columns give way
-  const cls = (c: PrintColumn, v: string) => [c.right ? 'r' : '', c.mono ? 'mono' : '', /^\d\d-\d\d-\d{4}$/.test(v) || (c.mono && /^\S{1,16}$/.test(v)) ? 'nw' : ''].filter(Boolean).join(' ');
+  const cls = (c: PrintColumn, v: string) => [c.right ? 'r' : '', c.mono ? 'mono' : '', c.keep === 'words' ? 'wd' : '', c.keep === 'line' || /^\d\d-\d\d-\d{4}$/.test(v) || (c.mono && /^\S{1,16}$/.test(v)) ? 'nw' : ''].filter(Boolean).join(' ');
   const th = b.columns.map(c => `<th${c.right ? ' class="r"' : ''}>${esc(c.title)}</th>`).join('');
   const body = b.rows.map(r => r.cls === 'group'
     ? `<tr class="grp"><td colspan="${b.columns.length}">${esc(r.cells[0])}</td></tr>`
@@ -148,7 +148,7 @@ table.data { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
 table.data th { background: #1b4a7a; color: #fff; padding: 5px 6px; text-align: left; font-size: 8pt; }
 table.data th.r { text-align: right; }
 table.data td { padding: 4px 6px; border-bottom: 1px solid #e5e7eb; font-size: 8.5pt; word-break: break-word; }
-table.data td.r, table.data td.nw { white-space: nowrap; }
+table.data td.r, table.data td.nw { white-space: nowrap; } table.data td.wd { word-break: normal; }
 table.data tbody tr:nth-child(even) td { background: #f8fafc; }
 table.data tr { page-break-inside: avoid; }
 .r { text-align: right; } .mono { font-family: Consolas, monospace; font-size: 8pt; }

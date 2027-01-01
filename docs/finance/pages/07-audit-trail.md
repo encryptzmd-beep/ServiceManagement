@@ -1,12 +1,12 @@
-# Page 7: Audit Trail (masters)
+# Page 7: Audit Trail (masters and vouchers)
 
-TODO: F1.16 Master audit screen.
-Mock: `docs/mockups/finance-audit-trail.html`.
+TODO: F1.16 Master audit screen, F5.14 Audit trail report (the vouchers, at the end of this page).
+Mocks: `docs/mockups/finance-audit-trail.html`, `docs/mockups/finance-audit-vouchers.html`.
 Menu: Finance › Audit › Audit Trail.
 
 Decided with the user (2026-12-20):
 - **The Owner always sees it.** Anyone else needs View on the new menu right **Finance Audit Trail** (Settings › Roles). Nobody has that tick by default.
-- **Vouchers later.** This page shows master changes now. Voucher edits and deletes join the same page with the vouchers.
+- **Vouchers** joined the page on 2027-01-01 as a second list.
 
 ## Features
 
@@ -61,3 +61,20 @@ There is no new table; the page reads `fin.MasterAudit` (ProjectDB 62). Scripts 
 - The record name is found for every master type; a removed record shows the name its change carried with "(removed)", else "#id".
 - Rights: without View on Finance Audit Trail the API refuses; the tenant admin always may.
 - Another tenant's audit rows never come back.
+
+## The vouchers (F5.14, 2027-01-01)
+
+The page opens on **Vouchers**; the switch **Vouchers | Masters** (`?list=masters`) gives the list above, unchanged.
+
+- **Right:** the same, View on Finance Audit Trail. Only the vouchers of the branches the person may open. What stock costs (Stock Journal, Job Work) needs View on Finance Stock Value, as on those pages.
+- **On top:** changed (and in how many vouchers), amount changed, cancelled, changed or cancelled on a later day than entered. They follow every filter but the action.
+- **List:** newest first; when, user, voucher and type, branch, voucher date, action, amount old and new, what changed. Starts with changed and cancelled, last 30 days. 100 at a time, keyset on AuditId. The filters are in the address, so Back from a voucher comes to the same row.
+- **One change:** old and new of each field; an item line is compared with the same item of the version before, not with the same line number. GST postings that follow from the items are left out. An approval has no fields: the version before it is the last one that has.
+- **All versions** of the voucher; **Open the voucher** (Enter), only in its own branch.
+- **Excel and Print:** every change of the filters, up to 5,000.
+
+**Script** `ProjectDB/136_Finance_Voucher_Audit.sql` (adds only, no data changed): index `IX_fin_VoucherAudit_At`; `fin.sp_VoucherAudit_Search`, `_Summary`, `_Filters`. No new table: `fin.VoucherAudit` has been written since the first voucher.
+
+**API** (on the same controller, all with the right above): `GET api/finance/audit-trail/vouchers`, `/vouchers/summary`, `/vouchers/filters`, `/vouchers/{id}` (all versions). The compare is made in the API (`VoucherTrailRules`).
+
+**Tests:** `VoucherTrailTests` (every voucher type in words, compare, costs hidden, branches, paging, counts, 20,000 changes), `finance-audit-vouchers-component.spec.ts`.

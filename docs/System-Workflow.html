@@ -2078,9 +2078,23 @@
 <section id="fin-audit-trail" data-app="Finance">
   <h2>62g. Finance: audit trail</h2>
   <p class="where">Finance › Audit › Audit Trail (<code>/finance/audit/trail</code>)</p>
-  <p>Every change to a Finance master in one list, newest first: who changed what, when, and each field from old to new. The masters are settings, branches, cost centres, projects, voucher series, approval rules, financial years, groups, ledgers, units, godowns and salesmen. The page is <strong>read only</strong>: nothing can be changed here. Voucher edits and deletes will join this page with the vouchers.</p>
-  <p>The <strong>owner</strong> always sees it. Anyone else needs <strong>View</strong> on <strong>Finance Audit Trail</strong> in <strong>Settings › Roles</strong>; nobody has it until the owner ticks it. Without it the menu link is hidden, and opening the address says "You do not have access to the Audit Trail".</p>
-  <h3>The list</h3>
+  <p>Every change in Finance, newest first: who changed what, when, and each field from old to new. The page is <strong>read only</strong>: nothing can be changed here. It has two lists, chosen with the switch on the left of the filters: <strong>Vouchers</strong> (opens first) and <strong>Masters</strong> (settings, branches, cost centres, projects, voucher series, approval rules, financial years, groups, ledgers, units, godowns, salesmen, items and the other Finance masters).</p>
+  <p>The <strong>owner</strong> always sees it. Anyone else needs <strong>View</strong> on <strong>Finance Audit Trail</strong> in <strong>Users &amp; Roles</strong>; nobody has it until the owner ticks it. Without it the menu link is hidden, and opening the address says "You do not have access to the Audit Trail". The vouchers are only those of the <strong>branches the person may open</strong>.</p>
+  <h3>Vouchers</h3>
+  <ul>
+    <li><strong>On top</strong>, for the chosen dates, voucher type, branch, user and Find: how many changes and in how many vouchers, how many of them changed the <strong>amount</strong>, how many vouchers were cancelled, and how many were changed or cancelled <strong>on a later day</strong> than they were entered.</li>
+    <li><strong>Each row</strong>: date and time, user, voucher number and type, branch, voucher date, the action (Entered, Changed, Approved, Sent back, Short-closed or Cancelled), the amount (the old one struck through above the new one) and what changed. Of a cancelled voucher the reason is shown, and its amount becomes 0.00. A stock voucher has no amount.</li>
+    <li>The list starts with the <strong>changed and cancelled</strong> vouchers of the last 30 days. The action filter also gives only the changed, only the cancelled, only the approved (sent back, closed), the entered ones, or all.</li>
+    <li><strong>Find</strong> looks for the voucher number, the party or the project.</li>
+    <li><strong>On the right</strong>: the voucher, who, when and from which IP, "7 days after it was entered", and each field from old to new. An item or a line shows quantity, rate, GST and amount together. GST postings that only follow from the items are not repeated.</li>
+    <li><strong>Open the voucher</strong> (or Enter) opens its page; Back or Esc there comes back to the same row. A voucher of another branch opens after changing to that branch at the top.</li>
+    <li><strong>All versions</strong>: everything that happened to this voucher, from the day it was entered; a click shows that version.</li>
+    <li>What stock costs (Stock Journal, Job Work) is shown only with View on <strong>Finance Stock Value</strong>.</li>
+    <li><strong>Excel</strong> (Alt+E) and <strong>Print</strong> (Alt+P) take every change of the filters, also those not loaded yet, up to 5,000.</li>
+    <li>Vouchers entered before this list was added are in it too: every save has been kept since the first voucher.</li>
+  </ul>
+  <p class="muted">Tablet and phone: a tap opens the change in place of the list; Back returns.</p>
+  <h3>Masters: the list</h3>
   <ul>
     <li><strong>Each row</strong>: date and time, user, master type, the record's name, the action (Created, Changed or Deactivated) and the changed fields ("+ n more" when there are many).</li>
     <li><strong>Dates</strong>: the last 30 days at first. The chips Today, 7 days, 30 days and This FY (from 1 April) change it, or type a From and To date.</li>
@@ -2088,7 +2102,7 @@
     <li><strong>Load more</strong> under the list shows the next 100 older changes.</li>
     <li><strong>Excel</strong> and <strong>Print</strong> (Alt+P) take the rows as filtered; Print is inside the tenant letterhead.</li>
   </ul>
-  <h3>One change</h3>
+  <h3>Masters: one change</h3>
   <ol>
     <li>Click a row (or move with ↑ ↓ and PgUp / PgDn). The panel on the right shows the record, the action, who, when and from which IP.</li>
     <li>A table lists each field: the old value struck through and the new value.</li>
@@ -2097,7 +2111,13 @@
   </ol>
   <p class="muted">Phone: each change is a card (record and type, the user and time under it, the action on the right). A tap opens the change in place of the list; Back returns.</p>
   <div class="test"><h4>Test</h4><ul>
-    <li><strong>List</strong>: open Finance › Audit › Audit Trail as the owner. The newest change is at the top and open on the right; the toolbar shows "Last 30 days" and the number of changes.</li>
+    <li><strong>Vouchers, a change</strong>: change the quantity on a Sales Invoice, then open Finance › Audit › Audit Trail. It is on top: old amount struck through, new amount; on the right the amount and the item, old and new, and your name and the time. With money received on the invoice, its receipt is the next row.</li>
+    <li><strong>Vouchers, cancel and approve</strong>: cancel a Payment: the row says Cancelled, the amount goes to 0.00 and the reason is shown. Approve a Purchase Order: the row says Approved and the amount stays.</li>
+    <li><strong>Vouchers, all versions</strong>: click Entered under All versions: the voucher as it was entered. Open the voucher, then Esc: the same row is chosen again.</li>
+    <li><strong>Vouchers, filters</strong>: voucher type, branch, user, action, Find a number and a customer: the list and the counts on top follow. Load more adds older ones without repeating any.</li>
+    <li><strong>Vouchers, branches</strong>: a user with one branch sees only its vouchers and has no Branch filter.</li>
+    <li><strong>Vouchers, Excel and Print</strong>: the number of changes is the same as with Load more to the end.</li>
+    <li><strong>Masters list</strong>: click Masters. The newest change is at the top and open on the right; the toolbar shows "Last 30 days" and the number of changes.</li>
     <li><strong>A change</strong>: change a salesman's mobile in Finance › Masters › Salesman, then come back. The change is at the top with Mobile old → new, your name, the time and the IP.</li>
     <li><strong>Filters</strong>:
       <ul>
@@ -2111,7 +2131,7 @@
     <li><strong>Open</strong>: on a ledger change, Open in Masters › Ledgers opens that ledger.</li>
     <li><strong>Other changes</strong>: a record changed several times lists its other changes; a click opens one.</li>
     <li><strong>Excel and Print</strong>: the file and the print list the same rows as the screen.</li>
-    <li><strong>No right</strong>: a user without View on Finance Audit Trail does not see the menu link; opening the address shows the no-access message. Tick View in Settings › Roles: the page opens.</li>
+    <li><strong>No right</strong>: a user without View on Finance Audit Trail does not see the menu link; opening the address shows the no-access message. Tick View in Users &amp; Roles: the page opens.</li>
     <li><strong>Phone (390px)</strong>: the changes are cards; a tap opens the change; Back returns to the list.</li>
   </ul></div>
 </section>
@@ -5485,6 +5505,7 @@
     <tr><td>2026-12-31</td><td>Finance › Audit › Voucher Number Gaps (new page; tenant script 133, main script 145): every number series of a year with its missing numbers (between which vouchers), the ones still to come, and the cancelled ones with who, when and why. A reason can be written for missing numbers; it is on the print and in the Audit Trail. Right "Finance Voucher Number Gaps" (View, Create to write a reason), off until ticked.</td></tr>
     <tr><td>2026-12-31</td><td>Finance, voucher numbers (tenant script 134): a series that restarts every year or month without it in the number no longer stops in the new year ("Number … is already used"): the year (month) is added by itself, SI/27-28/0001. An automatic number that was typed by hand before is passed over. Finance Settings › Numbering shows the first number of the next year. Numbers already given do not change.</td></tr>
     <tr><td>2026-12-31</td><td>Finance Settings › Numbering (tenant script 135): a start number raised in the middle of the year is used from the next voucher on (before, it was shown but not used); the numbers left out are explained in Voucher Number Gaps. "next" on a new voucher and in Duplicate no longer shows a number that was typed by hand before.</td></tr>
+    <tr><td>2027-01-01</td><td>Finance › Audit › Audit Trail (tenant script 136): a new list Vouchers beside Masters: every voucher entered, changed, approved or cancelled, by whom and when, with the old and the new value of each field and all its versions; counts of changes, changed amounts, cancelled vouchers and changes on a later day. Filters by date, voucher type, branch, user and action; Find; Excel; Print. Only the branches the person may open. Same right as before (Finance Audit Trail).</td></tr>
   </table>
 </section>
 

@@ -22,6 +22,10 @@
       <div class="split" [class.phone-open]="phoneOpen()">
         <div class="card list">
           <div class="bar">
+            <span class="chips lists" role="group" aria-label="List">
+              <button type="button" aria-pressed="false" routerLink="/finance/audit/trail">Vouchers</button>
+              <button type="button" class="on" aria-pressed="true">Masters</button>
+            </span>
             <span class="chips" role="group" aria-label="Date range">
               <button type="button" [class.on]="range() === 'today'" (click)="setRange('today')">Today</button>
               <button type="button" [class.on]="range() === '7'" (click)="setRange('7')">7 days</button>

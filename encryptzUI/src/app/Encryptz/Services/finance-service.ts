@@ -20,6 +20,7 @@ import { Gstr1, Gstr1Docs, Gstr1File, Gstr1Query, ShippingBill } from '../Models
 import { HsnSummary, HsnSummaryDocs, HsnSummaryQuery } from '../Models/HsnSummaryModels';
 import { BankClearedPage, BankEntry, BankImport, BankImported, BankOldEntry, BankPreview, BankRec, BankStatement, BankTemplate, BankTemplates } from '../Models/BankRecModels';
 import { GapReasonSave, NumberGaps } from '../Models/NumberGapModels';
+import { VoucherTrailFilters, VoucherTrailPage, VoucherTrailQuery, VoucherTrailSummary } from '../Models/VoucherTrailModels';
 import { ChequeBounce, ChequePlan, ChequeQuery, ChequeRegister } from '../Models/ChequeModels';
 import { Gstr2b, Gstr2bChoice, Gstr2bDecide, Gstr2bImport, Gstr2bPreview } from '../Models/Gstr2bModels';
 import { GstFiledReport, GstFiledStatus, GstFiledYear } from '../Models/GstFiledModels';
@@ -1029,6 +1030,12 @@ export class FinanceService {
   bankTemplateSave(t: BankTemplate): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/templates`, t); }
   bankTemplateRemove(id: number): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/templates/remove`, { ledgerId: 0, id }); }
   private get bank(): string { return `${this.base}/bank-reconciliation`; }
+
+  /** Audit Trail, the vouchers (page 7): the changes; the counts of the same filters; what can be chosen; every version of one voucher. */
+  voucherTrail(q: VoucherTrailQuery): Observable<ApiResponse<VoucherTrailPage>> { return this.http.get<ApiResponse<VoucherTrailPage>>(`${this.base}/audit-trail/vouchers`, { params: this.filled({ ...q }) }); }
+  voucherTrailSummary(q: VoucherTrailQuery): Observable<ApiResponse<VoucherTrailSummary>> { return this.http.get<ApiResponse<VoucherTrailSummary>>(`${this.base}/audit-trail/vouchers/summary`, { params: this.filled({ ...q }) }); }
+  voucherTrailFilters(): Observable<ApiResponse<VoucherTrailFilters>> { return this.http.get<ApiResponse<VoucherTrailFilters>>(`${this.base}/audit-trail/vouchers/filters`); }
+  voucherVersions(id: number): Observable<ApiResponse<VoucherTrailPage>> { return this.http.get<ApiResponse<VoucherTrailPage>>(`${this.base}/audit-trail/vouchers/${id}`); }
 
   /** Voucher Number Gaps (page 58): the series of a year; why numbers are missing. */
   numberGaps(year: number | null): Observable<ApiResponse<NumberGaps>> { return this.http.get<ApiResponse<NumberGaps>>(`${this.base}/number-gaps`, { params: this.filled({ year }) }); }
