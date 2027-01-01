@@ -106,4 +106,61 @@ describe('OwnCandidatesComponent', () => {
     expect(calls).toContainEqual(['resume', 9, 'ravi.pdf']);
     expect(c.form()).toBeNull();
   });
+
+  // ── fill the form from a resume ─────────────────────────────────────────
+
+  const read = () => ({
+    fileName: 'Rahul_Nair.docx', fullName: 'Rahul Nair', headline: 'Service Technician', summary: '', city: 'Kozhikode',
+    email: 'rahul@example.invalid', phone: '9446012345', dateOfBirth: null, experienceYears: 5.5,
+    experience: [], education: [], skills: ['HVAC', 'VRF'], languages: [], links: [], unsure: [],
+  });
+
+  it('Add: a resume fills the empty fields, marks them, and is saved with the candidate', () => {
+    api.readOwnCandidateResume = (file: File | null, id: number) => { calls.push(['read', file?.name ?? null, id]); return ok(read(), ''); };
+    const fixture = create();
+    const c = fixture.componentInstance;
+    c.openNew();
+    const file = new File([new Uint8Array(10)], 'Rahul_Nair.docx');
+    c.onResumeToRead({ target: { files: [file], value: 'x' } } as any);
+    fixture.detectChanges();
+
+    expect(calls.find(x => x[0] === 'read')).toEqual(['read', 'Rahul_Nair.docx', 0]);
+    const f = c.form()!;
+    expect([f.fullName, f.phone, f.city, f.experience, f.skills]).toEqual(['Rahul Nair', '9446012345', 'Kozhikode', '5.5', 'HVAC, VRF']);
+    expect(text(fixture)).toContain('Filled from Rahul_Nair.docx');
+    expect(fixture.nativeElement.querySelectorAll('.oc-from').length).toBe(7);
+
+    c.save();
+    expect(calls.find(x => x[0] === 'save')?.[1].fullName).toBe('Rahul Nair');
+    expect(calls.find(x => x[0] === 'resume')).toEqual(['resume', 9, 'Rahul_Nair.docx']);
+  });
+
+  it('Edit: reads the stored resume, keeps what is typed and offers the resume value with Use', () => {
+    api.readOwnCandidateResume = (file: File | null, id: number) => { calls.push(['read', file, id]); return ok({ ...read(), fullName: 'Anu Thomas', city: 'Ernakulam', experienceYears: 3, skills: ['GST', 'Zoho Books'] }, ''); };
+    const fixture = create();
+    const c = fixture.componentInstance;
+    c.openEdit(candidate() as any);
+    c.readStoredResume();
+    fixture.detectChanges();
+
+    expect(calls.find(x => x[0] === 'read')).toEqual(['read', null, 4]);
+    expect(c.form()!.city).toBe('Kochi');
+    expect(c.form()!.skills).toBe('Tally, GST, Zoho Books');
+    expect(text(fixture)).toContain('Resume says Ernakulam');
+
+    c.useSuggestion('city');
+    expect(c.form()!.city).toBe('Ernakulam');
+    expect(c.resumeSuggestions().city).toBeUndefined();
+  });
+
+  it('shows why a resume cannot be read', () => {
+    api.readOwnCandidateResume = () => of({ success: false, message: 'An old Word (.doc) file cannot be read.', data: null });
+    const fixture = create();
+    const c = fixture.componentInstance;
+    c.openNew();
+    c.onResumeToRead({ target: { files: [new File([new Uint8Array(10)], 'cv.doc')], value: 'x' } } as any);
+    fixture.detectChanges();
+    expect(text(fixture)).toContain('An old Word (.doc) file cannot be read.');
+    expect(c.form()!.fullName).toBe('');
+  });
 });

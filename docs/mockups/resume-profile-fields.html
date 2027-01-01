@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Profile fields a resume needs (languages, projects, achievements, grade, personal details)</title>
+<style>
+  :root { --navy:#1b4a7a; --side:#0f2d4a; --red:#d42b2b; --ink:#141b34; --text:#3b4357; --muted:#6b7489; --line:#e4e8f0; --hair:#eef1f6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:var(--ink); }
+  header.doc { background:var(--side); color:#fff; padding:16px 28px; }
+  header.doc h1 { margin:0; font-size:19px; }
+  header.doc p { margin:5px 0 0; font-size:13px; opacity:.85; }
+  h3.sec { margin:0; padding:22px 28px 0; font-size:16px; color:var(--side); }
+  h3.sec small { display:block; font-weight:400; font-size:13px; color:var(--muted); margin-top:3px; }
+  .row { display:flex; flex-wrap:wrap; gap:22px; padding:14px 28px 10px; align-items:flex-start; }
+  .new { outline:2px dashed var(--red); outline-offset:3px; }
+  .tagnew { display:inline-block; margin-left:8px; padding:1px 7px; border-radius:9px; background:#fde8e8; color:var(--red); font-size:11px; font-weight:700; vertical-align:middle; }
+
+  /* profile cards */
+  .cols { display:grid; grid-template-columns:minmax(0,1fr) 288px; gap:16px; width:100%; }
+  .card { background:#fff; border:1px solid #edf0f6; border-radius:18px; padding:20px 22px; margin-bottom:16px; }
+  .head { display:flex; align-items:center; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--hair); margin-bottom:4px; }
+  .ico { width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:17px; }
+  .head h2 { margin:0; font-size:17px; font-weight:600; white-space:nowrap; }
+  .cols > div:last-child .tagnew { margin-left:5px; padding:1px 5px; font-size:10px; }
+  .count { font-size:12px; color:var(--navy); background:#e7f0ff; border-radius:9px; padding:1px 8px; }
+  .btn { white-space:nowrap; margin-left:auto; height:32px; padding:0 12px; border:1px solid var(--line); border-radius:9px; background:#fff; font:inherit; font-size:13px; font-weight:600; color:var(--text); display:inline-flex; align-items:center; gap:5px; }
+  .btn.primary { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .item { display:flex; gap:10px; padding:12px 0; border-bottom:1px solid var(--hair); }
+  .item:last-child { border-bottom:0; }
+  .item b { font-size:14px; }
+  .item .org { color:var(--muted); font-size:13.5px; }
+  .item .d { font-size:12.5px; color:var(--muted); margin-top:2px; }
+  .item p { margin:5px 0 0; font-size:13.5px; color:var(--text); }
+  .item a { font-size:12.5px; color:#1d4ed8; }
+  .acts { margin-left:auto; color:#9aa3b5; font-size:14px; white-space:nowrap; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; padding-top:10px; }
+  .chip { border:1px solid var(--line); border-radius:16px; padding:5px 12px; font-size:13px; }
+  .chip small { color:var(--muted); margin-left:4px; }
+  .facts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 18px; padding-top:12px; font-size:13.5px; }
+  .facts span { display:block; font-size:12px; color:var(--muted); }
+  .private { display:flex; gap:8px; align-items:flex-start; margin-top:12px; padding:9px 12px; border-radius:10px; background:#f3f7fc; color:var(--text); font-size:12.5px; }
+  .grade { display:inline-block; margin-left:6px; font-size:12px; padding:0 7px; border-radius:8px; background:#ddf7ec; color:#0b7a55; font-weight:600; }
+
+  /* dialogs */
+  .dlg { width:440px; background:#fff; border-radius:18px; box-shadow:0 14px 40px rgba(15,40,90,.16); overflow:hidden; }
+  .dlg .dh { display:flex; justify-content:space-between; align-items:center; padding:14px 16px 14px 22px; background:#eef3f8; border-bottom:1px solid var(--line); font-size:17px; font-weight:600; }
+  .dlg .db { padding:16px 22px; display:flex; flex-direction:column; gap:12px; }
+  .dlg label { display:flex; flex-direction:column; gap:5px; font-size:12.5px; font-weight:500; color:var(--text); }
+  .dlg label small { font-weight:400; color:var(--muted); }
+  .in { height:36px; border:1px solid #d7dee8; border-radius:9px; padding:0 11px; display:flex; align-items:center; font-size:13.5px; color:var(--ink); background:#fff; }
+  .in.ta { height:64px; align-items:flex-start; padding-top:8px; }
+  .in.ph { color:#9aa3b5; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .lrow { display:grid; grid-template-columns:1fr 130px 26px; gap:8px; align-items:center; }
+  .x { color:#9aa3b5; text-align:center; }
+  .dlg .df { display:flex; justify-content:flex-end; gap:8px; padding:12px 18px; border-top:1px solid var(--line); background:#fafbfc; }
+  .chk { flex-direction:row !important; align-items:center; gap:8px !important; font-weight:400 !important; }
+  .box { width:16px; height:16px; border:1.5px solid var(--navy); border-radius:4px; display:inline-block; flex:0 0 16px; }
+  .box.on { background:var(--navy); color:#fff; font-size:11px; text-align:center; line-height:14px; }
+
+  /* resume dialog (left column only) */
+  .pick { width:300px; background:#fff; border-radius:14px; border:1px solid var(--line); padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .pick .lbl { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .tpl { border:1px solid var(--line); border-radius:12px; padding:9px 12px; font-size:13.5px; font-weight:600; }
+  .tpl.on { border:2px solid var(--navy); background:#f3f7fc; padding:8px 11px; }
+  .opt { display:flex; gap:8px; align-items:flex-start; font-size:13px; color:var(--text); }
+  .note { font-size:12px; color:var(--muted); line-height:1.45; margin:0; }
+  .sub { margin-left:24px; display:flex; flex-direction:column; gap:8px; }
+
+  /* A4 */
+  .a4 { width:470px; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.12); font-size:8.4px; line-height:1.4; color:#222; }
+  .a4 h1 { margin:0; font-size:2.2em; }
+  .a4 h2 { margin:1.4em 0 .5em; font-size:1.15em; text-transform:uppercase; letter-spacing:.07em; }
+  .a4 h4 { margin:.6em 0 0; font-size:1.03em; }
+  .a4 p { margin:.12em 0; }
+  .a4 .d { color:#666; }
+  .classic { padding:2.6em 3em; font-family:Georgia, "Times New Roman", serif; }
+  .classic header { text-align:center; }
+  .classic h2 { border-bottom:1px solid #333; padding-bottom:.2em; }
+  .classic table { border-collapse:collapse; }
+  .classic td { padding:.1em 1.4em .1em 0; vertical-align:top; }
+  .sign { display:flex; justify-content:space-between; margin-top:1.6em; }
+  .twocol { display:grid; grid-template-columns:36% 1fr; font-family:Arial, sans-serif; }
+  .twocol aside { background:var(--side); color:#e6edf5; padding:2.4em 1.6em; }
+  .twocol aside h2 { color:#fff; border-bottom:1px solid rgba(255,255,255,.3); padding-bottom:.2em; }
+  .twocol .phc { width:6.5em; height:6.5em; border-radius:50%; background:#5b7fa6; margin:0 auto 1em; }
+  .twocol main { padding:2.4em 2em; }
+  .twocol main h1 { color:var(--side); }
+  .twocol main h2 { color:var(--navy); border-bottom:1px solid #ccd6e2; padding-bottom:.2em; }
+  .hl { background:#fff4d6; }
+
+  /* phone */
+  .phone { width:390px; padding:10px; background:#EEF2F7; border:6px solid #1c2433; border-radius:28px; }
+  .phone .card { padding:16px; border-radius:16px; }
+  .phone .facts { grid-template-columns:1fr; }
+  ul.rules { margin:6px 28px 26px; padding-left:18px; font-size:13px; color:var(--text); line-height:1.6; max-width:1100px; }
+</style>
+</head>
+<body>
+
+<header class="doc">
+  <h1>Mock: Profile fields a resume needs</h1>
+  <p>Job Portal → My profile. New: Languages, Projects, Achievements, a Grade on each education row, and Personal details (on the resume only, when asked). Create resume gets "Add personal details and declaration".</p>
+</header>
+
+<!-- ───────────── 1. Profile page ───────────── -->
+<h3 class="sec">1. My profile: the new sections (desktop)<small>In the main column after Experience: Projects. After Education: the grade on each row. After Certificates: Achievements. In the side column: Languages and Personal details. Each new part is marked in red.</small></h3>
+<div class="row">
+  <div class="cols">
+    <div>
+      <div class="card">
+        <div class="head"><span class="ico" style="background:#e7f0ff;color:#1b4a7a">&#128188;</span><h2>Experience</h2><span class="count">2</span><span class="btn">+ Add</span></div>
+        <div class="item"><div><b>Senior Accountant</b> <span class="org">· Malabar Traders, Kochi</span><div class="d">Apr 2022 – Present</div></div><span class="acts">&#9998; &#128465;</span></div>
+      </div>
+
+      <div class="card new">
+        <div class="head"><span class="ico" style="background:#eee9ff;color:#6d4ae8">&#128193;</span><h2>Projects<span class="tagnew">NEW</span></h2><span class="count">2</span><span class="btn">+ Add</span></div>
+        <div class="item"><div><b>GST reconciliation sheet</b> <span class="org">· Built and maintained</span><div class="d">Jan 2023 – Mar 2023</div><p>An Excel workbook that matches purchase bills with GSTR-2B and lists the gaps for each supplier.</p><a>github.com/vishnuprasad/gst-recon</a></div><span class="acts">&#9998; &#128465;</span></div>
+        <div class="item"><div><b>Tally migration for 3 branches</b> <span class="org">· Team member</span><div class="d">Jul 2021 – Sep 2021</div></div><span class="acts">&#9998; &#128465;</span></div>
+      </div>
+
+      <div class="card">
+        <div class="head"><span class="ico" style="background:#ddf7ec;color:#0ea371">&#127891;</span><h2>Education</h2><span class="count">2</span><span class="btn">+ Add</span></div>
+        <div class="item new"><div><b>B.Com, Finance</b> <span class="grade">78%</span><div class="org">St. Albert's College, Kochi</div><div class="d">2016 – 2019</div></div><span class="acts">&#9998; &#128465;</span></div>
+        <div class="item"><div><b>Higher Secondary, Commerce</b> <span class="grade">8.4 CGPA</span><div class="org">GHSS Ernakulam</div><div class="d">2014 – 2016</div></div><span class="acts">&#9998; &#128465;</span></div>
+      </div>
+
+      <div class="card new">
+        <div class="head"><span class="ico" style="background:#fff1dd;color:#d97706">&#127942;</span><h2>Achievements<span class="tagnew">NEW</span></h2><span class="count">2</span><span class="btn">+ Add</span></div>
+        <div class="item"><div><b>Best employee of the year</b> <span class="org">· 2023</span><p>Malabar Traders, for closing the books two days early every month.</p></div><span class="acts">&#9998; &#128465;</span></div>
+        <div class="item"><div><b>University rank 4, B.Com</b> <span class="org">· 2019</span></div><span class="acts">&#9998; &#128465;</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card new">
+        <div class="head"><span class="ico" style="background:#dcf6f2;color:#0e9f8f">&#127760;</span><h2 style="font-size:16px">Languages<span class="tagnew">NEW</span></h2><span class="btn">&#9998; Edit</span></div>
+        <div class="chips"><span class="chip">Malayalam<small>Native</small></span><span class="chip">English<small>Fluent</small></span><span class="chip">Hindi<small>Intermediate</small></span></div>
+      </div>
+
+      <div class="card new">
+        <div class="head"><span class="ico" style="background:#fde7f1;color:#db2777">&#128100;</span><h2 style="font-size:16px">Personal details<span class="tagnew">NEW</span></h2><span class="btn">&#9998; Edit</span></div>
+        <div class="facts">
+          <div><span>Gender</span>Male</div>
+          <div><span>Nationality</span>Indian</div>
+          <div><span>Marital status</span>Single</div>
+          <div><span>Date of birth</span>12 May 1994</div>
+          <div style="grid-column:1/-1"><span>Address</span>TC 12/345, Pattom, Thiruvananthapuram, Kerala 695004</div>
+        </div>
+        <div class="private">&#128274; Only you see these. They go on your resume only when you tick "Add personal details" in Create resume. Employers and your shared link never show them.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────── 2. Dialogs ───────────── -->
+<h3 class="sec">2. The dialogs<small>Same look as the dialogs on the page today. Every field except the first is optional.</small></h3>
+<div class="row">
+  <div class="dlg">
+    <div class="dh">Languages<span>&#10005;</span></div>
+    <div class="db">
+      <div class="lrow"><span class="in">Malayalam</span><span class="in">Native &#9662;</span><span class="x">&#10005;</span></div>
+      <div class="lrow"><span class="in">English</span><span class="in">Fluent &#9662;</span><span class="x">&#10005;</span></div>
+      <div class="lrow"><span class="in">Hindi</span><span class="in">Intermediate &#9662;</span><span class="x">&#10005;</span></div>
+      <div class="lrow"><span class="in ph">Add a language</span><span class="in ph">Level &#9662;</span><span></span></div>
+      <p class="note">Levels: Native, Fluent, Intermediate, Basic. Up to 10 languages.</p>
+    </div>
+    <div class="df"><span class="btn" style="margin:0">Cancel</span><span class="btn primary" style="margin:0">Save</span></div>
+  </div>
+
+  <div class="dlg">
+    <div class="dh">Add project<span>&#10005;</span></div>
+    <div class="db">
+      <label>Project title<span class="in">GST reconciliation sheet</span></label>
+      <label>Your role <small>optional</small><span class="in">Built and maintained</span></label>
+      <div class="two"><label>Started<span class="in">2023-01</span></label><label>Ended<span class="in">2023-03</span></label></div>
+      <label class="chk"><span class="box"></span>Still working on it</label>
+      <label>What it was and what you did <small>optional</small><span class="in ta">An Excel workbook that matches purchase bills with GSTR-2B…</span></label>
+      <label>Link <small>optional, https:// only</small><span class="in">https://github.com/vishnuprasad/gst-recon</span></label>
+    </div>
+    <div class="df"><span class="btn" style="margin:0">Cancel</span><span class="btn primary" style="margin:0">Save</span></div>
+  </div>
+
+  <div class="dlg">
+    <div class="dh">Add achievement<span>&#10005;</span></div>
+    <div class="db">
+      <label>Achievement or award<span class="in">Best employee of the year</span></label>
+      <label>Year <small>optional</small><span class="in">2023</span></label>
+      <label>A line about it <small>optional</small><span class="in ta">Malabar Traders, for closing the books two days early every month.</span></label>
+    </div>
+    <div class="df"><span class="btn" style="margin:0">Cancel</span><span class="btn primary" style="margin:0">Save</span></div>
+  </div>
+
+  <div class="dlg">
+    <div class="dh">Edit education<span>&#10005;</span></div>
+    <div class="db">
+      <label>Institution<span class="in">St. Albert's College, Kochi</span></label>
+      <div class="two"><label>Course<span class="in">B.Com</span></label><label>Field of study<span class="in">Finance</span></label></div>
+      <div class="two"><label>Started<span class="in">2016</span></label><label>Finished<span class="in">2019</span></label></div>
+      <label class="new">Grade <small>optional: a percentage or CGPA, as on your marks card</small><span class="in">78%</span></label>
+    </div>
+    <div class="df"><span class="btn" style="margin:0">Cancel</span><span class="btn primary" style="margin:0">Save</span></div>
+  </div>
+
+  <div class="dlg">
+    <div class="dh">Personal details<span>&#10005;</span></div>
+    <div class="db">
+      <div class="private" style="margin:0">&#128274; Only on your resume, and only when you ask for it. Employers never see these.</div>
+      <div class="two"><label>Gender<span class="in">Male &#9662;</span></label><label>Marital status<span class="in">Single &#9662;</span></label></div>
+      <label>Nationality<span class="in">Indian</span></label>
+      <label>Address<span class="in ta">TC 12/345, Pattom, Thiruvananthapuram, Kerala 695004</span></label>
+      <p class="note">Date of birth is the one in Edit profile.</p>
+    </div>
+    <div class="df"><span class="btn" style="margin:0">Cancel</span><span class="btn primary" style="margin:0">Save</span></div>
+  </div>
+</div>
+
+<!-- ───────────── 3. Create resume ───────────── -->
+<h3 class="sec">3. Create resume: personal details and declaration<small>Left column of the dialog (the preview stays on the right). Off at first; when ticked, the place (your city at first) and today's date go under the declaration.</small></h3>
+<div class="row">
+  <div class="pick">
+    <div class="lbl">Template</div>
+    <div class="tpl on">Classic</div><div class="tpl">Modern</div><div class="tpl">Two column</div>
+    <div class="new" style="display:flex;flex-direction:column;gap:8px;padding:4px">
+      <label class="opt"><span class="box on">&#10003;</span>Add personal details and declaration</label>
+      <div class="sub">
+        <div class="dlg" style="width:auto;box-shadow:none;border-radius:0"><label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--text)">Place<span class="in">Thiruvananthapuram</span></label></div>
+        <p class="note">Shows date of birth, gender, nationality, marital status and address (those filled in), then "I hereby declare…" with this place and today's date.</p>
+      </div>
+    </div>
+    <p class="note" style="margin-top:8px">The resume uses what is on your profile. To change a line, close this and edit the profile.</p>
+  </div>
+  <div class="pick" style="width:300px">
+    <div class="lbl">Not ticked (default)</div>
+    <label class="opt"><span class="box"></span>Add personal details and declaration</label>
+    <p class="note">The resume ends with Interests, as today.</p>
+  </div>
+</div>
+
+<!-- ───────────── 4. The resume ───────────── -->
+<h3 class="sec">4. The resume with the new sections<small>Highlighted: what is new. Order: Summary, Experience, Projects, Education (with grade), Skills, Languages, Certifications, Achievements, Interests, Personal details, Declaration. Empty sections are left out.</small></h3>
+<div class="row">
+  <div>
+    <div class="a4 classic">
+      <header>
+        <h1>Vishnu Prasad</h1>
+        <p style="font-size:1.2em">Senior Accountant, 6 years</p>
+        <p class="d">Kochi, Kerala | vishnu.prasad@example.invalid | +91 90000 00021</p>
+      </header>
+      <h2>Professional Summary</h2>
+      <p>Accountant with six years in trading and service firms. Closes the books every month and files GST returns on time.</p>
+      <h2>Work Experience</h2>
+      <h4>Senior Accountant</h4><p>Malabar Traders, Kochi</p><p class="d">Apr 2022 – Present</p>
+      <div class="hl">
+        <h2>Projects</h2>
+        <h4>GST reconciliation sheet</h4><p>Built and maintained</p><p class="d">Jan 2023 – Mar 2023</p>
+        <p>An Excel workbook that matches purchase bills with GSTR-2B and lists the gaps for each supplier.</p>
+        <p class="d">github.com/vishnuprasad/gst-recon</p>
+      </div>
+      <h2>Education</h2>
+      <h4>B.Com, Finance</h4><p>St. Albert's College, Kochi</p><p class="d">2016 – 2019 <span class="hl">· 78%</span></p>
+      <h2>Skills</h2>
+      <p>Tally Prime, GST returns, Bank reconciliation, MS Excel</p>
+      <div class="hl"><h2>Languages</h2><p>Malayalam (Native), English (Fluent), Hindi (Intermediate)</p></div>
+      <h2>Certifications</h2>
+      <h4>Tally Prime Professional</h4><p>Tally Education</p><p class="d">12 Aug 2021</p>
+      <div class="hl"><h2>Achievements</h2>
+        <h4>Best employee of the year</h4><p class="d">2023</p><p>Malabar Traders, for closing the books two days early every month.</p>
+        <h4>University rank 4, B.Com</h4><p class="d">2019</p></div>
+      <h2>Interests</h2>
+      <p>Reading</p>
+      <div class="hl">
+        <h2>Personal Details</h2>
+        <table>
+          <tr><td>Date of birth</td><td>12 May 1994</td></tr>
+          <tr><td>Gender</td><td>Male</td></tr>
+          <tr><td>Nationality</td><td>Indian</td></tr>
+          <tr><td>Marital status</td><td>Single</td></tr>
+          <tr><td>Address</td><td>TC 12/345, Pattom, Thiruvananthapuram, Kerala 695004</td></tr>
+        </table>
+        <h2>Declaration</h2>
+        <p>I hereby declare that the information given above is true to the best of my knowledge and belief.</p>
+        <div class="sign"><div><p>Place: Thiruvananthapuram</p><p>Date: 16 Dec 2026</p></div><div style="text-align:right;align-self:flex-end"><p><b>Vishnu Prasad</b></p></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="a4 twocol">
+      <aside>
+        <div class="phc"></div>
+        <h2>Contact</h2><p>Kochi, Kerala</p><p>vishnu.prasad@example.invalid</p><p>+91 90000 00021</p>
+        <h2>Skills</h2><p>Tally Prime</p><p>GST returns</p><p>MS Excel</p>
+        <div class="hl" style="background:#2a4a6a"><h2>Languages</h2><p>Malayalam · Native</p><p>English · Fluent</p><p>Hindi · Intermediate</p></div>
+        <h2>Interests</h2><p>Reading</p>
+      </aside>
+      <main>
+        <h1>Vishnu Prasad</h1>
+        <p class="d" style="font-size:1.15em">Senior Accountant, 6 years</p>
+        <h2>Work Experience</h2>
+        <h4>Senior Accountant</h4><p>Malabar Traders, Kochi</p><p class="d">Apr 2022 – Present</p>
+        <div class="hl"><h2>Projects</h2><h4>GST reconciliation sheet</h4><p>Built and maintained</p><p class="d">Jan 2023 – Mar 2023</p></div>
+        <h2>Education</h2><h4>B.Com, Finance</h4><p>St. Albert's College, Kochi</p><p class="d">2016 – 2019 <span class="hl">· 78%</span></p>
+        <div class="hl"><h2>Achievements</h2><h4>Best employee of the year</h4><p class="d">2023</p></div>
+      </main>
+    </div>
+    <p class="note" style="margin-top:8px;max-width:470px">Two column: Languages go in the side column. Modern: like Classic, with languages as tags.</p>
+  </div>
+</div>
+
+<!-- ───────────── 4b. Change and hide before download ───────────── -->
+<h3 class="sec">4b. Create resume: change or hide anything before the download<small>Two tabs on the left: Template (as today) and Content. Content lists every section with a switch; open a section to hide one item (eye) or change its words (pencil). The preview on the right changes at once. Changes are for this resume only: the profile is not changed (a note says so, with "Reset to profile").</small></h3>
+<div class="row">
+  <div class="pick new" style="width:330px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);margin:-4px 0 4px">
+      <span style="text-align:center;padding-bottom:8px;font-size:13.5px;color:var(--text)">Template</span>
+      <span style="text-align:center;padding-bottom:8px;font-size:13.5px;color:var(--red);font-weight:600;border-bottom:2px solid var(--red);margin-bottom:-1px">Content</span>
+    </div>
+
+    <div class="sw-row"><b>Name and headline</b><span class="sw on"></span></div>
+    <div class="sw-row"><b>Contact</b><span class="sw on"></span></div>
+    <div class="sub-list">
+      <div class="it"><span>Kochi, Kerala</span><span class="eye">&#128065;</span><span class="pen">&#9998;</span></div>
+      <div class="it"><span>vishnu.prasad@example.invalid</span><span class="eye">&#128065;</span><span class="pen">&#9998;</span></div>
+      <div class="it off"><span>+91 90000 00021</span><span class="eye">&#8856;</span><span class="pen">&#9998;</span></div>
+      <div class="it"><span>LinkedIn: linkedin.com/in/vishnuprasad</span><span class="eye">&#128065;</span><span class="pen">&#9998;</span></div>
+    </div>
+    <div class="sw-row"><b>Professional Summary</b><span class="sw on"></span></div>
+    <div class="sw-row"><b>Work Experience</b> <small>2</small><span class="sw on"></span></div>
+    <div class="sub-list">
+      <div class="it editing">
+        <div style="display:flex;flex-direction:column;gap:6px;width:100%">
+          <span class="in sm">Senior Accountant</span>
+          <span class="in sm">Malabar Traders, Kochi</span>
+          <span class="in sm ta">Monthly closing, GSTR-1 and GSTR-3B, vendor payments, audit support for two branches.</span>
+          <div style="display:flex;gap:6px;justify-content:flex-end"><span class="btn sm">Undo</span><span class="btn sm primary">Done</span></div>
+        </div>
+      </div>
+      <div class="it off"><span>Accountant · Periyar Services</span><span class="eye">&#8856;</span><span class="pen">&#9998;</span></div>
+    </div>
+    <div class="sw-row"><b>Projects</b> <small>2</small><span class="sw on"></span></div>
+    <div class="sw-row"><b>Education</b> <small>2</small><span class="sw on"></span></div>
+    <div class="sw-row"><b>Skills</b> <small>4</small><span class="sw on"></span></div>
+    <div class="sw-row"><b>Languages</b> <small>3</small><span class="sw on"></span></div>
+    <div class="sw-row"><b>Certifications</b> <small>1</small><span class="sw"></span></div>
+    <div class="sw-row"><b>Achievements</b> <small>2</small><span class="sw on"></span></div>
+    <div class="sw-row"><b>Interests</b><span class="sw"></span></div>
+    <div class="sw-row"><b>Photo</b> <small>Two column</small><span class="sw on"></span></div>
+    <div class="sw-row"><b>Personal details and declaration</b><span class="sw"></span></div>
+
+    <div class="private" style="margin-top:6px">&#9998; 3 changes for this resume only. Your profile stays as it is. <u style="margin-left:auto;color:#1d4ed8;white-space:nowrap">Reset to profile</u></div>
+  </div>
+
+  <div>
+    <div class="a4 classic" style="width:420px">
+      <header>
+        <h1>Vishnu Prasad</h1>
+        <p style="font-size:1.2em">Senior Accountant, 6 years</p>
+        <p class="d">Kochi, Kerala | vishnu.prasad@example.invalid</p>
+        <p class="d">LinkedIn: linkedin.com/in/vishnuprasad</p>
+      </header>
+      <h2>Professional Summary</h2>
+      <p>Accountant with six years in trading and service firms. Closes the books every month and files GST returns on time.</p>
+      <h2>Work Experience</h2>
+      <div class="hl"><h4>Senior Accountant</h4><p>Malabar Traders, Kochi</p><p class="d">Apr 2022 – Present</p>
+      <p>Monthly closing, GSTR-1 and GSTR-3B, vendor payments, audit support for two branches.</p></div>
+      <h2>Projects</h2>
+      <h4>GST reconciliation sheet</h4><p>Built and maintained</p><p class="d">Jan 2023 – Mar 2023</p>
+      <h2>Education</h2>
+      <h4>B.Com, Finance</h4><p>St. Albert's College, Kochi</p><p class="d">2016 – 2019 · 78%</p>
+      <h2>Skills</h2><p>Tally Prime, GST returns, Bank reconciliation, MS Excel</p>
+      <h2>Languages</h2><p>Malayalam (Native), English (Fluent), Hindi (Intermediate)</p>
+      <h2>Achievements</h2><h4>Best employee of the year</h4><p class="d">2023</p>
+    </div>
+    <p class="note" style="margin-top:8px;max-width:420px">Phone hidden, the Accountant job hidden, Certifications and Interests switched off, the first job's description changed: the preview and the PDF follow.</p>
+  </div>
+
+  <div style="max-width:380px">
+    <div style="font-size:13px;font-weight:700;color:var(--side)">How it works</div>
+    <ul class="rules" style="margin:6px 0;padding-left:18px">
+      <li>A switch hides a whole section; the eye hides one line (a job, a project, a skill, a contact line, a language…).</li>
+      <li>The pencil opens the words of that line right there; Done shows it in the preview, Undo puts the profile's words back.</li>
+      <li>Name and headline can be changed but not hidden (a resume needs a name).</li>
+      <li>Changes and hidden lines stay while the dialog is open and when the template is changed; closing the dialog or Reset to profile starts again from the profile. Nothing is saved on the server.</li>
+      <li>To keep a change for next time, change the profile itself (the note says so).</li>
+    </ul>
+  </div>
+</div>
+
+<div class="row">
+  <div class="phone" style="background:#fff;padding:0;overflow:hidden">
+    <div style="display:flex;justify-content:space-between;padding:12px 14px;background:#eef3f8;border-bottom:1px solid var(--line);font-weight:600">Create resume<span>&#10005;</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--line)">
+      <span style="text-align:center;padding:10px 0;font-size:13px;color:var(--text)">Template</span>
+      <span style="text-align:center;padding:10px 0;font-size:13px;color:var(--red);font-weight:600;border-bottom:2px solid var(--red)">Content</span>
+      <span style="text-align:center;padding:10px 0;font-size:13px;color:var(--text)">Preview</span>
+    </div>
+    <div style="padding:10px 14px;display:flex;flex-direction:column;gap:8px">
+      <div class="sw-row"><b>Contact</b><span class="sw on"></span></div>
+      <div class="sub-list"><div class="it"><span>vishnu.prasad@example.invalid</span><span class="eye">&#128065;</span><span class="pen">&#9998;</span></div><div class="it off"><span>+91 90000 00021</span><span class="eye">&#8856;</span><span class="pen">&#9998;</span></div></div>
+      <div class="sw-row"><b>Work Experience</b> <small>2</small><span class="sw on"></span></div>
+      <div class="sw-row"><b>Certifications</b> <small>1</small><span class="sw"></span></div>
+      <div class="sw-row"><b>Interests</b><span class="sw"></span></div>
+    </div>
+    <div style="display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)"><span class="btn" style="margin:0;flex:1;justify-content:center;height:42px">Cancel</span><span class="btn primary" style="margin:0;flex:1;justify-content:center;height:42px">&#11015; Download PDF</span></div>
+  </div>
+  <p class="note" style="max-width:420px">On a phone the dialog has three tabs (Template, Content, Preview), so each gets the whole width.</p>
+</div>
+
+<style>
+  .sw-row { display:flex; align-items:center; gap:6px; font-size:13px; }
+  .sw-row small { color:var(--muted); }
+  .sw { margin-left:auto; width:30px; height:17px; border-radius:9px; background:#cbd3df; position:relative; flex:0 0 30px; }
+  .sw::after { content:""; position:absolute; top:2px; left:2px; width:13px; height:13px; border-radius:50%; background:#fff; }
+  .sw.on { background:var(--navy); }
+  .sw.on::after { left:15px; }
+  .sub-list { margin:-2px 0 2px 10px; border-left:2px solid var(--hair); padding-left:10px; display:flex; flex-direction:column; gap:4px; }
+  .it { display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text); padding:3px 0; }
+  .it span:first-child { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .it.off span:first-child { color:#9aa3b5; text-decoration:line-through; }
+  .it .eye, .it .pen { color:#6b7489; font-size:13px; }
+  .it.editing { background:#f3f7fc; border-radius:8px; padding:8px; }
+  .in.sm { height:30px; font-size:12.5px; }
+  .in.sm.ta { height:52px; }
+  .btn.sm { height:26px; padding:0 10px; font-size:12px; margin:0; flex:0 0 auto; display:inline-flex; }
+</style>
+
+<!-- ───────────── 5. Phone ───────────── -->
+<h3 class="sec">5. On a phone (390px)<small>The side column comes first on a phone today, so Languages and Personal details sit above the main sections; the cards are the full width.</small></h3>
+<div class="row">
+  <div class="phone">
+    <div class="card">
+      <div class="head"><span class="ico" style="background:#dcf6f2;color:#0e9f8f">&#127760;</span><h2 style="font-size:16px">Languages</h2><span class="btn">&#9998; Edit</span></div>
+      <div class="chips"><span class="chip">Malayalam<small>Native</small></span><span class="chip">English<small>Fluent</small></span><span class="chip">Hindi<small>Intermediate</small></span></div>
+    </div>
+    <div class="card">
+      <div class="head"><span class="ico" style="background:#fde7f1;color:#db2777">&#128100;</span><h2 style="font-size:16px">Personal details</h2><span class="btn">&#9998; Edit</span></div>
+      <div class="facts"><div><span>Gender</span>Male</div><div><span>Nationality</span>Indian</div><div><span>Marital status</span>Single</div><div><span>Address</span>TC 12/345, Pattom, Thiruvananthapuram, Kerala 695004</div></div>
+      <div class="private">&#128274; Only you see these.</div>
+    </div>
+    <div class="card">
+      <div class="head"><span class="ico" style="background:#eee9ff;color:#6d4ae8">&#128193;</span><h2 style="font-size:16px">Projects</h2><span class="count">2</span><span class="btn">+ Add</span></div>
+      <div class="item"><div><b>GST reconciliation sheet</b><div class="org">Built and maintained</div><div class="d">Jan 2023 – Mar 2023</div></div><span class="acts">&#9998; &#128465;</span></div>
+    </div>
+  </div>
+  <div style="max-width:520px">
+    <div style="font-size:13px;font-weight:700;color:var(--side)">Rules</div>
+    <ul class="rules" style="margin:6px 0;padding-left:18px">
+      <li>Languages: up to 10, each with Native, Fluent, Intermediate or Basic. A language once only.</li>
+      <li>Projects: up to 20; title needed; months like Experience (an end month not before the start, not in the future); link https:// only.</li>
+      <li>Achievements: up to 20; title needed; year between 1950 and this year.</li>
+      <li>Grade: optional text up to 20 characters ("78%", "8.4 CGPA", "First class").</li>
+      <li>Personal details: gender (Male, Female, Other, Prefer not to say), marital status (Single, Married, Other, Prefer not to say), nationality, address (up to 300 characters). All optional.</li>
+      <li>Personal details never leave the person: not on the shared link, not in Job Consultancy or HR &amp; Payroll candidate views, not in candidate search.</li>
+      <li>Profile completeness is not changed by these fields.</li>
+    </ul>
+  </div>
+</div>
+
+</body>
+</html>

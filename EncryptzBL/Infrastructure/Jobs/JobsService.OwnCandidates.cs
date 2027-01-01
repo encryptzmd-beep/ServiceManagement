@@ -23,6 +23,8 @@ namespace EncryptzBL.Infrastructure.Jobs
         /// <summary>A new resume replaces the old one; no file removes it.</summary>
         Task<ApiResponse<int>> SaveOwnCandidateResume(int userId, int companyId, int candidateId, JobUpload? file);
         Task<ApiResponse<JobFileContent>> GetOwnCandidateResume(int userId, int companyId, int candidateId);
+        /// <summary>What a resume says: the file given, or the stored resume of candidate <paramref name="candidateId"/>. Nothing is saved.</summary>
+        Task<ApiResponse<ResumeReadDto>> ReadOwnCandidateResume(int userId, int companyId, int candidateId, JobUpload? file);
     }
 
     public sealed partial class JobsService : IOwnCandidatesService

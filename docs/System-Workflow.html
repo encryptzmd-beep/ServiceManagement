@@ -1628,8 +1628,12 @@
     <li><strong>Add candidate</strong>: full name (required), e-mail or phone (one of them required), headline, city, experience (0 to 60 years), skills, looking for, where you met them (Walk-in, Referral, Job board, Social media, E-mail, Other), stage, notes, resume (PDF or Word, up to 5 MB).</li>
     <li><strong>No duplicates</strong>: one candidate per e-mail and per phone (last 10 digits). "You already have this candidate: … has the same phone number".</li>
     <li>Edit, open the resume, remove (the resume goes too).</li>
+    <li><strong>Fill from a resume</strong> (read on our own server, nothing is saved until Add candidate or Save): the strip at the top of the form, "Have their resume? Fill this form from it", <strong>Choose resume</strong> (PDF or .docx). The empty fields are filled (name, headline, phone, e-mail, city, experience in years worked out from the jobs, skills) and marked "from resume"; the file goes with the candidate as the resume. The duplicate check runs on the phone and e-mail that were filled.</li>
+    <li>On <strong>Edit</strong> the strip reads the stored resume (<strong>Read</strong>) or a new file. A field that already has another value is not changed: "Resume says … Use" is shown under it. Skills from the resume that are missing are added to the list.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
+    <li>Add candidate › Choose resume with a .docx resume: the fields are filled and marked "from resume"; Add candidate: the candidate has the resume file.</li>
+    <li>Edit a candidate with a resume › Read: a different city shows "Resume says …"; Use takes it. An old .doc file: refused with the reason.</li>
     <li>Add a candidate with the phone of an existing one in another format: refused as a duplicate.</li>
     <li>The candidate appears in Candidates › Search all, marked "Your candidate".</li>
   </ul></div>
@@ -4382,10 +4386,33 @@
   <ul>
     <li>Photo (JPG or PNG), full name, headline, about you, city, <strong>date of birth</strong> (at least 14 years; shows the age, never on the shared link), contact e-mail and phone.</li>
     <li><strong>Job preferences</strong>: up to 10 preferred jobs and 10 locations, working mode, expected CTC (yearly).</li>
-    <li><strong>Experience</strong>: organisation, title, started and ended (YYYY-MM) or "I work here now", what you did. <strong>Education</strong>: institution, course, field, years.</li>
+    <li><strong>Experience</strong>: organisation, title, started and ended (YYYY-MM) or "I work here now", what you did. <strong>Education</strong>: institution, course, field, years and an optional <strong>grade</strong> as on the marks card (for example 78% or 8.4 CGPA, up to 20 characters), shown beside the course.</li>
+    <li><strong>Projects</strong> (after Experience, up to 20): title, your role, started and ended (YYYY-MM, or "Still running"), what it is, a link (https:// only).</li>
+    <li><strong>Languages</strong> (up to 10): each with a level, Native, Fluent, Intermediate or Basic. The whole list is edited in one dialog; the same language cannot be added twice.</li>
+    <li><strong>Achievements</strong> (after Certificates, up to 20): the award or result, the year, details.</li>
+    <li><strong>Personal details</strong>: gender, marital status, nationality and address (all optional; the date of birth comes from the profile). <strong>Only the person sees them</strong>: they are never shown to employers, Job Consultancy or on the shared link, and go on a resume only when the person switches them on in Create resume.</li>
     <li><strong>Skills</strong> from the skill catalogue, with sub-skills and an optional proof link (https://).</li>
     <li><strong>Certificates</strong>: title, issued by, issued on, file (PDF, JPG or PNG, up to 5 MB). A certificate with a file waits for Encryptz to verify it (Uploaded → Verified or Rejected with a note). Changing it sends it back to Uploaded.</li>
-    <li><strong>Resume</strong>: PDF, DOC or DOCX. <strong>Print resume / PDF</strong> builds one from the profile.</li>
+    <li><strong>Resume</strong>: upload your own file (PDF, DOC or DOCX, up to 5 MB).</li>
+    <li><strong>Fill the profile from a resume</strong>. The resume is read on our own server; no AI service is used and the file goes nowhere else. Nothing is saved until the person presses Save.
+      <ol>
+        <li><strong>First visit</strong> (the profile has only the name, e-mail and phone of the account): a window "Set up your profile" asks <strong>Fill from my resume</strong> or <strong>Fill it in myself</strong>. It is asked once on that computer or phone; closing it counts as "myself".</li>
+        <li>Fill from my resume: choose or drop a PDF or Word (.docx) file, up to 5 MB. "Also keep this file as my resume" is ticked at first: the file is then saved as the profile's resume too.</li>
+        <li><strong>Check your details</strong>: about you (name, headline, summary, city, e-mail, mobile, date of birth), work, education, skills, languages and links, as read. Every value can be changed; each job or education has a pencil (edit) and a cross (remove); "+ Add work", "+ Add education" and "Add a skill" add what was missed. A value the reader was not sure of has a red border. The date of birth is needed, as on the profile.</li>
+        <li><strong>Save to profile</strong> saves each part in turn. Skills are added at rating 3 of 5. If a part is refused (for example a wrong year) the window stays open with the reason; what was saved is marked "Saved" and is not made twice on the next Save.</li>
+        <li><strong>Later</strong>: the Resume card has <strong>Update profile from resume</strong>: read the uploaded resume or a new file. Each value shows what is on the profile and what the resume says, with a tick. A field is ticked only where the profile is empty; a different value stays unless it is ticked. Jobs and education the profile already has (same organisation and title, same course and institution), and skills, languages and links it already has, show "Already on profile" and are not added again. The button says how many changes will be saved.</li>
+        <li>A scanned picture, a locked PDF or an old Word (.doc) file cannot be read: the window says so ("Save it as .docx or PDF") and offers "Fill it in myself".</li>
+      </ol></li>
+    <li><strong>Create resume</strong> (button beside Edit profile) makes a resume from the profile, nothing is typed again:
+      <ol>
+        <li>Choose a template: <strong>Classic</strong> (one column, plain, best for job sites that read resumes by software), <strong>Modern</strong> (navy header and headings, skills as small tags) or <strong>Two column</strong> (contact, skills and interests in a navy side column).</li>
+        <li>The preview beside the list shows page 1 as it will look. The template chosen last is remembered on that computer or phone.</li>
+        <li>Only <strong>Two column</strong> shows the photo, and only when the profile has one. The <strong>Photo</strong> switch on the Content tab leaves it out.</li>
+        <li><strong>Content</strong> tab: every section of the resume with a switch, and every line with an eye (hide the line) and a pencil (change its words, then Done; Undo goes back to the profile's words). The name can be changed but not hidden. <strong>Personal details and declaration</strong> is off at first; switched on, the resume ends with the personal details and the declaration ("I hereby declare…", the place, today's date and the name); the place comes from the city and can be changed. "Prefer not to say" is never printed.</li>
+        <li>These changes are for this resume only: the profile is not changed and nothing is saved. A note says how many changes there are, with <strong>Reset to profile</strong>. They stay when switching templates and are gone when the dialog is closed.</li>
+        <li><strong>Download PDF</strong> saves "&lt;name&gt; - Resume.pdf" (A4). It is made in the browser: nothing is sent or saved on the server, and the uploaded resume is not changed.</li>
+      </ol>
+      Sections with nothing in them are left out; skills show their names only, without the 1–5 ratings. The words in the PDF are real text (can be selected and read by job sites). A name is needed: without one the page says "Add your name to the profile first". Letters outside English and Western European (for example Malayalam) come out as "?" in the PDF.</li>
     <li>Interests and hobbies (up to 15 each), up to 10 links.</li>
     <li><strong>Let employers find you</strong>: needs a name and a headline. When off, companies cannot find the profile.</li>
     <li><strong>Verified tick</strong>: Encryptz can verify the person; changing the name or the date of birth takes the tick away.</li>
@@ -4394,6 +4421,22 @@
     <li>Upload a resume as .txt: refused.</li>
     <li>Edit a verified certificate: it goes back to waiting.</li>
     <li>Switch "find you" off: the person disappears from Job Consultancy search.</li>
+    <li>Create resume: each of the three templates shows the profile in the preview; Download PDF saves a file named after the person; open it and select a line of text.</li>
+    <li>Create resume with a long profile (many jobs): the PDF has two pages and no job is cut between them.</li>
+    <li>Two column with a profile photo: the photo is in the preview and the PDF; switch Photo off on the Content tab: it is gone. Classic and Modern never show it.</li>
+    <li>Add a project with an http:// link: refused; with https:// and "Still running": shown as "Jan 2024 – Present". Edit and remove it.</li>
+    <li>Languages: add the same language twice: refused with "This language is in the list already"; a language left in the box is added on Save.</li>
+    <li>Achievement with the year 23: refused with "Enter a valid year". Education grade 78%: shown beside the course and in the resume dates.</li>
+    <li>Personal details: fill them in, then open the shared link and an employer's view of the profile: none of them are shown.</li>
+    <li>Create resume › Content: hide the phone, change the headline, switch Projects off: the preview and the PDF follow; the profile still shows the old headline. Close and open Create resume again: everything is back.</li>
+    <li>Switch Personal details and declaration on: the details and the declaration are at the end of the preview and the PDF; a "Prefer not to say" value is left out.</li>
+    <li>Clear the name and press Create resume: refused with "Add your name to the profile first".</li>
+    <li>On a phone (390px): the tabs are Template, Content and Preview; the templates are a row of three, the Content list and the preview fit the width, Download PDF at the bottom.</li>
+    <li>Fill from a resume: register a new account, open Profile: "Set up your profile" opens. Choose Fill from my resume, upload a PDF resume: Check your details shows the name, contact, jobs, education and skills. Correct a value, enter the date of birth, Save to profile: the profile shows them and the resume file is on the Resume card.</li>
+    <li>Choose Fill it in myself, reload the page: the window is not shown again.</li>
+    <li>Upload a scanned PDF or a .doc file: refused with the reason; Fill it in myself is offered.</li>
+    <li>Update profile from resume on a profile with data: fields with a value are not ticked, a job already on the profile shows "Already on profile"; untick everything but one new skill and save: only that skill is added.</li>
+    <li>On a phone (390px): the first-visit window, the upload and Check your details fit the width; Back and Save fill the bottom row.</li>
   </ul></div>
 </section>
 
@@ -5495,6 +5538,9 @@
     <tr><td>2026-12-15</td><td>Tickets: <strong>Cancel</strong> on the Tickets list and <strong>Cancel ticket</strong> in the ticket window, with a required reason; a ticket with work started needs a tick to confirm, and its history stays; an installation ticket made by a despatch is cancelled through its despatch; the customer is not informed (Tickets › All Tickets, Cancelling a ticket; Ticket statuses). Needs company script 61 (61_Cancel_Ticket).</td></tr>
     <tr><td>2026-12-16</td><td>Public job pages: a shared link (WhatsApp, Facebook, LinkedIn) shows the Encryptz Jobs picture as a large image instead of the logo.</td></tr>
     <tr><td>2026-12-16</td><td>HR &amp; Payroll (Payroll renamed): Recruitment menus (Recruitment dashboard, Job postings, Candidates, Messages) as in Job Consultancy, without clients and placements, and the menus Employees, Departments, Attendance, Leave, Payroll run, Payslips, HR Reports and HR Settings shown greyed (no page yet). Job Portal shows who posted a job: Direct employer (HR &amp; Payroll) or Recruiter (Job Consultancy), as a small capsule beside the company name, in the lists and on the job page. Not released until Encryptz releases HR &amp; Payroll. Needs main script 87 and Personal DB script 30.</td></tr>
+    <tr><td>2026-12-16</td><td>Job Portal › Profile: new sections Projects, Languages, Achievements and Personal details (private), and a grade on each education. Create resume has a Content tab: switch sections off, hide a line or change its words for that resume only (the profile is not changed), and an optional Personal details and declaration section. The Show my photo tick is now the Photo switch. Needs Personal DB script 31.</td></tr>
+    <tr><td>2026-12-16</td><td>Job Portal › Profile: Create resume (instead of Print resume / PDF). Three templates, Classic, Modern and Two column, with a preview, and Download PDF made in the browser as real text. The profile photo is shown in Two column only, when there is one, with Show my photo to leave it out. No database change.</td></tr>
+    <tr><td>2026-12-17</td><td>Job Portal profile: fill it from a resume (PDF or .docx, read on our own server): the first visit asks "Fill from my resume" or "Fill it in myself"; Check your details before saving; Update profile from resume on the Resume card with ticks per change. Job Consultancy › Our candidates: fill the Add / Edit form from a resume, with "Use" for a different value.</td></tr>
     <tr><td>2026-12-18</td><td>Finance (new application, not released yet): the Finance menu (collapsed icons with sub-menus, Expand to keep it open), the shared toolbar with Tally keys, and Finance Settings with seven tabs (general, branches &amp; GST, cost centres &amp; projects, inventory, parties, numbering with up to 16-character GST numbers, approvals &amp; printing).</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Masters: Groups (Tally's 28 standard groups, locked, plus your own sub-groups) and Ledgers (list with search, type chips, group filter, Excel; one form whose fields follow the group: party with GSTIN, roles Customer / Supplier / Both, ship-to addresses and credit; bank; tax; opening balance per branch; system ledgers seeded).</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers: the group box is a search (any part of the path, ↑ ↓ Enter); a "GST registered" tick hides the GST card for unregistered parties (the state moves to the address card); Registration offers Regular, Composition and SEZ only.</td></tr>

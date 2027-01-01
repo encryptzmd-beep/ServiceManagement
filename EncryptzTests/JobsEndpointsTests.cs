@@ -198,12 +198,14 @@ namespace EncryptzTests
         [Fact]
         public void Every_method_of_the_service_goes_through_the_guard()
         {
-            var source = File.ReadAllText(Path.Combine(RepositoryRoot(), "EncryptzBL", "Infrastructure", "Jobs", "JobsService.cs"));
+            // the class is split over partial files (JobsService.ResumeFields.cs, ...)
+            var folder = Path.Combine(RepositoryRoot(), "EncryptzBL", "Infrastructure", "Jobs");
+            var source = string.Join("\n", Directory.GetFiles(folder, "JobsService*.cs").OrderBy(f => f, StringComparer.Ordinal).Select(File.ReadAllText));
 
             foreach (var method in typeof(IJobsService).GetMethods())
             {
                 var start = source.IndexOf(" " + method.Name + "(int userId", StringComparison.Ordinal);
-                Assert.True(start >= 0, method.Name + " was not found in JobsService.cs");
+                Assert.True(start >= 0, method.Name + " was not found in the JobsService files");
                 var next = source.IndexOf("\n        public ", start, StringComparison.Ordinal);
                 var body = source.Substring(start, (next < 0 ? source.Length : next) - start);
 
