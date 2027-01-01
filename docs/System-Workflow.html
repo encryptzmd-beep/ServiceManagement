@@ -148,6 +148,7 @@
   </ol>
   <h4>Finance</h4>
   <ol>
+    <li><a href="#fin-gateway">Finance: Gateway (Finance home)</a></li>
     <li><a href="#fin-settings">Finance: menu and Finance Settings</a></li>
     <li><a href="#fin-ledgers">Finance: groups and ledgers</a></li>
     <li><a href="#fin-openings">Finance: opening balances</a></li>
@@ -1719,6 +1720,30 @@
 </section>
 
 <!-- ═══════════════════════════════ JOB PORTAL ═══════════════════════════════ -->
+
+<section id="fin-gateway" data-app="Finance">
+  <h2>62zzi. Finance: Gateway (Finance home)</h2>
+  <p class="where">Finance › Gateway (<code>/finance/gateway</code>, Alt+G)</p>
+  <p>The first page of Finance: the money today, what needs attention, the voucher keys and the last vouchers, of the branch chosen at the top. Nothing is entered here; every line opens the page it comes from.</p>
+  <ul>
+    <li><strong>Cash in hand</strong> and <strong>Bank</strong> are the closing of the Cash / Bank book today; <strong>To receive</strong> and <strong>To pay</strong> are the totals of Outstanding, with the overdue part below. Click a figure to open its report.</li>
+    <li><strong>Needs attention</strong>, the most serious first: a cash ledger below zero (now, or on a day of this financial year), opening balances that do not agree, vouchers that wait for your approval (of all your branches) or were sent back, overdue customer bills, supplier bills to pay in 7 days (or overdue), recurring vouchers that are due, items to buy (below the reorder level), batches that expire in 30 days or have expired, stock cost still being worked out. A line goes away by itself when the cause is corrected. With none: "Nothing needs attention today."</li>
+    <li><strong>Enter a voucher</strong>: Sales Invoice F8, Receipt F6, Payment F5, Purchase F9, Journal F7, Contra F4; only those you may create.</li>
+    <li><strong>Last entered</strong>: the last ten vouchers by the time they were entered, with who and when. Click one to open it; Esc comes back.</li>
+    <li>You see only the figures and warnings of reports you have the View right for, and only voucher types you may view. There is no right for the Gateway itself.</li>
+    <li>Each part loads by itself. When one cannot be read, the page says which, with <strong>Try again</strong>.</li>
+    <li>On Ledgers (group), Items (new group) and Purchase Order (receive goods) Alt+G has the meaning of that page.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Choose the Finance application: the Gateway opens. Compare the four figures with Cash / Bank book and Outstanding; click each.</li>
+    <li>Enter a payment larger than the cash: "… is below zero" is the first line. Cancel the payment: the line is gone.</li>
+    <li>Set a reorder level above the stock, give a batch an expiry within 30 days: both lines appear and open their report.</li>
+    <li>Sign in as a person with Sales Invoice and Receipt only: no figures, two voucher keys, only those two types under Last entered.</li>
+    <li>Change the branch: figures, warnings and the last vouchers are of that branch. A branch without vouchers shows 0.00 and "No voucher is entered yet."</li>
+    <li>With Finance switched off the page only says so; the owner gets a link to Finance Settings.</li>
+    <li>In the four themes, on a tablet and at 390px (figures two by two) nothing is cut off.</li>
+  </ul></div>
+</section>
 
 <section id="fin-settings" data-app="Finance">
   <h2>62a. Finance: menu and Finance Settings</h2>
@@ -5543,6 +5568,7 @@
     <tr><td>2026-12-31</td><td>Finance Settings › Numbering (tenant script 135): a start number raised in the middle of the year is used from the next voucher on (before, it was shown but not used); the numbers left out are explained in Voucher Number Gaps. "next" on a new voucher and in Duplicate no longer shows a number that was typed by hand before.</td></tr>
     <tr><td>2027-01-01</td><td>Finance › Audit › Audit Trail (tenant script 136): a new list Vouchers beside Masters: every voucher entered, changed, approved or cancelled, by whom and when, with the old and the new value of each field and all its versions; counts of changes, changed amounts, cancelled vouchers and changes on a later day. Filters by date, voucher type, branch, user and action; Find; Excel; Print. Only the branches the person may open. Same right as before (Finance Audit Trail).</td></tr>
     <tr><td>2027-01-01</td><td>Finance › Audit › Approvals (new page; tenant script 137): every voucher that waits for approval in one list: approve, or send back with a reason; the person who entered it corrects or withdraws it. Rules can now be for Purchase, Payment and Journal besides Purchase Order; these three stay out of the books (no number, posting or stock) until they are approved, and a change of a posted voucher waits while the books keep the old one. The number waiting shows on the Finance menu. The Approvals switch in Finance Settings now works: when it is off no voucher waits (before, a purchase order waited even then). The list of roles in a rule, and in a number series, was empty and now has the roles of the tenant. No new right.</td></tr>
+    <tr><td>2027-01-01</td><td>Finance › Gateway (new page, Alt+G): the first page of Finance, in place of Finance Settings. Cash, bank, to receive and to pay, each as in its report; what needs attention (cash below zero, openings, approvals, overdue bills, recurring, items to buy, expiry, stock cost); the voucher keys; the last vouchers entered. A person sees only what they have the right for. No new right and no script.</td></tr>
   </table>
 </section>
 

@@ -139,12 +139,12 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
 
 ## M1 Masters
 
-- [ ] 📱 **F1.1 Screen: Gateway (Finance home).** Mock → build. Contents:
-  - search-everything box (Ctrl+K: ledgers, items, voucher no, amount, reports)
+- [x] 📱 **F1.1 Screen: Gateway (Finance home).** Built 2027-01-01 (page 60, no script). Contents (the search box is a task of its own, below):
   - voucher key list
   - recent vouchers
   - quick figures: cash, bank, receivable, payable (from the same report procs)
   - warnings: opening difference, negative cash, cost recalculation running
+- [ ] **F1.1b Search everything** (Ctrl+K: ledgers, items, voucher no, amount, reports).
 - [x] **F1.2 Account groups seed.** Tally's 28 primary groups: fixed nature, BS side, gross-profit flag. _(done 2026-12-18)_
 - [x] 📱 **F1.3 Screen: Groups (list + create/alter).** Tree view, sub-groups, keyboard. Primary groups are not editable. _(done 2026-12-18)_
 - [x] **F1.4 System ledgers seed.** _(done 2026-12-18)_
@@ -316,7 +316,7 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
 - [x] **Voucher numbering bug (found with F5.13)** (fixed 2026-12-31, ProjectDB 134: the year is added by itself in every year but the one the series began in; a typed number is passed over). A series that restarts yearly without the year in the number (JV/0001, the default series) is refused in the new year: "Number … is already used in this series". The same happens when the automatic number reaches one typed by hand, and changing the start number does not help, because the counter exists already. The check is in every save procedure. **Before 1 April 2027.**
 - [x] 📱 **F5.14 Screen: Audit trail report.** Built 2027-01-01 (page 7, list Vouchers; ProjectDB 136, no new right): every voucher entered, changed, approved or cancelled with the old and new value of each field, all versions, counts on top; filters by date, type, branch, user, action; Excel, Print.
 - [x] 📱 **F5.15 Approvals.** Built 2027-01-01 (page 59, ProjectDB 137, no new right): Purchase Order, Purchase, Payment and Journal at or above the amount of a rule wait for the approver role; the last three stay outside the books (no number, posting or stock) until approved; a change of a posted voucher waits while the books keep the old one; approve, send back with a reason, correct, withdraw; number on the menu. Fixed with it: the Approvals switch of Finance Settings was never read, and rules of other types did nothing. Not done: approval of sales types, several approvers one after the other, a message (e-mail / SMS) to the approver.
-- [ ] **F5.16 Dashboard figures.** Gateway figures from the same procs as the reports; negative cash warning; dues, low stock and expiry notifications.
+- [x] **F5.16 Dashboard figures.** Built 2027-01-01 on the Gateway (page 60): figures from the services of the reports; warnings for negative cash, opening difference, approvals, dues, recurring, reorder, expiry and stock cost. Not done: messages (e-mail / SMS).
 
 ## M6 ERP integration
 

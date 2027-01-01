@@ -310,6 +310,9 @@ namespace EncryptzBL.Infrastructure.Finance
             r.Credit = mine.Sum(l => l.Credit);
             r.Closing = r.Opening + r.Debit - r.Credit;
             r.Ledgers = mine.Count;
+            decimal Sum(int kind) => mine.Where(l => l.Kind == kind).Sum(l => l.Opening + l.Debit - l.Credit);
+            (r.Cash, r.Bank) = (Sum(3), Sum(2));
+            (r.CashLedgers, r.BankLedgers) = (mine.Count(l => l.Kind == 3 && l.IsActive), mine.Count(l => l.Kind == 2 && l.IsActive));
             r.BelowZero = mine.Where(l => l.Kind == 3 && l.LowBalance is < 0 && l.LowDate != null)
                               .Select(l => new CashBelowZeroDto { LedgerId = l.LedgerId, Date = l.LowDate!.Value, Balance = l.LowBalance!.Value })
                               .ToList();

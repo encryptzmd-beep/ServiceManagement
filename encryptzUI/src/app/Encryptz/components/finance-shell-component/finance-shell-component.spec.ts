@@ -238,6 +238,10 @@ describe('FinanceShellComponent', () => {
 
   it('knows the group of a page', () => {
     expect(financeGroupOf('/finance/settings/general')).toBe('settings');
+    expect(financeGroupOf('/finance/gateway')).toBe('gateway');
+    // Alt+G opens the Gateway, but not where the page uses it itself
+    expect(['/finance/masters/ledgers?open=12', '/finance/vouchers/purchase-order?open=4', '/finance/masters/items'].every(p => pageOwnsKey(p, 'Alt+G'))).toBe(true);
+    expect(['/finance/reports/daybook', '/finance/vouchers/purchase', '/finance/vouchers/goods-received'].some(p => pageOwnsKey(p, 'Alt+G'))).toBe(false);
     expect(financeGroupOf('/finance/unknown')).toBeNull();
   });
 

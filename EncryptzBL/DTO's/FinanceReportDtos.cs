@@ -301,6 +301,11 @@ namespace EncryptzBL.DTO_s
         /// <summary>Dr +, Cr -.</summary>
         public decimal Closing { get; set; }
         public int Ledgers { get; set; }
+        /// <summary>The closing of the cash ledgers and of the bank ledgers (Dr +, Cr -), and how many of each are in use.</summary>
+        public decimal Cash { get; set; }
+        public int CashLedgers { get; set; }
+        public decimal Bank { get; set; }
+        public int BankLedgers { get; set; }
     }
 
     public class CashBelowZeroDto

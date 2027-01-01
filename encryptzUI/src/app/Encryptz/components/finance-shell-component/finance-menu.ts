@@ -9,7 +9,7 @@ export interface FinanceMenuItem { label: string; path?: string; key?: string; i
 export interface FinanceMenuGroup { id: string; label: string; icon: string; section?: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
-  { id: 'gateway', label: 'Gateway', icon: 'home', items: [{ label: 'Gateway (Finance home)', key: 'Alt+G' }] },
+  { id: 'gateway', label: 'Gateway', icon: 'home', items: [{ label: 'Gateway (Finance home)', path: '/finance/gateway', icon: 'home', hint: 'Money today, what needs attention, the last vouchers', key: 'Alt+G' }] },
   {
     id: 'vouchers', label: 'Vouchers', icon: 'receipt_long', section: 'Books', items: [
       { label: 'Sales Invoice', path: '/finance/vouchers/sales-invoice', key: 'F8', icon: 'point_of_sale', hint: 'A bill to a customer: output GST, the stock out, money received now', right: 'salesInvoice' }, { label: 'Purchase', path: '/finance/vouchers/purchase', key: 'F9', icon: 'receipt_long', hint: "A supplier's bill: input GST, the supplier's balance, stock not received on a GRV", right: 'purchase' }, { label: 'Receipt', path: '/finance/vouchers/receipt', key: 'F6', icon: 'call_received', hint: 'Money received: from a customer, against bills', right: 'receipt' },
@@ -83,8 +83,8 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
 export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   // HSN / SAC: Alt+R adds a rate change to the code on screen
   { path: '/finance/masters/hsn', keys: ['Alt+R'] },
-  // Items: Alt+G adds a group while editing
-  { path: '/finance/masters/items', keys: ['Alt+G'] },
+  // Alt+G (Gateway elsewhere). Items: adds a group while editing; Ledgers: the group box; Purchase Order: receive goods
+  { path: '/finance/masters/items', keys: ['Alt+G'] }, { path: '/finance/masters/ledgers', keys: ['Alt+G'] }, { path: '/finance/vouchers/purchase-order', keys: ['Alt+G'] },
   // a voucher page: Alt+L line narration, Alt+R duplicate the voucher on screen
   { path: '/finance/vouchers/', keys: ['Alt+L', 'Alt+R'] },
   // the ledger report: F4-F9 make a voucher for the ledger on screen, Alt+I inserts one on the row's date

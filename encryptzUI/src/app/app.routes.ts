@@ -224,8 +224,8 @@ export const routes: Routes = [
       { path: 'settings', loadComponent: () => import('./Encryptz/components/crm-settings-component/crm-settings-component').then(m => m.CrmSettingsComponent), canActivate: [authGuard], data: { title: 'CRM Settings' } },
     ],
   },
-  // Finance (application ACCOUNTS): its own shell with the collapsed icon menu. Page 1: Finance Settings.
-  { path: 'finance', redirectTo: 'finance/settings', pathMatch: 'full' },
+  // Finance (application ACCOUNTS): its own shell with the collapsed icon menu. It opens with the Gateway, the Finance home (page 60).
+  { path: 'finance', redirectTo: 'finance/gateway', pathMatch: 'full' },
   {
     path: 'finance',
     canActivate: [authGuard],
@@ -233,6 +233,7 @@ export const routes: Routes = [
     loadComponent: () => import('./Encryptz/components/finance-shell-component/finance-shell-component')
       .then(m => m.FinanceShellComponent),
     children: [
+      { path: 'gateway', loadComponent: () => import('./Encryptz/components/finance-gateway-component/finance-gateway-component').then(m => m.FinanceGatewayComponent), canActivate: [authGuard], data: { title: 'Gateway' } },
       { path: 'settings', redirectTo: 'settings/general', pathMatch: 'full' },
       { path: 'settings/books-lock', loadComponent: () => import('./Encryptz/components/finance-books-lock-component/finance-books-lock-component').then(m => m.FinanceBooksLockComponent), canActivate: [authGuard], data: { title: 'Books Lock' } },
       ...['settings/:tab'].map(path => ({ path, loadComponent: () => import('./Encryptz/components/finance-settings-component/finance-settings-component').then(m => m.FinanceSettingsComponent), canActivate: [authGuard], data: { title: 'Finance Settings' } })),

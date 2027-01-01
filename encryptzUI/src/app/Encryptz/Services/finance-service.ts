@@ -21,6 +21,7 @@ import { HsnSummary, HsnSummaryDocs, HsnSummaryQuery } from '../Models/HsnSummar
 import { BankClearedPage, BankEntry, BankImport, BankImported, BankOldEntry, BankPreview, BankRec, BankStatement, BankTemplate, BankTemplates } from '../Models/BankRecModels';
 import { GapReasonSave, NumberGaps } from '../Models/NumberGapModels';
 import { ApprovalDetail, ApprovalKind, ApprovalPage, ApprovalQuery, ApprovalWaiting } from '../Models/ApprovalModels';
+import { GatewayParts } from '../Models/GatewayModels';
 import { VoucherTrailFilters, VoucherTrailPage, VoucherTrailQuery, VoucherTrailSummary } from '../Models/VoucherTrailModels';
 import { ChequeBounce, ChequePlan, ChequeQuery, ChequeRegister } from '../Models/ChequeModels';
 import { Gstr2b, Gstr2bChoice, Gstr2bDecide, Gstr2bImport, Gstr2bPreview } from '../Models/Gstr2bModels';
@@ -1040,6 +1041,8 @@ export class FinanceService {
 
   /** Approvals (page 59): what waits, one of them, the number on the menu, and what waits for a party already; approve, send back, withdraw. */
   approvals(q: ApprovalQuery): Observable<ApiResponse<ApprovalPage>> { return this.http.get<ApiResponse<ApprovalPage>>(`${this.base}/approvals`, { params: this.filled({ ...q }) }); }
+  /** One part of the Gateway, the Finance home (page 60). */
+  gateway<K extends keyof GatewayParts>(part: K): Observable<ApiResponse<GatewayParts[K]>> { return this.http.get<ApiResponse<GatewayParts[K]>>(`${this.base}/gateway/${part}`); }
   approvalCount(): Observable<ApiResponse<number>> { return this.http.get<ApiResponse<number>>(`${this.base}/approvals/count`); }
   approval(kind: ApprovalKind, id: number): Observable<ApiResponse<ApprovalDetail>> { return this.http.get<ApiResponse<ApprovalDetail>>(`${this.base}/approvals/${kind.toLowerCase()}/${id}`); }
   approvalsWaiting(type: number, party: number, except = 0): Observable<ApiResponse<ApprovalWaiting[]>> { return this.http.get<ApiResponse<ApprovalWaiting[]>>(`${this.base}/approvals/waiting`, { params: this.filled({ type, party, except }) }); }
