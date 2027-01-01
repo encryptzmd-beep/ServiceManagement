@@ -21,17 +21,17 @@ Branch: `feature/accounting-phase-1`.
 
 ## Progress
 
-| Milestone | Tasks | Done |
-|---|---|---|
-| M0 Foundation | 15 | 4 |
-| M1 Masters | 17 | 11 |
-| M2 Accounting vouchers + core reports | 19 | 1 |
-| M3 Inventory masters, Purchase/Sales cycle, GST | 18 | 0 |
-| M4 Inventory vouchers + costing | 12 | 0 |
-| M5 Statements, GST returns, TDS, banking | 18 | 0 |
-| M6 ERP integration | 8 | 0 |
-| M7 Tally import (go-live point) | 7 | 0 |
-| M8 Performance, phone pass, hardening | 8 | 0 |
+| Milestone | Tasks | Done | Partly done |
+|---|---|---|---|
+| M0 Foundation | 15 | 5 | 9 |
+| M1 Masters | 18 | 14 | 3 |
+| M2 Accounting vouchers + core reports | 19 | 10 | 4 |
+| M3 Inventory masters, Purchase/Sales cycle, GST | 20 | 16 | 1 |
+| M4 Inventory vouchers + costing | 12 | 11 | 1 |
+| M5 Statements, GST returns, TDS, banking | 18 | 16 | 1 |
+| M6 ERP integration | 8 | 0 | 0 |
+| M7 Tally import (go-live point) | 7 | 0 | 0 |
+| M8 Performance, phone pass, hardening | 8 | 0 | 0 |
 
 ---
 
@@ -85,7 +85,7 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
 ## M0 Foundation
 
 ### Database and engine
-- [ ] **F0.1 Schema `fin` + tenancy columns.** Create schema `fin`. Pattern for every table: `CompanyId`, `ProjectId` (tenancy constant), `LocationId`, plus RLS. Script `ProjectDB/62_Finance_Foundation.sql` (additive, re-runnable). Fold it into `New_Tenant_Database.sql`.
+- [~] **F0.1 Schema `fin` + tenancy columns.** _(2027-01-01: schema and tenant / branch columns are on the tables; open: row-level security on the `fin` tables (with F8.5) and folding the scripts into `New_Tenant_Database.sql`)_ Create schema `fin`. Pattern for every table: `CompanyId`, `ProjectId` (tenancy constant), `LocationId`, plus RLS. Script `ProjectDB/62_Finance_Foundation.sql` (additive, re-runnable). Fold it into `New_Tenant_Database.sql`.
 - [x] **F0.2 Organisation tables.** _(done 2026-12-18)_ `fin.CostCentre`, `fin.Project` (`FinProjectId`), `fin.FinancialYear`. New `dbo.Locations` columns: GSTIN, StateCode, invoice address, IsHeadOffice.
 - [x] **F0.3 Defaults on onboarding.** _(done 2026-12-18)_ New tenants get HO branch, General cost centre and General project (tenant provisioning). For existing tenants, a script adds one default cost centre and project per existing branch. Existing data is not changed (D9).
 - [x] **F0.4 Finance settings table + API.** _(done 2026-12-18)_ `fin.Setting` (key/value, typed). Keys:
@@ -105,10 +105,10 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
 - [~] **F0.6 Posting engine procs.** _(2026-12-20: `sp_Voucher_Save` (create / edit, RowVersion check, series number never reused, FY created on demand, month-balance deltas) and `sp_Voucher_Cancel`, tested on a real database; delete is not offered: a voucher is cancelled, its number kept)_ `fin.sp_Voucher_Save` (create/edit), `fin.sp_Voucher_Delete`, `fin.sp_Voucher_Cancel`. All in one transaction (spec 8.4 steps 1–8). Includes the RowVersion concurrency check, the number series (never reused) and the month-balance deltas.
   - Tests: save, edit, delete, concurrency, balance always Dr = Cr, numbers never reused.
 - [~] **F0.7 Audit core.** _(2026-12-20: `fin.VoucherAudit` JSON snapshot per version (C / U / X) with user, time, IP; device later)_ `fin.VoucherAudit` (JSON snapshot per version), `fin.MasterAudit` (field old/new). Written from the save procs. Records user, time, IP, device.
-- [ ] **F0.8 API skeleton.** `FinanceController` group, `IFinanceService`, DTOs. A Finance-on guard: when Finance is off, the API answers "not enabled". Tenant + branch scope is checked on every call.
+- [x] **F0.8 API skeleton.** _(in use by every Finance page: a voucher is refused while Finance is off, tenant and branch come from the token)_ `FinanceController` group, `IFinanceService`, DTOs. A Finance-on guard: when Finance is off, the API answers "not enabled". Tenant + branch scope is checked on every call.
 
 ### Application, menus, permissions (MainDB)
-- [ ] **F0.9 Finance application + menus.** MainDB script: Finance application. Menu groups:
+- [~] **F0.9 Finance application + menus.** _(2027-01-01: application and menus are built; plan and branch subscription gating still to be checked)_ MainDB script: Finance application. Menu groups:
   - Gateway
   - Masters
   - Vouchers
@@ -119,13 +119,13 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
   - Audit
   - Settings
   - Plan feature flag, branch subscription gating (D20)
-- [ ] **F0.10 Roles and action permissions.** Seed roles Owner, Accountant, Billing clerk, Viewer. Actions per voucher type: create, edit posted, delete, cancel, print, export, approve, back-date. Masters: create, alter, delete. Per-user overrides. Per-user back-dated days (D5).
+- [~] **F0.10 Roles and action permissions.** _(2027-01-01: View / Create / Edit / Delete per page, checked by the API; open: seeded roles and the separate rights below)_ Seed roles Owner, Accountant, Billing clerk, Viewer. Actions per voucher type: create, edit posted, delete, cancel, print, export, approve, back-date. Masters: create, alter, delete. Per-user overrides. Per-user back-dated days (D5).
   - [x] Masters, first part (2026-12-18): Finance Groups and Finance Ledgers are menus in Settings › Roles (MainDB 88); Create adds, Edit changes / deactivates; the API checks the same ticks (MenuRight); a Finance-only user is mirrored into the tenant database. Finance Settings stays owner-only.
   - Advanced operations are separate permissions, off for every role except Owner (and Accountant where noted) (AVM-04): renumber / insert / drag-drop, finalize and lock sequence, unlock (Owner only), voucher type conversion, bulk conversion, duplicate to dates, recurring schedules, batch undo, edit in a GST-filed month, delete.
   - Every setting and permission belongs to one tenant (one business = one database), so each business keeps its own configuration independently (AVM-30); numbering and stock settings may also differ per branch where the setting says so.
 
 ### Shared UI
-- [ ] **F0.11 Finance shell + keyboard service.** Finance layout and a global key map: F4–F9, Ctrl+F8/F9, Alt+C, Ctrl+A, Esc, Alt+D, Alt+2, F2, Alt+F2, Ctrl+K. A key help overlay (`?`). Focus rules: Esc closes only the topmost popup.
+- [~] **F0.11 Finance shell + keyboard service.** _(2027-01-01: layout, menu, voucher keys and themes are built; Ctrl+K is Search everything; open: the key help overlay)_ Finance layout and a global key map: F4–F9, Ctrl+F8/F9, Alt+C, Ctrl+A, Esc, Alt+D, Alt+2, F2, Alt+F2, Ctrl+K. A key help overlay (`?`). Focus rules: Esc closes only the topmost popup.
 - [~] **F0.12 Shared pickers.** Project picker ("HO › Service › ABC AMC"; hidden when there is only one), ledger picker with live balance, item picker with stock, all with Alt+C inline create. Keyboard-only. _(2026-12-20: Alt+C ledger create popup done on Journal, Godowns, Projects customer, Opening Balances)_
 - [ ] **F0.13 Shared grid.** Keyboard grid with virtual scroll and server paging, column chooser, saved views, Excel export, print. 📱 card mode.
 - [x] 📱 **F0.14 Screen: Finance Settings.** _(done 2026-12-18)_ Mock → build. Tabs:
@@ -144,7 +144,7 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
   - recent vouchers
   - quick figures: cash, bank, receivable, payable (from the same report procs)
   - warnings: opening difference, negative cash, cost recalculation running
-- [ ] **F1.1b Search everything** (Ctrl+K: ledgers, items, voucher no, amount, reports).
+- [x] 📱 **F1.1b Search everything** (Ctrl+K: ledgers, items, voucher no, amount, reports). Built 2027-01-01 (page 61, ProjectDB 138, no new right): also serial numbers, GSTIN, mobile, bill and cheque numbers; only the branch chosen and what the person may view; asks before something unsaved is left.
 - [x] **F1.2 Account groups seed.** Tally's 28 primary groups: fixed nature, BS side, gross-profit flag. _(done 2026-12-18)_
 - [x] 📱 **F1.3 Screen: Groups (list + create/alter).** Tree view, sub-groups, keyboard. Primary groups are not editable. _(done 2026-12-18)_
 - [x] **F1.4 System ledgers seed.** _(done 2026-12-18)_
@@ -193,7 +193,7 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
   - warning on edits in a GST-filed month (D5)
 - [x] 📱 **F2.2 Screen: Receipt (F6).** _(done 2026-12-21, ProjectDB 74, MainDB 97: Received in cash / bank with mode, cheque no, date and drawn on; bill-wise panel with Against ref / New ref / Advance / On account; settled opening bills protected; cheque status comes with Banking)_ Ledger entries, bill-wise allocation grid (Against Ref / New Ref / Advance / On Account), cheque no/date/status, instrument, line-level project override.
 - [x] 📱 **F2.3 Screen: Payment (F5).** _(2026-12-21, ProjectDB 75, MainDB 98: Paid from cash / bank with mode, cheque no / UTR and date; bill-wise panel on the Cr side (suppliers' bills, a customer's advance refunded), ADV/PV advances, print with signature lines; TDS on the line moved to Phase 2 with F1.12, decided 2026-12-21)_ Same as Receipt, plus TDS deduction on the line (section, rate, TDS ledger).
-- [ ] **F2.3b Settlement against invoices and returns.** _(2026-12-21: the allocation part is built with Receipt: open opening bills, new refs and advances of the party, pending amount, overdue; invoices and returns join when Sales / Purchase vouchers exist)_
+- [~] **F2.3b Settlement against invoices and returns.** _(2027-01-01: invoices, bills and returns are bill-wise and settled in Receipt / Payment; the rest of the list below still to be checked point by point)_ _(2026-12-21: the allocation part is built with Receipt: open opening bills, new refs and advances of the party, pending amount, overdue; invoices and returns join when Sales / Purchase vouchers exist)_
   - The Receipt/Payment allocation grid lists the party's open documents on both sides: invoices/bills **and** returns (credit notes, debit notes) and advances, with date, number, due date, original and pending amount.
   - The user ticks documents and amounts; a return reduces what is paid (bill 10,000 − debit note 1,500 = payment 8,500); anything left is On Account.
   - When a bill or invoice is edited to a lower amount, cancelled or deleted after it was settled, the payment/receipt itself is **not changed**: the allocation is cut to the new amount (or removed) and the excess becomes **On Account** on that payment.
@@ -222,8 +222,8 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
   - Tests: detection of every out-of-order case, red marking, finalize blocked, draft resume, lock prevents later moves and inserts in the range.
 - [ ] **F2.6c Voucher type conversion (AVM-03, AVM-12, AVM-14, AVM-25).** Change the type of a voucher; source number freed or kept per setting, destination number taken from the target series or placed at a chosen position (AVM-13 cross-series renumbering) (e.g. Payment ↔ Journal ↔ Contra ↔ Receipt; Sales ↔ another sales type/series) from the voucher (Ctrl+T) or directly from the register, one or many selected at once (bulk). A compatibility matrix decides which types convert; ledger postings, amounts, bill allocations, project/cost centre, narration, attachments and custom fields are kept unchanged; a new number in the target series; old type and number in the audit; preview of what changes and a list of vouchers that cannot convert, with the reason. Tests: postings identical before/after, allocations kept, bulk with mixed compatible/incompatible.
 - [x] **F2.6d Duplicate and recurring vouchers (AVM-33).** Built 2026-12-21 (page 21, ProjectDB 84, MainDB 108); sales/purchase warnings come with those pages. Duplicate one or many vouchers to selected dates; or schedule a recurring entry (daily/weekly/monthly/yearly, end date or count; e.g. rent, AMC billing). Preview list before posting; warnings (closed party, missing rate, GST-filed month, negative stock, duplicate supplier invoice no). Every run is a batch with one-click batch undo (delete all vouchers of the batch, audit kept). Recurring schedules screen with next run, pause, edit; runs by the background worker.
-- [ ] **F2.7 Delete and cancel flow.** Cancel keeps the number with a zero effect. Delete keeps an audit copy and never reuses the number. Shown in a "Deleted vouchers" list with a read-only view.
-- [ ] **F2.8 Voucher history screen.** Versions list and a compare of any two versions, field by field.
+- [~] **F2.7 Delete and cancel flow.** _(2027-01-01: cancel is built; Finance has no delete, so there is no list of deleted vouchers. To decide: close this task or add delete)_ Cancel keeps the number with a zero effect. Delete keeps an audit copy and never reuses the number. Shown in a "Deleted vouchers" list with a read-only view.
+- [~] **F2.8 Voucher history screen.** _(2027-01-01: all versions, each compared with the one before, are in the Audit Trail (F5.14); open: compare any two versions)_ Versions list and a compare of any two versions, field by field.
 - [ ] **F2.9 Report chrome component.** Every report and list works like Excel (user point 2): column on/off, drag reorder, sort on any column (multi-sort with Shift), per-column filter (tick-box value list, text contains, number/date range), totals follow the filter; layout saved per user as a view; server-side for large data. Period presets (F2 / Alt+F2), branch / cost centre / project / consolidated filter, column chooser, saved views, Excel/PDF, print, drill-down with Esc back.
 - [x] 📱 **F2.10 Report: Daybook.** Full double entry; voucher type filter; drill to voucher. Built 2026-12-21: ProjectDB 77 (fin.sp_Report_Daybook), MainDB 100 (menu); page /finance/reports/daybook; doc pages/14-daybook.md.
 - [x] 📱 **F2.11 Report: Ledger.** _(done 2026-12-21, ProjectDB 76, MainDB 99: branch at the top, period chips, running balance, Detailed (Alt+F5), Bills tab with overdue and settled by, statement print and Excel; Tally keys: Enter alter and back to the same row, F4–F7 new voucher for the ledger, Alt+I insert, Alt+2 duplicate, Alt+D cancel, Ctrl+Enter ledger, PgUp / PgDn; still open: All branches and the cost centre / project filter)_ Opening, transactions, running balance, closing. Bill-wise view toggle. Drill to voucher.
@@ -406,3 +406,5 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-31: a start number raised during the year moves the counter forward, with the reason in Voucher Number Gaps; "next" passes over typed numbers (ProjectDB 135). The speed test of the ledger list takes the best of five.
 - 2027-01-01: page 7 Audit Trail, the vouchers: who entered, changed, approved or cancelled which voucher, old and new values, all versions (ProjectDB 136).
 - 2027-01-01: page 59 Approvals: one list of every voucher that waits; payments, purchases and journals wait outside the books; the switch in Finance Settings works (ProjectDB 137).
+- 2027-01-01: page 60 Gateway: the first page of Finance, with figures, warnings, voucher keys and the last vouchers (no script).
+- 2027-01-01: this list brought up to date: marks of M0 to M2 checked against the code, progress table counted again. Page 61 Search everything: one box for ledgers, items, serial numbers, vouchers and pages (ProjectDB 138).

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, HostListener, inject, NgZone, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, HostListener, inject, NgZone, signal, viewChild } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -10,6 +10,9 @@ import { FinanceMe } from '../../Models/FinanceModels';
 import { FinanceService } from '../../Services/finance-service';
 import { FINANCE_THEME_ATTR, FINANCE_THEME_KEY, FINANCE_THEMES, FinanceTheme, financeTheme, nextTheme } from './finance-theme';
 import { FinanceApprovalCount } from '../finance-approvals-component/finance-approval-count';
+import { FinanceSearchComponent } from '../finance-search-component/finance-search-component';
+import { findPages, SearchTarget } from '../finance-search-component/search-rules';
+import { DialogService } from '../../Services/dialog-service';
 import { FINANCE_MENU, FinanceMenuGroup, FinanceMenuItem, financeGroupOf, pageOwnsKey } from './finance-menu';
 
 const isNumberBox = (t: EventTarget | null): t is HTMLInputElement => t instanceof HTMLInputElement && t.type === 'number';
@@ -28,13 +31,14 @@ export const FINANCE_PIN_KEY = 'ez.finance.menuPinned';
 /**
  * The frame of the Finance pages: the main header and footer, and a side menu that is collapsed by default
  * (icons only). Clicking an icon opens its sub-menu beside it (the flyout); "»" pins the full menu open.
- * On a phone the menu is a drawer. The open menu (pinned, Ctrl+K, the phone drawer) has Find a page, groups that open and close
+ * On a phone the menu is a drawer. The open menu (pinned, the phone drawer) has Find a page, groups that open and close
  * (the one you are in is open) and the pages not built yet folded into one line (docs/mockups/finance-sidebar.html).
+ * Ctrl+K on any page opens Search everything (finance-search-component).
  */
 @Component({
   selector: 'app-finance-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, HeaderComponent, FooterComponent, PlatformNoticesComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, HeaderComponent, FooterComponent, PlatformNoticesComponent, FinanceSearchComponent],
   templateUrl: './finance-shell-component.html',
   styleUrl: './finance-shell-component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,21 +64,20 @@ export class FinanceShellComponent {
   /** How Finance looks for this person: kept against the person (MainDB 121), shown at once from this device's copy. */
   readonly theme = signal<FinanceTheme>(this.readTheme());
   readonly themeOpen = signal(false);
-  /** The open menu shown over the page for a moment (Ctrl+K while collapsed); closes on a page, Esc or a click outside. */
-  readonly peek = signal(false);
+  /** Search everything (Ctrl+K) is open over the page. */
+  readonly searchOpen = signal(false);
+  /** Taken away for a moment to open the page that is open already with something else. */
+  readonly outletOn = signal(true);
+  private page: unknown = null;
+  private before: HTMLElement | null = null;
+  private dialog = inject(DialogService);
+  private search = viewChild(FinanceSearchComponent);
   /** Find a page: the typed words. */
   readonly query = signal('');
   /** Groups opened in the open menu, for this visit; the group you are in is always added. */
   readonly openGroups = signal<ReadonlySet<string>>(new Set(this.activeGroup() ? [this.activeGroup()!] : []));
   /** Built pages whose name (or group) has every typed word, first the ones whose name starts with it. */
-  readonly found = computed(() => {
-    const words = this.query().trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return [];
-    const all = this.menu.flatMap(g => g.items.filter(i => !!i.path && this.visible(i)).map(item => ({ item, group: g.label })));
-    const hit = all.filter(r => words.every(w => (r.item.label + ' ' + r.group).toLowerCase().includes(w)));
-    const starts = (r: { item: FinanceMenuItem }) => r.item.label.toLowerCase().startsWith(words[0]) ? 0 : 1;
-    return hit.sort((a, b) => starts(a) - starts(b));
-  });
+  readonly found = computed(() => findPages(this.menu, this.query(), i => this.visible(i)));
 
   constructor() {
     this.applyTheme(this.theme());
@@ -98,7 +101,7 @@ export class FinanceShellComponent {
         this.activeGroup.set(financeGroupOf(this.router.url));
         const g = this.activeGroup();
         if (g && !this.openGroups().has(g)) this.openGroups.update(s => new Set([...s, g]));
-        this.peek.set(false);
+        this.searchOpen.set(false);
         this.query.set('');
         this.flyout.set(null);
         this.drawerOpen.set(false);
@@ -142,7 +145,6 @@ export class FinanceShellComponent {
     const next = !this.pinned();
     this.pinned.set(next);
     this.flyout.set(null);
-    this.peek.set(false);
     try { localStorage.setItem(FINANCE_PIN_KEY, next ? '1' : '0'); } catch { /* private mode */ }
   }
 
@@ -179,7 +181,7 @@ export class FinanceShellComponent {
 
   soonNames(g: FinanceMenuGroup): string { return this.soonOf(g).map(i => i.label).join(', '); }
 
-  /** Find a page: Enter opens the first page found, Esc clears the words (then closes the menu shown by Ctrl+K). */
+  /** Find a page: Enter opens the first page found, Esc clears the words. */
   findKey(e: KeyboardEvent): void {
     if (e.key === 'Enter') {
       const first = this.found()[0];
@@ -194,15 +196,42 @@ export class FinanceShellComponent {
     }
   }
 
-  /** Ctrl+K: the open menu with the cursor in Find a page (shown over the page when the menu is collapsed; the drawer on a phone). */
-  openFind(): void {
+  /** Ctrl+K, and Find a page on a phone: Search everything. Not over a question that waits for an answer. */
+  openSearch(): void {
+    if (this.searchOpen() || this.dialog.state()) return;
     this.flyout.set(null);
-    if (this.isPhone()) this.drawerOpen.set(true);
-    else if (!this.pinned()) this.peek.set(true);
-    setTimeout(() => (this.host.nativeElement.querySelector('.fm-find input') as HTMLInputElement | null)?.focus());
+    this.themeOpen.set(false);
+    this.drawerOpen.set(false);
+    this.before = this.doc.activeElement as HTMLElement | null;
+    this.searchOpen.set(true);
   }
 
-  closeMenus(): void { this.drawerOpen.set(false); this.peek.set(false); }
+  /** Closed without opening anything: the cursor goes back where it was. */
+  closeSearch(): void {
+    this.searchOpen.set(false);
+    if (!this.isPhone()) this.before?.focus?.();
+  }
+
+  setPage(page: unknown): void { this.page = page; }
+
+  /** Opens what was found; a page with something unsaved asks first. */
+  async goFound(to: SearchTarget): Promise<void> {
+    if (this.unsaved() && !(await this.dialog.confirm('Leave without saving the changes?'))) { this.search()?.focus(); return; }
+    const same = this.router.url.split(/[?#]/, 1)[0] === to.path;
+    const gone = await this.router.navigate([to.path], { queryParams: to.query ?? {} });
+    if (gone === false) return;
+    this.searchOpen.set(false);
+    // the same page with something else: made new, because many pages read their address only when they open
+    if (same) { this.outletOn.set(false); setTimeout(() => this.outletOn.set(true)); }
+  }
+
+  /** A page tells by dirty(); the masters that have none, by a Save that can be pressed. */
+  private unsaved(): boolean {
+    const dirty = (this.page as { dirty?: () => boolean } | null)?.dirty;
+    return typeof dirty === 'function' ? !!dirty.call(this.page) : !!this.host.nativeElement.querySelector('.fin-main [data-tb="save"]:not([disabled])');
+  }
+
+  closeMenus(): void { this.drawerOpen.set(false); }
 
   /** ↑ ↓ move between the sub-menu entries, Esc closes it. */
   flyKey(e: KeyboardEvent): void {
@@ -228,7 +257,7 @@ export class FinanceShellComponent {
   onEscape(): void {
     if (this.themeOpen()) this.themeOpen.set(false);
     else if (this.flyout()) this.flyout.set(null);
-    else if (this.drawerOpen() || this.peek()) this.closeMenus();
+    else if (this.drawerOpen()) this.closeMenus();
   }
 
   /** The key of a built menu entry opens it (Alt+L Ledgers). Keys the page itself uses (Alt+N, Alt+E …) are not menu keys. */
@@ -238,7 +267,7 @@ export class FinanceShellComponent {
     if (e.defaultPrevented) return;
     // the browser would count an amount, quantity or rate up or down by a step
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && isNumberBox(e.target)) { e.preventDefault(); return; }
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openFind(); return; }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openSearch(); return; }
     // F7 and the other voucher keys: open the page with a new voucher (on that page, the page itself handles the key)
     // (Ctrl+F8 Credit Note, Ctrl+F9 Debit Note: the same with Ctrl; Alt+F7 Stock Journal: with Alt)
     if (/^F\d{1,2}$/.test(e.key) && !(e.altKey && e.ctrlKey) && !e.shiftKey && !e.metaKey) {
@@ -270,9 +299,9 @@ export class FinanceShellComponent {
   @HostListener('document:click', ['$event'])
   onDocClick(e: MouseEvent): void {
     if (this.themeOpen() && !(e.target as HTMLElement | null)?.closest?.('.tp, .ri.theme, .fb2.theme')) this.themeOpen.set(false);
-    if (!this.flyout() && !this.peek()) return;
+    if (!this.flyout()) return;
     const side = this.host.nativeElement.querySelector('.fin-side');
-    if (side && !side.contains(e.target as Node) && !(e.target as HTMLElement | null)?.closest?.('.tp')) { this.flyout.set(null); this.peek.set(false); }
+    if (side && !side.contains(e.target as Node) && !(e.target as HTMLElement | null)?.closest?.('.tp')) this.flyout.set(null);
   }
 
   private flyItems(): HTMLElement[] {
@@ -301,7 +330,7 @@ export class FinanceShellComponent {
     try { return localStorage.getItem(FINANCE_PIN_KEY) === '1'; } catch { return false; }
   }
 
-  private isPhone(): boolean {
+  isPhone(): boolean {
     return typeof window !== 'undefined' && window.innerWidth <= 768;
   }
 }

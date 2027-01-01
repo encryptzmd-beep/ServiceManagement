@@ -260,6 +260,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceNumberGapService, EncryptzBL.Infrastructure.Finance.FinanceNumberGapService>(); // Voucher Number Gaps (ProjectDB 133)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceApprovalService, EncryptzBL.Infrastructure.Finance.FinanceApprovalService>(); // Finance Approvals (ProjectDB 137)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGatewayService, EncryptzBL.Infrastructure.Finance.FinanceGatewayService>(); // Finance Gateway, the Finance home (page 60)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceSearchService, EncryptzBL.Infrastructure.Finance.FinanceSearchService>(); // Finance, Search everything (page 61)
             services.AddHostedService<FinanceStockCostingWorker>();   // stock costs in the background: off until PlatformSettings.FinanceStockCosting = 1
 
             return services;

@@ -21,6 +21,7 @@ import { HsnSummary, HsnSummaryDocs, HsnSummaryQuery } from '../Models/HsnSummar
 import { BankClearedPage, BankEntry, BankImport, BankImported, BankOldEntry, BankPreview, BankRec, BankStatement, BankTemplate, BankTemplates } from '../Models/BankRecModels';
 import { GapReasonSave, NumberGaps } from '../Models/NumberGapModels';
 import { ApprovalDetail, ApprovalKind, ApprovalPage, ApprovalQuery, ApprovalWaiting } from '../Models/ApprovalModels';
+import { SearchKind, SearchResult } from '../Models/SearchModels';
 import { GatewayParts } from '../Models/GatewayModels';
 import { VoucherTrailFilters, VoucherTrailPage, VoucherTrailQuery, VoucherTrailSummary } from '../Models/VoucherTrailModels';
 import { ChequeBounce, ChequePlan, ChequeQuery, ChequeRegister } from '../Models/ChequeModels';
@@ -1043,6 +1044,8 @@ export class FinanceService {
   approvals(q: ApprovalQuery): Observable<ApiResponse<ApprovalPage>> { return this.http.get<ApiResponse<ApprovalPage>>(`${this.base}/approvals`, { params: this.filled({ ...q }) }); }
   /** One part of the Gateway, the Finance home (page 60). */
   gateway<K extends keyof GatewayParts>(part: K): Observable<ApiResponse<GatewayParts[K]>> { return this.http.get<ApiResponse<GatewayParts[K]>>(`${this.base}/gateway/${part}`); }
+  /** Search everything (Ctrl+K, page 61): a few of each kind; with only, the next ones of that kind. */
+  search(q: string, only?: SearchKind, skip = 0): Observable<ApiResponse<SearchResult>> { return this.http.get<ApiResponse<SearchResult>>(`${this.base}/search`, { params: this.filled({ q, only, skip: skip || undefined }) }); }
   approvalCount(): Observable<ApiResponse<number>> { return this.http.get<ApiResponse<number>>(`${this.base}/approvals/count`); }
   approval(kind: ApprovalKind, id: number): Observable<ApiResponse<ApprovalDetail>> { return this.http.get<ApiResponse<ApprovalDetail>>(`${this.base}/approvals/${kind.toLowerCase()}/${id}`); }
   approvalsWaiting(type: number, party: number, except = 0): Observable<ApiResponse<ApprovalWaiting[]>> { return this.http.get<ApiResponse<ApprovalWaiting[]>>(`${this.base}/approvals/waiting`, { params: this.filled({ type, party, except }) }); }

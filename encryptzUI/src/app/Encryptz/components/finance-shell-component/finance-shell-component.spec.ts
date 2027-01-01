@@ -6,6 +6,7 @@ import { FinanceService } from '../../Services/finance-service';
 import { FINANCE_PIN_KEY, FinanceShellComponent } from './finance-shell-component';
 import { FINANCE_MENU, financeGroupOf, pageOwnsKey } from './finance-menu';
 import { Router } from '@angular/router';
+import { DialogService } from '../../Services/dialog-service';
 import { vi } from 'vitest';
 import { FINANCE_THEME_ATTR, FINANCE_THEME_KEY, financeTheme, nextTheme } from './finance-theme';
 
@@ -222,17 +223,52 @@ describe('FinanceShellComponent', () => {
       expect(f.componentInstance.found().length).toBe(0);
     });
 
-    it('Ctrl+K shows the open menu over the page while collapsed; Esc closes it, the menu stays collapsed', () => {
-      const f = create();
-      const el = f.nativeElement as HTMLElement;
+    it('on a phone Find a page opens Search everything', () => {
+      const w = window.innerWidth; (window as any).innerWidth = 390;
+      try {
+        const f = create(); f.componentInstance.drawerOpen.set(true); f.detectChanges();
+        ((f.nativeElement as HTMLElement).querySelector('.fm-find input') as HTMLInputElement).click();
+        expect(f.componentInstance.searchOpen()).toBe(true); expect(f.componentInstance.drawerOpen()).toBe(false);
+      } finally { (window as any).innerWidth = w; }
+    });
+  });
+
+  describe('Search everything', () => {
+    const open = () => {
+      const f = create(), router = TestBed.inject(Router);
+      router.resetConfig([{ path: '**', component: FakeFooter }]);
       const ev = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true });
       document.dispatchEvent(ev); f.detectChanges();
-      expect(ev.defaultPrevented).toBe(true);
-      expect(el.querySelector('.fin-side.full:not(.pinned)')).not.toBeNull();
-      expect(el.querySelector('.fm-foot .pin')!.textContent).toContain('Keep open');
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); f.detectChanges();
-      expect(el.querySelector('.fin-side.full')).toBeNull();
-      expect(localStorage.getItem(FINANCE_PIN_KEY)).toBeNull();
+      return { f, router, ev, el: f.nativeElement as HTMLElement, ask: vi.spyOn(TestBed.inject(DialogService), 'confirm') };
+    };
+
+    it('Ctrl+K opens it over the page, and not over a question', () => {
+      const { f, ev, el } = open();
+      expect(ev.defaultPrevented).toBe(true); expect(el.querySelector('app-finance-search')).not.toBeNull(); expect(el.querySelector('.fin-side.full')).toBeNull();
+      f.componentInstance.closeSearch(); f.detectChanges(); expect(el.querySelector('app-finance-search')).toBeNull();
+      TestBed.inject(DialogService).confirm('Sure?'); f.componentInstance.openSearch(); expect(f.componentInstance.searchOpen()).toBe(false);
+    });
+
+    it('goes to what was found; something unsaved asks first', async () => {
+      const { f, router, ask } = open(), c = f.componentInstance;
+      let dirty = true; c.setPage({ dirty: () => dirty });
+      ask.mockResolvedValueOnce(false);
+      await c.goFound({ path: '/finance/vouchers/receipt', query: { open: 4 } });
+      expect(router.url).toBe('/'); expect(c.searchOpen()).toBe(true);
+      ask.mockResolvedValueOnce(true);
+      await c.goFound({ path: '/finance/vouchers/receipt', query: { open: 4 } });
+      expect(router.url).toBe('/finance/vouchers/receipt?open=4'); expect(c.searchOpen()).toBe(false); expect(c.outletOn()).toBe(true);
+      dirty = false; ask.mockClear(); c.openSearch();
+      await c.goFound({ path: '/finance/vouchers/receipt', query: { open: 5 } });
+      expect(ask).not.toHaveBeenCalled(); expect(c.outletOn()).toBe(false);          // the same page: made new
+      await new Promise(r => setTimeout(r)); expect(c.outletOn()).toBe(true);
+    });
+
+    it('a master without dirty() asks while its Save can be pressed', async () => {
+      const { f, el, ask } = open(); ask.mockResolvedValue(false); f.componentInstance.setPage({});
+      const save = document.createElement('button'); save.dataset['tb'] = 'save'; el.querySelector('.fin-main')!.appendChild(save);
+      await f.componentInstance.goFound({ path: '/finance/reports/ledger' }); expect(ask).toHaveBeenCalledTimes(1);
+      save.disabled = true; await f.componentInstance.goFound({ path: '/finance/reports/ledger' }); expect(ask).toHaveBeenCalledTimes(1);
     });
   });
 

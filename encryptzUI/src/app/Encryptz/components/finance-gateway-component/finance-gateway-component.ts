@@ -112,6 +112,6 @@ export class FinanceGatewayComponent implements OnDestroy {
   open(v: GatewayVoucher & { page: { path: string; param: string } | null }): void {
     if (v.page) this.router.navigate([v.page.path], { queryParams: { [v.page.param]: v.voucherId, ...this.back } });
   }
-  /** Find a page: the box of the Finance menu (Ctrl+K). */
+  /** Find: Search everything (Ctrl+K), opened by the shell. */
   onFind(): void { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })); }
 }

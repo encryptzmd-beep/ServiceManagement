@@ -149,6 +149,7 @@
   <h4>Finance</h4>
   <ol>
     <li><a href="#fin-gateway">Finance: Gateway (Finance home)</a></li>
+    <li><a href="#fin-search">Finance: Search everything (Ctrl+K)</a></li>
     <li><a href="#fin-settings">Finance: menu and Finance Settings</a></li>
     <li><a href="#fin-ledgers">Finance: groups and ledgers</a></li>
     <li><a href="#fin-openings">Finance: opening balances</a></li>
@@ -1745,6 +1746,34 @@
   </ul></div>
 </section>
 
+<section id="fin-search" data-app="Finance">
+  <h2>62zzj. Finance: Search everything (Ctrl+K)</h2>
+  <p class="where">Any Finance page, <strong>Ctrl+K</strong>; Find on the Gateway; on a phone: menu button › Find a page</p>
+  <p>One box that finds a ledger, an item, a voucher, a serial number or a page, and opens it. It opens over the page you are on; nothing is entered or changed in it.</p>
+  <ul>
+    <li><strong>Type at least 2 letters.</strong> The search starts when you stop typing. Two words find a name that has both: "mary clinic" finds Mary Thomas Clinic.</li>
+    <li><strong>Ledgers</strong> by name, alias, GSTIN or mobile number; <strong>Items</strong> by name, code or barcode; <strong>Serial numbers</strong>; <strong>Vouchers</strong> by number, party or ledger, supplier bill number, reference or cheque number; <strong>Pages</strong> by name or group. GSTIN, mobile and barcode are looked at from 4 characters on.</li>
+    <li><strong>An amount</strong> finds the vouchers of exactly that amount, with or without commas: 15000, 15,000.00. A bill or cheque number with the same digits is listed apart, under "Number or reference".</li>
+    <li>Beside a ledger stands its balance today, beside an item its stock, beside a serial number where the piece is. Vouchers are the newest first, cancelled ones too. Five of each are shown; <strong>Show more</strong> brings the next ones. "1000+" means: more than can be counted quickly, type more letters.</li>
+    <li><strong>Keys</strong>: ↑ ↓ move, <strong>Enter</strong> opens (a ledger its Ledger report, an item its stock ledger, a voucher the voucher), <strong>Ctrl+Enter</strong> opens the ledger or item itself to change it, <strong>Esc</strong> closes and the cursor goes back where it was. A barcode reader works too: scan, and the item opens.</li>
+    <li>Before anything is typed, <strong>Opened lately</strong> lists the last 8 things opened from the search. They are kept in this browser only, for each person and tenant.</li>
+    <li><strong>Only the branch chosen at the top</strong>: vouchers, serial numbers, balances and stock. Ledgers and items are the same in all branches.</li>
+    <li><strong>Only what you may view</strong>: a ledger or item with the View right on its list or its report, the balance and stock only with the report, each voucher type and serial numbers with their own right. There is no right for the search itself.</li>
+    <li>A voucher or master with changes that are not saved: "Leave without saving the changes?" is asked first. No keeps you there.</li>
+    <li>Ctrl+F is still Find on the page you are on.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Ctrl+K on the Gateway, type part of a customer's name: the ledger with its balance and its vouchers. The balance is the closing of the Ledger report. Enter opens the report; Ctrl+K, Ctrl+Enter opens the ledger.</li>
+    <li>Type an amount with and without commas: the same vouchers. Type a supplier bill number, a cheque number, a mobile number, a GSTIN, an item code, a serial number: each is found.</li>
+    <li>On the Ledger report search another ledger: the report changes to it. The same with a second Receipt on the Receipt page.</li>
+    <li>New Journal, type a narration, Ctrl+K, choose a ledger: the question comes. No: the narration is still there. Yes: the ledger opens.</li>
+    <li>While the search is open, F8, Alt+N and Page Up do nothing on the page behind.</li>
+    <li>Change the branch: the vouchers and balances are of that branch. A word that is nowhere: "Nothing found for …".</li>
+    <li>Sign in as a person with Receipt and Ledgers only: ledgers without a balance, only receipts, no items and no serial numbers.</li>
+    <li>In the four themes and on a tablet; at 390px the search fills the screen, with Close at the top.</li>
+  </ul></div>
+</section>
+
 <section id="fin-settings" data-app="Finance">
   <h2>62a. Finance: menu and Finance Settings</h2>
   <p class="where">Finance › Settings › Finance Settings (<code>/finance/settings/general</code> … <code>/finance/settings/approvals</code>)</p>
@@ -1755,7 +1784,7 @@
     <li>Click an icon: its pages open beside it. Arrow keys move, Enter opens, Esc or a click outside closes. Pages not built yet are grey with <em>Soon</em>.</li>
     <li><strong>» Expand</strong> at the bottom keeps the full menu open; the choice is remembered in this browser. On a phone the menu button opens the full menu as a drawer.</li>
     <li>The <strong>full menu</strong>: <strong>Find a page</strong> at the top, then Gateway and the groups under the headings Books and Reports &amp; returns. Each group has a small icon tile and the number of its pages that are ready ("soon" when none is). Only the group of the page you are on is open; click a group to open or close it (kept until you leave Finance). The page you are on is highlighted with a short bar on the left; the key of each page is on the right. Pages not built yet are folded into one line, "N more coming soon" (point at it to see their names). <strong>Theme</strong> and <strong>Collapse</strong> are at the bottom.</li>
-    <li><strong>Find a page</strong> (<strong>Ctrl+K</strong> from any Finance page): type part of a page's name, or its group: the pages found are listed with their group; Enter opens the first one, Esc clears the words, a second Esc closes. While the menu is collapsed, Ctrl+K shows the full menu over the page for the moment (the menu stays collapsed; <strong>Keep open</strong> at its bottom keeps it open). A page you have no right to see is not found.</li>
+    <li><strong>Find a page</strong> at the top of the full menu: type part of a page's name, or its group: the pages found are listed with their group; Enter opens the first one, Esc clears the words. A page you have no right to see is not found. On a phone a tap on it opens <a href="#fin-search">Search everything</a>, as <strong>Ctrl+K</strong> does on any Finance page.</li>
   </ul>
   <p><strong>On a small tablet</strong> (up to 1040px wide) the title of a page and its badges stand below the buttons of the toolbar, as on a phone. No page scrolls sideways; a wide table scrolls inside its own card.</p>
   <p><strong>Amounts, quantities and rates</strong>: in every Finance page a number changes only by typing. The ↑ ↓ keys and the mouse wheel do not count it up or down.</p>
@@ -1790,7 +1819,7 @@
     <li>Projects: New project, type "Mary Thomas Clinic" in Customer, Alt+C: the popup starts in Sundry Debtors as Customer; Save and use: the Customer box shows it and the project form is as typed.</li>
     <li>Open Finance: the menu shows icons only; click Settings: the sub-menu opens; Esc closes it; » keeps the full menu open after a reload.</li>
     <li>Full menu: open Receipt: Vouchers is open, Receipt highlighted with F6 beside it, "3 more coming soon" under Voucher Register; Inventory says "soon". Click Masters: it opens; click again: it closes. Check it in Navy, Teal, Light and Dark.</li>
-    <li>Find a page: Ctrl+K, type "led": Ledgers (Masters) and Ledger (Reports) are listed; Enter opens Ledgers. Collapse the menu, Ctrl+K: the full menu shows over the page with the cursor in Find a page; Esc closes it and the menu is still collapsed. Phone (390px): the menu button opens the drawer with Find a page and Theme, no side scroll.</li>
+    <li>Find a page: keep the full menu open, type "led" in the box at its top: Ledgers (Masters) and Ledger (Reports) are listed; Enter opens Ledgers. Phone (390px): the menu button opens the drawer with Find a page and Theme, no side scroll; a tap on Find a page opens Search everything.</li>
     <li>Theme: a new user sees Navy. Open Theme, choose Dark: the menu and the page turn dark at once. Reload: still Dark. Sign in on another browser: Dark there too. Open Operations: it keeps its own look. Print an invoice: black on white.</li>
     <li>Theme: try Teal and Light on a list (the selected row is marked in the theme colour, not red), a voucher with a mistake (the mistake is red) and a report. Arrow keys change the theme; Esc closes the panel.</li>
     <li>Theme on a phone (390px): menu › Theme opens the panel from the bottom; tap a theme; tap outside closes it.</li>
@@ -5569,6 +5598,7 @@
     <tr><td>2027-01-01</td><td>Finance › Audit › Audit Trail (tenant script 136): a new list Vouchers beside Masters: every voucher entered, changed, approved or cancelled, by whom and when, with the old and the new value of each field and all its versions; counts of changes, changed amounts, cancelled vouchers and changes on a later day. Filters by date, voucher type, branch, user and action; Find; Excel; Print. Only the branches the person may open. Same right as before (Finance Audit Trail).</td></tr>
     <tr><td>2027-01-01</td><td>Finance › Audit › Approvals (new page; tenant script 137): every voucher that waits for approval in one list: approve, or send back with a reason; the person who entered it corrects or withdraws it. Rules can now be for Purchase, Payment and Journal besides Purchase Order; these three stay out of the books (no number, posting or stock) until they are approved, and a change of a posted voucher waits while the books keep the old one. The number waiting shows on the Finance menu. The Approvals switch in Finance Settings now works: when it is off no voucher waits (before, a purchase order waited even then). The list of roles in a rule, and in a number series, was empty and now has the roles of the tenant. No new right.</td></tr>
     <tr><td>2027-01-01</td><td>Finance › Gateway (new page, Alt+G): the first page of Finance, in place of Finance Settings. Cash, bank, to receive and to pay, each as in its report; what needs attention (cash below zero, openings, approvals, overdue bills, recurring, items to buy, expiry, stock cost); the voucher keys; the last vouchers entered. A person sees only what they have the right for. No new right and no script.</td></tr>
+    <tr><td>2027-01-01</td><td>Finance › Search everything (new, Ctrl+K on any Finance page; tenant script 138): one box for ledgers, items, serial numbers, vouchers (number, party, bill, cheque, amount) and pages, of the branch chosen and only what the person may view. Find a page in the menu finds pages as before; Ctrl+K no longer opens the menu. Something not saved is asked about before the page is left.</td></tr>
   </table>
 </section>
 

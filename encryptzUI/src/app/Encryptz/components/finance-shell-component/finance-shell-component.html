@@ -1,8 +1,8 @@
 <div class="fin-layout">
   <app-header (toggleSidebar)="toggleMenu()" />
 
-  <aside class="fin-side" [class.pinned]="pinned()" [class.full]="pinned() || peek()" [class.drawer-open]="drawerOpen()" aria-label="Finance menu">
-    <!-- collapsed: icons only, with a flyout per group (the open menu below is used when pinned, by Ctrl+K and on a phone) -->
+  <aside class="fin-side" [class.pinned]="pinned()" [class.full]="pinned()" [class.drawer-open]="drawerOpen()" aria-label="Finance menu">
+    <!-- collapsed: icons only, with a flyout per group (the open menu below is used when pinned and on a phone) -->
     <nav class="rail">
       @for (g of menu; track g.id) {
         <button type="button" class="ri" [class.on]="activeGroup() === g.id" [class.open]="flyout()?.id === g.id"
@@ -28,8 +28,7 @@
       <div class="fm-top">
         <label class="fm-find"><span class="material-icons" aria-hidden="true">search</span>
           <input #findBox type="search" placeholder="Find a page" aria-label="Find a page" autocomplete="off" [value]="query()"
-            (input)="query.set(findBox.value)" (keydown)="findKey($event)">
-          <kbd>Ctrl+K</kbd></label>
+            (input)="query.set(findBox.value)" (click)="isPhone() && openSearch()" (keydown)="findKey($event)"></label>
       </div>
       <div class="fm-list">
         @if (query().trim()) {
@@ -98,13 +97,13 @@
     }
   </aside>
 
-  @if (drawerOpen() || peek()) {
-    <div class="fin-backdrop" [class.peek]="peek()" (click)="closeMenus()"></div>
+  @if (drawerOpen()) {
+    <div class="fin-backdrop" (click)="closeMenus()"></div>
   }
 
   @if (themeOpen()) {
     <div class="tp-shade" (click)="themeOpen.set(false)"></div>
-    <div class="tp" [class.pinned]="pinned() || peek()" role="dialog" aria-label="Theme" (keydown)="themeKey($event)">
+    <div class="tp" [class.pinned]="pinned()" role="dialog" aria-label="Theme" (keydown)="themeKey($event)">
       <div class="tp-grab" aria-hidden="true"></div>
       <div class="tp-h"><b>Theme</b><small>How Finance looks for you. Prints stay black on white.</small></div>
       <div class="tp-opts" role="radiogroup" aria-label="Theme">
@@ -122,7 +121,9 @@
   }
 
   <main class="fin-main" [class.pinned]="pinned()">
-    <div class="fin-content"><app-platform-notices [checklist]="false" /><router-outlet /></div>
+    <div class="fin-content"><app-platform-notices [checklist]="false" />@if (outletOn()) { <router-outlet (activate)="setPage($event)" (deactivate)="setPage(null)" /> }</div>
     <app-footer />
   </main>
+
+  @if (searchOpen()) { <app-finance-search [me]="me()" (go)="goFound($event)" (closed)="closeSearch()" /> }
 </div>
