@@ -26,6 +26,7 @@
           @if (cancelled()) { <span class="stt can">Cancelled</span> }
           @if (form()!.isReverseCharge) { <span class="pill">Reverse charge</span> }
           @if (locked()) { <span class="pill cx">🔒 Locked</span> }
+          @if (waiting(); as w) { <span class="pill warn">{{ w.state === 2 ? 'Sent back' : 'Waiting for approval' }}</span> }
         }
       </span>
     </app-transaction-toolbar>
@@ -123,6 +124,7 @@
       @if (locked()) {
         <div class="banner lockb" role="note">🔒 <b>Locked</b> · books locked up to {{ dmy(lockedUpTo()) }}. The bill can be read and printed.</div>
       }
+      @if (waiting(); as w) { <app-finance-approval-strip [row]="w" /> }
       @if (conflict()) {
         <div class="banner warn" role="alert">⚠ {{ conflict() }} <button type="button" class="btn sm" (click)="reload()">Reload</button></div>
       }
@@ -152,7 +154,7 @@
                     <input id="p-no" class="inp mono" name="manualNo" maxlength="30" [placeholder]="series()?.nextNo ? 'next: ' + series()?.nextNo : 'Type the number'"
                            [(ngModel)]="f.manualNo" (ngModelChange)="touch()" />
                   }
-                } @else { <label class="f">Number</label><div class="inp ro mono">{{ f.voucherNo }}</div> }
+                } @else { <label class="f">Number</label><div class="inp ro mono">{{ f.voucherNo || 'On approval' }}</div> }
               </div>
               <div><label class="f" for="p-date">Date <span class="req">*</span> @if (editing()) { <kbd>F2</kbd> }</label>
                 <input id="p-date" class="inp" type="date" name="voucherDate" [min]="info()?.booksStart ? ymd(info()!.booksStart) : null" [max]="ymd(today)"

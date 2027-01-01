@@ -35,7 +35,8 @@ namespace EncryptzBL.Infrastructure.Finance
         public const string NotFoundSchedule = "Schedule not found in this branch.";
         private readonly IFinanceVoucherService _vouchers;
 
-        public FinanceRecurringService(DbHelper db, IFinanceVoucherService vouchers) : base(db) { _vouchers = vouchers; }
+        public FinanceRecurringService(DbHelper db, IFinanceVoucherService vouchers) : base(db) { _vouchers = vouchers; _gate = new ApprovalGate(db); }
+        private readonly ApprovalGate _gate;
 
         private static SqlParameter In(string name, object? value) => SqlParameterHelper.Input(name, value ?? DBNull.Value);
         private static DateTime Today() => DateTime.UtcNow.AddMinutes(330).Date;
@@ -159,7 +160,10 @@ namespace EncryptzBL.Infrastructure.Finance
             });
             if (dt.Rows.Count == 0) return (false, "Could not undo. Please try again", 0);
             var row = dt.Rows[0];
-            return (Convert.ToInt32(row["Success"]) == 1, row["Message"]?.ToString() ?? "", Convert.ToInt32(row["Cancelled"]));
+            var ok = Convert.ToInt32(row["Success"]) == 1;
+            // the copies that wait for approval go with it
+            var waiting = ok ? await _gate.WithdrawBatch(companyId, batchId, $"{RecurringRules.BatchNo(batchId)} undone: {reason}", userId) : 0;
+            return (ok, (row["Message"]?.ToString() ?? "") + (waiting > 0 ? $" {waiting} waiting for approval withdrawn." : ""), Convert.ToInt32(row["Cancelled"]));
         }
 
         /// <summary>Saves the copies in one batch; when one is refused, the ones made are undone and nothing is kept.</summary>
@@ -176,12 +180,20 @@ namespace EncryptzBL.Infrastructure.Finance
                     var kept = result.Count == 0 ? "Nothing was saved." : $"The {result.Count} made before it are cancelled ({result.BatchNo} undone).";
                     return ApiResponse<BatchResultDto>.Fail($"The copy for {date:dd-MM-yyyy}: {saved.Message} {kept}");
                 }
+                if (saved.Data!.ApprovalId is > 0) { result.Waiting++; continue; }
                 result.Count++;
                 result.Total += copy.Amount;
                 result.VoucherNos.Add(saved.Data!.VoucherNo ?? "");
             }
             return ApiResponse<BatchResultDto>.Ok(result);
         }
+
+        /// <summary>"2 vouchers made (PV/0005, PV/0006), 1 waiting for approval".</summary>
+        private static string Made(BatchResultDto r, string what) => string.Join(", ", new[]
+        {
+            r.Count > 0 || r.Waiting == 0 ? $"{r.Count} {(r.Count == 1 ? "voucher" : "vouchers")} {what} ({string.Join(", ", r.VoucherNos)})" : "",
+            r.Waiting > 0 ? $"{r.Waiting} waiting for approval" : "",
+        }.Where(x => x != ""));
 
         public Task<ApiResponse<BatchResultDto>> Duplicate(int companyId, int locationId, int userId, string? ip, DuplicateRequestDto r, Func<int, bool> canCreate) => Guard(async () =>
         {
@@ -194,8 +206,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 ok.Select(x => (x.Date, RecurringRules.Copy(v, x.Date, series!.SeriesId, x.Narration))));
             if (!res.Success) return res;
             res.Data!.Skipped = rows.Count - ok.Count;
-            var msg = $"{res.Data.BatchNo}: {res.Data.Count} {(res.Data.Count == 1 ? "voucher" : "vouchers")} made ({string.Join(", ", res.Data.VoucherNos)})"
-                      + (res.Data.Skipped > 0 ? $", {res.Data.Skipped} skipped." : ".");
+            var msg = $"{res.Data.BatchNo}: {Made(res.Data, "made")}" + (res.Data.Skipped > 0 ? $", {res.Data.Skipped} skipped." : ".");
             return ApiResponse<BatchResultDto>.Ok(res.Data, msg);
         });
 
@@ -328,7 +339,7 @@ namespace EncryptzBL.Infrastructure.Finance
             });
             res.Data!.Skipped = skippedEarly;
             return ApiResponse<BatchResultDto>.Ok(res.Data,
-                $"{s.Name}: {res.Data.Count} {(res.Data.Count == 1 ? "voucher" : "vouchers")} posted ({string.Join(", ", res.Data.VoucherNos)}) in {res.Data.BatchNo}."
+                $"{s.Name}: {Made(res.Data, "posted")} in {res.Data.BatchNo}."
                 + (skippedEarly > 0 ? $" {skippedEarly} before the books start skipped." : ""));
         }
 
@@ -347,7 +358,8 @@ namespace EncryptzBL.Infrastructure.Finance
             var ds = await GetDataSetAsync("fin.sp_VoucherBatch_List", new[] { In("@CompanyId", companyId), In("@LocationId", locationId), In("@Take", 100) });
             var list = ds.Tables[0].ToList<VoucherBatchDto>();
             var vs = ds.Tables[1].ToList<BatchVoucherDto>();
-            foreach (var b in list) b.Vouchers = vs.Where(x => x.BatchId == b.BatchId).ToList();
+            var waiting = await _gate.WaitingInBatches(companyId, locationId);
+            foreach (var b in list) { b.Vouchers = vs.Where(x => x.BatchId == b.BatchId).ToList(); b.Waiting = waiting.GetValueOrDefault(b.BatchId); }
             return ApiResponse<List<VoucherBatchDto>>.Ok(list);
         });
 

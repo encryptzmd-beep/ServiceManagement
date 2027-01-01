@@ -52,6 +52,13 @@ describe('voucher rules', () => {
     expect(periodRange('today', today, { from: '', to: '' })).toEqual({ from: '2027-02-14', to: '2027-02-14' });
   });
 
+  it('an approval is an event of its own: nothing of the voucher shows as changed', () => {
+    const r = (auditId: number, snapshot: any, action = 'U') => ({ auditId, version: auditId, action, snapshot: JSON.stringify(snapshot), changedByName: 'Leo Joseph', changedAt: '2027-01-01T09:58:00' });
+    const h = voucherHistory([r(1, { voucherNo: 'PV/0008', amount: 75000 }, 'C'), r(2, { event: 'Approved' }), r(3, { voucherNo: 'PV/0008', amount: 80000 })]);
+    expect(h.changes.get(2)).toEqual([{ field: 'Approved', old: '', new: '' }]);
+    expect(h.changes.get(3)).toEqual([{ field: 'Amount', old: '75,000.00', new: '80,000.00' }]);
+  });
+
   it('History: created lists the values, changed only what differs from the version before, cancelled the reason', () => {
     const snap = (amount: number, nar: string) => JSON.stringify({ voucherNo: 'JV/0001', voucherDate: '2026-12-20', amount, narration: nar,
       lines: [{ lineNum: 1, ledger: 'Rent', drCr: 'D', amount }, { lineNum: 2, ledger: 'Cash', drCr: 'C', amount }] });

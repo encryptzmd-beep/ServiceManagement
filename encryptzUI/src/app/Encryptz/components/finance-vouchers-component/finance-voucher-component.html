@@ -18,6 +18,7 @@
         } @else if (form(); as f) {
           @if (cancelled()) { <span class="pill cx">Cancelled</span> }
           @if (locked()) { <span class="pill cx">🔒 Locked</span> }
+          @if (waiting(); as w) { <span class="pill warn">{{ w.state === 2 ? 'Sent back' : 'Waiting for approval' }}</span> }
         }
       </span>
     </app-transaction-toolbar>
@@ -107,7 +108,7 @@
     } @else if (form(); as f) {
       <!-- ═════════ the voucher ═════════ -->
       <div class="back-row">
-        @if (!isNew() && !editing() && !cancelled() && canDuplicate()) { <button type="button" class="link sm" (click)="openDuplicate()">⧉ Duplicate to dates <kbd>Alt+R</kbd></button> }
+        @if (!waiting() && !isNew() && !editing() && !cancelled() && canDuplicate()) { <button type="button" class="link sm" (click)="openDuplicate()">⧉ Duplicate to dates <kbd>Alt+R</kbd></button> }
         @if (f.batchNo) { <span class="muted sm">Made by batch {{ f.batchNo }}</span> }
       </div>
       @if (dupOpen()) {
@@ -121,6 +122,8 @@
       @if (locked()) {
         <div class="banner lockb" role="note">🔒 <b>Locked</b> · books locked up to {{ lockedUpTo() | date: 'dd-MM-yyyy' }}. The voucher can be read and printed; to change or cancel it, reopen the books (Finance › Settings › Books Lock).</div>
       }
+      @if (waiting(); as w) { <app-finance-approval-strip [row]="w" /> }
+      @for (w of waitingNotes(); track w) { <div class="banner warn" role="note">⚠ {{ w }}</div> }
       @if (conflict()) {
         <div class="banner warn" role="alert">⚠ {{ conflict() }} <button type="button" class="btn sm" (click)="reload()">Reload</button></div>
       }
@@ -149,7 +152,7 @@
                   }
                 } @else {
                   <label class="f">Number</label>
-                  <div class="inp ro mono">{{ f.voucherNo }}</div>
+                  <div class="inp ro mono">{{ f.voucherNo || 'On approval' }}</div>
                 }
               </div>
               <div><label class="f" for="v-date">Date <span class="req">*</span> @if (editing()) { <kbd>F2</kbd> }</label>

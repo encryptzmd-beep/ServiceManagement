@@ -58,7 +58,9 @@ describe('Purchase rules', () => {
     const h = purchaseHistory([
       { auditId: 1, version: 1, action: 'C', snapshot: JSON.stringify({ voucherNo: 'PI/0001', supplier: 'Kerala Electricals Supply', billNo: 'KES/2026/1412', items: [] }), changedByName: 'Leo', changedAt: '2026-12-23T10:00:00' },
       { auditId: 2, version: 2, action: 'X', snapshot: JSON.stringify({ reason: 'Wrong bill' }), changedByName: 'Leo', changedAt: '2026-12-23T11:00:00' },
+      { auditId: 3, version: 3, action: 'U', snapshot: JSON.stringify({ event: 'Approved' }), changedByName: 'Leo', changedAt: '2026-12-23T11:00:00' },
     ]);
+    expect(h.changes.get(3)).toEqual([{ field: 'Approved', old: '', new: '' }]);
     expect(h.changes.get(2)).toEqual([{ field: 'Cancelled', old: '', new: 'Wrong bill' }]);
     expect(h.changes.get(1)!.find(c => c.field === 'Bill no')!.new).toBe('KES/2026/1412');
   });
@@ -122,6 +124,19 @@ describe('FinancePurchaseComponent', () => {
     expect(text).toContain('KES/2026/1412');
     expect(text).toContain('GRN/0001');
     expect(text).toContain('22,302.00');
+  });
+
+  it('a bill that waits for approval: shown from Approvals, corrected with its request, no stock counted as brought in', async () => {
+    const wait = { row: { kind: 'R', id: 40, voucherTypeId: 2, typeName: 'Purchase', state: 1, isChange: false, version: 9, isMine: true, roleName: 'Manager' },
+      voucher: { voucherId: 0, voucherNo: null, voucherDate: '2026-12-30T00:00:00', amount: 404, status: 1, partyLedgerId: 23, partyName: 'Kerala Electricals Supply', partyRefNo: 'MCS/2291', partyRefDate: '2026-12-30T00:00:00', godownId: 1, isReverseCharge: false, items: [line({ qty: 2, rate: 171, gstRate: 18 })], charges: [] }, fields: [], bills: [] };
+    api.approval = vi.fn(() => ok(structuredClone(wait)));
+    params.next(convertToParamMap({ approval: '40' }));
+    const f = await create(), c = f.componentInstance as any;
+    expect(el(f).textContent).toContain('Waiting for approval by Manager.'); expect([c.isNew(), c.canCancel(), c.canReturnGoods(), c.canEdit(), c.savedBase().size]).toEqual([false, false, false, true, 0]);
+    c.onEdit(); c.form().narration = 'Rate agreed'; c.touch();
+    api.savePurchase = vi.fn(() => ok({ voucherId: 0, voucherNo: null, needsConfirm: false, warnings: [], approvalId: 40 }, 'Waiting.'));
+    c.onSave();
+    expect(api.savePurchase.mock.calls[0][0]).toMatchObject({ approvalId: 40, approvalVersion: 9 }); expect(api.approval).toHaveBeenCalledTimes(2); expect(c.mode()).toBe('view');
   });
 
   it('the Project box shows only when the branch has a project; it says which lines are for it, and is saved', async () => {

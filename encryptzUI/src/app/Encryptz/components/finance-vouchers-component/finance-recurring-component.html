@@ -116,10 +116,10 @@
                     <td>{{ batchFrom(b) }}</td>
                     <td class="vs">@for (v of b.vouchers; track v.voucherId; let last = $last) {
                         <button type="button" class="link mono" [class.cx]="v.status === 3" (click)="openVoucher(v.voucherTypeId, v.voucherId)">{{ v.voucherNo }}</button>{{ last ? '' : ', ' }}
-                      }</td>
+                      }@if (b.waiting) { <small class="muted">{{ b.vouchers.length ? ' · ' : '' }}{{ b.waiting }} waiting for approval</small> }</td>
                     <td class="r"><span class="amt">{{ money(b.total) }}</span></td>
                     <td>@if (b.status === 2) { <span class="st off">Undone {{ b.undoneAt | date: 'dd-MM' }} · {{ b.undoReason }}</span> } @else { <span class="st">Saved</span> }</td>
-                    <td class="r">@if (b.status === 1 && rt()?.delete && liveCount(b) > 0) { <button type="button" class="btn sm danger" (click)="askUndo(b)">Undo batch</button> }</td>
+                    <td class="r">@if (b.status === 1 && rt()?.delete && canUndo(b)) { <button type="button" class="btn sm danger" (click)="askUndo(b)">Undo batch</button> }</td>
                   </tr>
                 } @empty {
                   <tr><td colspan="8" class="state">No batch yet. Duplicate to dates and every posting of a schedule make one.</td></tr>
@@ -131,7 +131,7 @@
                 <div class="rc">
                   <span class="l"><b class="mono">{{ b.batchNo }}</b><small>{{ batchFrom(b) }} · {{ batchVouchers(b) }}</small><small class="muted">{{ b.madeByName || 'Night run' }} · {{ b.madeAt | date: 'dd-MM-yyyy HH:mm' }}</small></span>
                   <span class="r"><span class="amt">{{ money(b.total) }}</span>
-                    @if (b.status === 2) { <small class="st off">Undone</small> } @else if (rt()?.delete && liveCount(b) > 0) { <button type="button" class="btn sm danger" (click)="askUndo(b)">Undo</button> }</span>
+                    @if (b.status === 2) { <small class="st off">Undone</small> } @else if (rt()?.delete && canUndo(b)) { <button type="button" class="btn sm danger" (click)="askUndo(b)">Undo</button> }</span>
                 </div>
               }
             </div>
@@ -240,12 +240,13 @@
       <div class="ask-bg" (click)="undoOf.set(null)"></div>
       <div class="ask" role="dialog" aria-modal="true" aria-labelledby="ub-t">
         <h3 id="ub-t">Undo batch {{ b.batchNo }}</h3>
-        <p class="muted">Cancels {{ liveVouchers(b) }} ({{ money(liveTotal(b)) }}). They stay in the books as cancelled, with the reason.</p>
+        @if (liveCount(b) > 0) { <p class="muted">Cancels {{ liveVouchers(b) }} ({{ money(liveTotal(b)) }}). They stay in the books as cancelled, with the reason.</p> }
+        @if (b.waiting) { <p class="muted">{{ b.waiting }} waiting for approval {{ b.waiting === 1 ? 'is' : 'are' }} withdrawn.</p> }
         <label class="f" for="ub-r">Reason <span class="req">*</span></label>
         <textarea id="ub-r" class="inp" name="undoReason" maxlength="180" [ngModel]="undoReason()" (ngModelChange)="undoReason.set($event)"></textarea>
         <div class="ask-b">
           <button type="button" class="btn" (click)="undoOf.set(null)">Back</button>
-          <button type="button" class="btn danger-f" (click)="confirmUndo()" [disabled]="busy() || !undoReason().trim()">Cancel {{ liveCount(b) }} {{ liveCount(b) === 1 ? 'voucher' : 'vouchers' }}</button>
+          <button type="button" class="btn danger-f" (click)="confirmUndo()" [disabled]="busy() || !undoReason().trim()">{{ liveCount(b) > 0 ? 'Cancel ' + liveCount(b) + (liveCount(b) === 1 ? ' voucher' : ' vouchers') : 'Undo batch' }}</button>
         </div>
       </div>
     }

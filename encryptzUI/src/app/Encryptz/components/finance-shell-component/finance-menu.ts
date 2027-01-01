@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'gstr1' | 'gstr3b' | 'gstFiled' | 'hsnSummary' | 'gstr2b' | 'bankRec' | 'cheques' | 'numberGaps' | 'projectMaterial' | 'projectStatement' | 'stockAnalysis' | 'grossProfit' | 'branchTransfer' | 'bom' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer' | 'stockJournal' | 'jobWork' | 'batchExpiry' | 'serialTracking'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; /** Shows how many vouchers wait for the person. */ count?: 'approvals'; right?: 'auditTrail' | 'gstr1' | 'gstr3b' | 'gstFiled' | 'hsnSummary' | 'gstr2b' | 'bankRec' | 'cheques' | 'numberGaps' | 'projectMaterial' | 'projectStatement' | 'stockAnalysis' | 'grossProfit' | 'branchTransfer' | 'bom' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer' | 'stockJournal' | 'jobWork' | 'batchExpiry' | 'serialTracking'; }
 /** section: a small heading shown above the group in the open menu. */
 export interface FinanceMenuGroup { id: string; label: string; icon: string; section?: string; items: FinanceMenuItem[]; }
 
@@ -67,7 +67,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   },
   {
     id: 'audit', label: 'Audit', icon: 'visibility', items: [
-      { label: 'Audit Trail', path: '/finance/audit/trail', icon: 'history', hint: 'Who changed or cancelled which voucher or master, old → new', right: 'auditTrail' }, { label: 'Deleted Vouchers' }, { label: 'Chronological Errors' }, { label: 'Voucher Number Gaps', path: '/finance/audit/number-gaps', icon: 'format_list_numbered', hint: 'Missing and cancelled numbers of every series', right: 'numberGaps' }, { label: 'Approvals' },
+      { label: 'Audit Trail', path: '/finance/audit/trail', icon: 'history', hint: 'Who changed or cancelled which voucher or master, old → new', right: 'auditTrail' }, { label: 'Deleted Vouchers' }, { label: 'Chronological Errors' }, { label: 'Voucher Number Gaps', path: '/finance/audit/number-gaps', icon: 'format_list_numbered', hint: 'Missing and cancelled numbers of every series', right: 'numberGaps' }, { label: 'Approvals', path: '/finance/audit/approvals', icon: 'fact_check', hint: 'Vouchers that wait for approval: approve or send back', count: 'approvals' },
     ],
   },
   {
@@ -125,6 +125,8 @@ export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   // Stock Journal: Alt+O picks from the stock of the godown the goods are used from
   // and Alt+B fills it from a BOM
   { path: '/finance/inventory/stock-journal', keys: ['Alt+O', 'Alt+B'] },
+  // Approvals: Alt+O approve, Alt+B send back
+  { path: '/finance/audit/approvals', keys: ['Alt+O', 'Alt+B', 'Alt+E'] },
   // BOM: Alt+M makes the item, in a new stock journal
   { path: '/finance/masters/bom', keys: ['Alt+M', 'Alt+X'] },
   { path: '/finance/vouchers/delivery-note', keys: ['Alt+I', 'Alt+S'] },

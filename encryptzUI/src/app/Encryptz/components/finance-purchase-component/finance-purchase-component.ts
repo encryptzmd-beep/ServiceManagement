@@ -32,6 +32,9 @@ import {
 } from './purchase-rules';
 import { godownOffered, usable } from '../finance-godown-transfer-component/godown-transfer-rules';
 
+import { APPROVAL_STATE, ApprovalRow } from '../../Models/ApprovalModels';
+import { FinanceApprovalStripComponent } from '../finance-approvals-component/finance-approval-strip';
+
 const PAGE = 100;
 
 interface UnitPick { unitId: number; symbol: string; factor: number; }
@@ -52,7 +55,7 @@ interface ItemInfo {
 @Component({
   selector: 'app-finance-purchase',
   standalone: true,
-  imports: [FormsModule, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective, FinanceGstRateComponent, NgTemplateOutlet],
+  imports: [FormsModule, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective, FinanceGstRateComponent, NgTemplateOutlet, FinanceApprovalStripComponent],
   templateUrl: './finance-purchase-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', '../finance-vouchers-component/finance-voucher-component.scss',
     '../finance-orders-component/finance-order-component.scss', '../finance-grv-component/finance-grv-component.scss', '../finance-shell-component/finance-phone-lines.scss', './finance-purchase-component.scss'],
@@ -178,7 +181,9 @@ export class FinancePurchaseComponent {
   });
 
   readonly editing = computed(() => this.mode() !== 'view');
-  readonly isNew = computed(() => (this.form()?.voucherId ?? 0) === 0);
+  /** ?approval=12: a bill (or a change of one) that waits for approval and is not in the books. */
+  readonly waiting = signal<ApprovalRow | null>(null);
+  readonly isNew = computed(() => (this.form()?.voucherId ?? 0) === 0 && !(this.waiting() && this.mode() === 'view'));
   readonly cancelled = computed(() => { this.rev(); return this.form()?.status === 3; });
   readonly settled = computed(() => { this.rev(); return +(this.form()?.settled ?? 0); });
   /** The purchase returns of this bill: it is not changed or cancelled while there are any. */
@@ -242,20 +247,25 @@ export class FinancePurchaseComponent {
 
   // ── toolbar ──
   readonly toolbarMode = computed<TransactionMode>(() => this.view() === 'list' ? 'view' : this.mode() === 'new' ? 'edit' : this.mode());
-  readonly label = computed(() => this.view() === 'list' ? this.typeName : this.isNew() ? 'New purchase' : this.form()?.voucherNo ?? this.typeName);
+  readonly label = computed(() => this.view() === 'list' ? this.typeName : this.waiting() ? (this.form()?.voucherNo ? `Change of ${this.form()!.voucherNo}` : this.typeName) : this.isNew() ? 'New purchase' : this.form()?.voucherNo ?? this.typeName);
   readonly caption = computed(() => this.view() === 'list' ? 'Finance › Vouchers' : 'Finance › Vouchers › Purchase');
-  readonly locked = computed(() => !!this.form() && !this.isNew() && this.mode() === 'view' && isLockedDay(this.form()!.voucherDate, this.lockedUpTo()));
+  readonly locked = computed(() => !!this.form() && !this.waiting() && !this.isNew() && this.mode() === 'view' && isLockedDay(this.form()!.voucherDate, this.lockedUpTo()));
   private rowOpen(r: PurchaseRow | null): boolean { return !!r && r.status !== 3 && !isLockedDay(r.voucherDate, this.lockedUpTo()); }
-  readonly canEdit = computed(() => this.canChange() && (this.view() === 'list'
+  readonly canEdit = computed(() => this.view() === 'form' && this.waiting() ? this.canCorrect() : this.canChange() && (this.view() === 'list'
     ? this.rowOpen(this.selectedRow())
     : this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked() && !this.returns().length));
+  /** What waits is corrected by the person who entered it. */
+  private canCorrect(): boolean {
+    const w = this.waiting();
+    return !!w && this.mode() === 'view' && w.isMine && (w.state === APPROVAL_STATE.waiting || w.state === APPROVAL_STATE.sentBack) && (w.isChange ? this.canChange() : this.canAdd());
+  }
   readonly canSave = computed(() => this.view() === 'form' && this.editing() && (this.isNew() ? this.canAdd() : this.canChange()));
   readonly canCancel = computed(() => {
     if (!this.canVoid()) return false;
     if (this.view() === 'list') return this.rowOpen(this.selectedRow());
-    return this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked() && !this.settled() && !this.returns().length;
+    return this.mode() === 'view' && !!this.form() && !this.waiting() && !this.isNew() && !this.cancelled() && !this.locked() && !this.settled() && !this.returns().length;
   });
-  readonly canReturnGoods = computed(() => this.canReturn() && this.view() === 'form' && this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled());
+  readonly canReturnGoods = computed(() => this.canReturn() && this.view() === 'form' && this.mode() === 'view' && !!this.form() && !this.waiting() && !this.isNew() && !this.cancelled());
   readonly position = computed(() => this.view() === 'list' || this.editing()
     ? { prev: null, next: null } : { prev: this.form()?.previousId ?? null, next: this.form()?.nextId ?? null });
 
@@ -282,7 +292,9 @@ export class FinancePurchaseComponent {
           const party = Number(p.get('party')), grv = Number(p.get('grv'));
           this.fromGrvNote = party > 0 && grv > 0 ? { party, grv } : null;
           this.newParty = party > 0 && !grv ? party : 0;
-          if (p.get('open') !== this.openKey) { this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
+          const wait = Number(p.get('approval')), key = p.get('open') ?? (wait > 0 ? 'approval' + wait : null);
+          if (p.get('edit') === '1' && wait > 0) this.editNext = true;
+          if (key !== this.openKey) { this.openKey = key; this.openFromRoute(key); }
         });
       },
       error: () => { this.error.set('Could not load Finance. Please try again.'); this.loading.set(false); },
@@ -357,7 +369,10 @@ export class FinancePurchaseComponent {
   setRange(part: 'from' | 'to', v: string): void { this.range.set({ ...this.range(), [part]: v }); if (this.range().from && this.range().to) this.loadList(); }
   pick(i: number): void { this.cursor.set(i); }
   open(id: number | 'new' | null, replaceUrl = false): Promise<boolean> {
-    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id, party: null, grv: null, ref: null, refDate: null }, queryParamsHandling: 'merge', replaceUrl });
+    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id, approval: null, party: null, grv: null, ref: null, refDate: null }, queryParamsHandling: 'merge', replaceUrl });
+  }
+  private openWaiting(id: number): Promise<boolean> {
+    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: null, approval: id, edit: null, party: null, grv: null, ref: null, refDate: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   private async allRows(): Promise<PurchaseRow[]> {
@@ -400,13 +415,15 @@ export class FinancePurchaseComponent {
     this.openPick.set(false);
     this.showPostings.set(false);
     this.history.set(null);
+    this.waiting.set(null);
     this.pickAt.set(null);
     this.billTotal.set(null);
     this.worked.set(null);
     if (!id) { this.view.set('list'); this.form.set(null); this.mode.set('view'); return; }
     this.view.set('form');
     if (id === 'new') { this.startNew(); return; }
-    this.loadPurchase(Number(id), this.editNext && this.canChange());
+    if (id.startsWith('approval')) this.loadWaiting(Number(id.slice(8)), this.editNext);
+    else this.loadPurchase(Number(id), this.editNext && this.canChange());
     this.editNext = false;
   }
 
@@ -477,28 +494,58 @@ export class FinancePurchaseComponent {
       next: r => {
         this.busy.set(false);
         if (!r.success || !r.data) { this.toasts.flash(r.message || 'Purchase not found.', 'error'); this.open(null); return; }
-        const p = r.data;
-        p.voucherDate = ymd(p.voucherDate);
-        p.partyRefDate = p.partyRefDate ? ymd(p.partyRefDate) : null;
-        p.dueDate = p.dueDate ? ymd(p.dueDate) : null;
-        p.items = (p.items ?? []).map(i => ({ ...i, godownId: i.godownId && (i.godownId !== p.godownId || fromGrv(i)) ? i.godownId : null, qty: +i.qty, freeQty: +(i.freeQty ?? 0), rate: +i.rate, discountPct: +i.discountPct, factor: +i.factor,
-          amount: +i.amount, taxable: +i.taxable, expiryDate: i.expiryDate ? ymd(i.expiryDate) : null, openQty: i.openQty == null ? null : +i.openQty, serials: i.serials ?? [] }));
-        p.items.forEach(keepRate);
-        p.charges = (p.charges ?? []).map(c => ({ ...c, amount: +c.amount }));
-        const saved = new Map<number, number>();
-        if (p.status !== 3) p.items.filter(i => !fromGrv(i)).forEach(i => saved.set(i.itemId, (saved.get(i.itemId) ?? 0) + baseQty(i)));
-        this.savedBase.set(saved);
-        this.worked.set(null);
-        this.setForm(p, edit && p.status !== 3 ? 'edit' : 'view');
+        this.show(r.data, edit);
         const at = this.rows().findIndex(x => x.voucherId === id);
         if (at >= 0) this.cursor.set(at);
         this.loadHistory(id);
-        this.loadOpenLines();
-        p.items.forEach(i => this.loadItemInfo(i.itemId));
-        this.recalc();
       },
       error: () => { this.busy.set(false); this.toasts.flash('Could not load the purchase.', 'error'); },
     });
+  }
+
+  /** What waits for approval, as it was typed; the person who entered it can correct it. */
+  private loadWaiting(id: number, edit = false): void {
+    this.busy.set(true);
+    this.api.approval('R', id).subscribe({
+      next: r => {
+        this.busy.set(false);
+        const row = r.data?.row, p = r.data?.voucher as Purchase | undefined;
+        if (!r.success || !row || !p || row.voucherTypeId !== 2 || row.state === APPROVAL_STATE.withdrawn) { this.toasts.flash(r.message || 'Not found.', 'error'); this.open(null, true); return; }
+        // approved in the meantime: it is in the books
+        if (row.state === APPROVAL_STATE.approved) { this.open(row.voucherId ?? null, true); return; }
+        p.approvalId = row.id;
+        p.approvalVersion = row.version;
+        this.waiting.set(row);
+        this.mode.set('view');
+        this.show(p, edit && this.canCorrect());
+        if (p.voucherId) this.loadHistory(p.voucherId); else this.history.set([]);
+      },
+      error: () => { this.busy.set(false); this.toasts.flash('Could not load the purchase.', 'error'); },
+    });
+  }
+
+  private show(p: Purchase, edit: boolean): void {
+    p.voucherDate = ymd(p.voucherDate);
+    p.partyRefDate = p.partyRefDate ? ymd(p.partyRefDate) : null;
+    p.dueDate = p.dueDate ? ymd(p.dueDate) : null;
+    p.items = (p.items ?? []).map(i => ({ ...i, godownId: i.godownId && (i.godownId !== p.godownId || fromGrv(i)) ? i.godownId : null, qty: +i.qty, freeQty: +(i.freeQty ?? 0), rate: +i.rate, discountPct: +i.discountPct, factor: +i.factor,
+      amount: +i.amount, taxable: +i.taxable, expiryDate: i.expiryDate ? ymd(i.expiryDate) : null, openQty: i.openQty == null ? null : +i.openQty, serials: i.serials ?? [] }));
+    p.items.forEach(keepRate);
+    p.charges = (p.charges ?? []).map(c => ({ ...c, amount: +c.amount }));
+    // what waits has brought nothing in; of a change, what the books have is asked for
+    this.savedBase.set(p.status === 3 || this.waiting() ? new Map() : this.baseOf(p.items));
+    if (this.waiting() && p.voucherId) this.api.getPurchase(p.voucherId).subscribe({ next: r => { if (r.success && r.data && this.form() === p) this.savedBase.set(this.baseOf(r.data.items ?? [])); }, error: () => undefined });
+    this.worked.set(null);
+    this.setForm(p, edit && p.status !== 3 ? 'edit' : 'view');
+    this.loadOpenLines();
+    p.items.forEach(i => this.loadItemInfo(i.itemId));
+    this.recalc();
+  }
+
+  private baseOf(items: PurchaseItem[]): Map<number, number> {
+    const saved = new Map<number, number>();
+    items.filter(i => !fromGrv(i)).forEach(i => saved.set(i.itemId, (saved.get(i.itemId) ?? 0) + baseQty(i)));
+    return saved;
   }
 
   private setForm(f: Purchase, mode: TransactionMode): void {
@@ -816,7 +863,9 @@ export class FinancePurchaseComponent {
     if (!(await this.confirmLeave())) return;
     if (this.mode() === 'new') { this.leaveNew(); return; }
     const f = this.form();
-    if (f) this.loadPurchase(f.voucherId);
+    const w = this.waiting();
+    if (w) this.loadWaiting(w.id);
+    else if (f) this.loadPurchase(f.voucherId);
   }
 
   /** totalChecked: the person said yes to a typed supplier's bill total that differs from the bill. */
@@ -862,6 +911,16 @@ export class FinancePurchaseComponent {
           return;
         }
         this.toasts.flash(r.message || `${r.data.voucherNo} saved.`);
+        const waits = r.data.approvalId;
+        if (waits) {
+          // not in the books: no number, no stock
+          this.original.set(JSON.stringify(this.form()));
+          const b = this.backTo();
+          if (b && this.waiting()) this.router.navigateByUrl(b.url);
+          else if (this.waiting()?.id === waits) this.loadWaiting(waits);
+          else this.openWaiting(waits);
+          return;
+        }
         const id = r.data.voucherId;
         const w = [...(r.data.warnings ?? [])];
         this.itemInfo.set(new Map());
@@ -876,7 +935,7 @@ export class FinancePurchaseComponent {
     });
   }
 
-  reload(): void { const id = this.form()?.voucherId; this.conflict.set(''); if (id) this.loadPurchase(id, true); }
+  reload(): void { const id = this.form()?.voucherId; const w = this.waiting(); this.conflict.set(''); if (w) this.loadWaiting(w.id, true); else if (id) this.loadPurchase(id, true); }
 
   onCancelDoc(): void {
     if (!this.canCancel()) return;
@@ -955,7 +1014,7 @@ export class FinancePurchaseComponent {
     const used = f.items.filter(purchaseItemUsed);
     const s = this.sum();
     const blocks: FinancePrintDoc['blocks'] = [
-      { kind: 'fields', fields: [['Number', f.voucherNo ?? ''], ['Date', dmy(f.voucherDate)], ['Supplier', f.partyName ?? ''], ['GSTIN', f.partyGstin ?? ''],
+      { kind: 'fields', fields: [['Number', f.voucherNo ?? (this.waiting() ? 'On approval' : '')], ['Date', dmy(f.voucherDate)], ['Supplier', f.partyName ?? ''], ['GSTIN', f.partyGstin ?? ''],
         ['Supplier bill', this.billText(f)], ['Due date', f.dueDate ? dmy(f.dueDate) : ''], ['Purchase ledger', f.itemLedgerName ?? ''], ...(f.projectName ? [['Project', f.projectName] as [string, string]] : []),
         ['Reverse charge', f.isReverseCharge ? 'Yes' : 'No'], ['Reference', f.reference ?? ''], ['Entered by', f.createdByName ?? '']] },
       { kind: 'table', columns: [{ title: '#' }, { title: 'Item' }, { title: 'From' }, { title: 'Qty', right: true }, { title: 'Free', right: true }, { title: 'Unit' },
@@ -977,6 +1036,7 @@ export class FinancePurchaseComponent {
     blocks.push({ kind: 'fields', fields: tot });
     if (f.narration) blocks.push({ kind: 'fields', fields: [['Narration', f.narration]] });
     blocks.push({ kind: 'note', text: 'Checked by ………………  ·  Approved by ………………' });
+    if (this.waiting()) blocks.unshift({ kind: 'note', text: f.voucherNo ? 'WAITING FOR APPROVAL · This change is not in the books.' : 'WAITING FOR APPROVAL · Not in the books.' });
     if (f.status === 3) blocks.unshift({ kind: 'note', text: `CANCELLED · Reason: ${f.cancelReason ?? ''}` });
     return { title: `Purchase · ${f.voucherNo ?? ''}`, subtitle: [dmy(f.voucherDate), f.partyName ?? ''].join(' · '), landscape: true, blocks };
   }

@@ -1,0 +1,145 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Approvals" caption="Finance › Audit"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
+      [canPrint]="!loading() && rows().length > 0" [canDiscard]="false" [busy]="loading() || busy()"
+      [previousId]="position().prev?.id ?? null" [nextId]="position().next?.id ?? null"
+      (print)="onPrint()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (canDecide()) {
+          <span class="tb-dec">
+          <button type="button" class="btn sm" title="Approve (Alt+O)" (click)="approve()"><span class="material-icons" aria-hidden="true">check</span>Approve <kbd>Alt+O</kbd></button>
+          <button type="button" class="btn sm" title="Send back (Alt+B)" (click)="askReason()"><span class="material-icons" aria-hidden="true">undo</span>Send back <kbd>Alt+B</kbd></button>
+          </span>
+        }
+        @if (counts()) { <span class="pill navyp">{{ pill() }}</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (counts() && !counts()!.enabled) {
+      <div class="card offn" role="note"><span class="material-icons" aria-hidden="true">info</span><span>Approvals is switched off: new vouchers go into the books at once. The owner switches it on in Finance Settings › Approvals &amp; printing.</span></div>
+    }
+    <div class="kp" [class.ph-hide]="phoneOpen()">
+      @for (b of boxes(); track b.name) { <div class="card"><small>{{ b.name }}</small><b>{{ b.figure }}</b><span>{{ b.text }}</span></div> }
+    </div>
+
+    <div class="split ap" [class.phone-open]="phoneOpen()">
+      <div class="card list">
+        <div class="bar">
+          <span class="chips" role="group" aria-label="State">
+            @for (c of chips(); track c.id) { <button type="button" [class.on]="state() === c.id" [attr.aria-pressed]="state() === c.id" (click)="setState(c.id)">{{ c.name }}@if (c.n != null) { <small>{{ c.n }}</small> }</button> }
+          </span>
+          <select class="sel" aria-label="Voucher type" [ngModel]="type()" (ngModelChange)="setType($event)">
+            <option [ngValue]="0">All types</option>
+            @for (t of types; track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+          </select>
+          @if ((page()?.branches?.length ?? 0) > 1) {
+            <select class="sel" aria-label="Branch" [ngModel]="branch()" (ngModelChange)="setBranch($event)">
+              <option [ngValue]="0">All branches</option>
+              @for (b of page()!.branches; track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
+            </select>
+          }
+          <select class="sel" aria-label="Entered by" [ngModel]="madeBy()" (ngModelChange)="setMadeBy($event)">
+            <option [ngValue]="0">Entered by: all</option>
+            @for (u of page()?.people ?? []; track u.id) { <option [ngValue]="u.id">{{ u.name }}</option> }
+          </select>
+          <span class="find"><span class="material-icons" aria-hidden="true">search</span>
+            <input class="find-box" type="search" placeholder="Find number, bill or party…" aria-label="Find number, bill or party" [ngModel]="search()" (ngModelChange)="setSearch($event)" /></span>
+          <button type="button" class="btn sm xl" title="Excel (Alt+E)" [disabled]="!rows().length || loading() || busy()" (click)="onExcel()"><span class="material-icons" aria-hidden="true">download</span>Excel</button>
+        </div>
+
+        @if (loading() && !rows().length) {
+          <div class="state">Loading…</div>
+        } @else if (error()) {
+          <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+        } @else {
+          <div class="head" aria-hidden="true"><span class="c-typ">Type</span><span>Voucher</span><span>Party / ledger</span><span class="c-br">Branch</span><span class="c-dt">Date</span><span class="num">Amount</span><span class="c-by">Entered by</span><span>{{ sinceTitle() }}</span></div>
+          <div class="rows" role="listbox" aria-label="Vouchers for approval">
+            @for (r of rows(); track keyOf(r)) {
+              <div class="r" role="option" tabindex="-1" [class.sel]="keyOf(r) === selectedKey()" [attr.aria-selected]="keyOf(r) === selectedKey()" (click)="select(r)" (dblclick)="openVoucher(r)">
+                <span class="c-typ"><span class="tag">{{ r.typeName }}</span></span>
+                <span class="c-no"><i class="ty">{{ r.typeName }} · </i>{{ voucherText(r) }}</span>
+                <span class="c-pt"><b>{{ r.partyName || '—' }}</b><small class="nar">{{ r.branchName }} · {{ dmy(r.voucherDate) }} · {{ r.madeByName }}</small></span>
+                <span class="c-br">{{ r.branchName }}</span>
+                <span class="c-dt">{{ dmy(r.voucherDate) }}</span>
+                <span class="c-amt num"><b>{{ money(r.amount) }}</b></span>
+                <span class="c-by">{{ r.madeByName || '—' }}</span>
+                <span class="c-since muted" [title]="when(r.state === S.waiting ? r.madeAt : r.decidedAt)">{{ stateSince(r) }}</span>
+                <span class="c-sub muted">{{ r.branchName }} · {{ r.madeByName }} · {{ stateSince(r) }}</span>
+                <span class="c-d2 muted">{{ dmy(r.voucherDate) }}</span>
+              </div>
+            } @empty {
+              <div class="muted none">{{ state() === 1 ? 'No voucher is waiting for approval' : state() === 2 ? 'No voucher is sent back' : state() === 3 ? 'No voucher was approved yet' : 'No voucher asked for approval yet' }}{{ filtered() ? ' for these filters' : '' }}.</div>
+            }
+            @if (hasMore()) { <div class="more"><button type="button" class="btn" [disabled]="more()" (click)="loadMore()">{{ more() ? 'Loading…' : 'Load more' }}</button></div> }
+          </div>
+          <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+O</kbd> approve</span><span><kbd>Alt+B</kbd> send back</span></div>
+        }
+      </div>
+
+      <aside class="side">
+        @if (selected(); as s) {
+          <button type="button" class="btn back" (click)="back()"><span class="material-icons" aria-hidden="true">chevron_left</span>Back</button>
+          <div class="card sd">
+            @if (detail(); as d) {
+              @let r = d.row;
+              @if (asking()) {
+                <h2>Send back the {{ r.typeName?.toLowerCase() }}</h2>
+                <div class="crumb">{{ r.partyName }} · {{ money(r.amount) }}</div>
+                <label class="f" for="ap-reason">Reason <span class="req">*</span></label>
+                <textarea id="ap-reason" class="inp" name="reason" rows="3" maxlength="200" [class.bad]="reasonMissing()" [ngModel]="reason()" (ngModelChange)="reason.set($event); reasonMissing.set(false)"></textarea>
+                @if (reasonMissing()) { <div class="err-t" role="alert">Type why it is sent back.</div> }
+                <div class="hint">{{ r.madeByName }} sees this reason and can correct the voucher.</div>
+                <div class="btns"><button type="button" class="btn" (click)="closeReason()">Close</button><button type="button" class="btn navy" [disabled]="busy()" (click)="sendBack()">Send back</button></div>
+              } @else {
+                <h2>{{ r.voucherNo || r.typeName }} @if (r.voucherNo) { <span class="tag">{{ r.typeName }}</span> } <span class="st" [class.w]="r.state === S.waiting || r.state === S.sentBack" [class.ok]="r.state === S.approved">{{ stateText(r) }}</span></h2>
+                <div class="crumb">{{ r.branchName }} · {{ dmy(r.voucherDate) }} · {{ r.isChange ? 'changed' : 'entered' }} by {{ r.madeByName }}, {{ when(r.madeAt) }}</div>
+                @if (r.state === S.sentBack || (r.state === S.waiting && r.reason)) { <div class="strip"><span><b>{{ r.decidedByName }}, {{ when(r.decidedAt) }}:</b> {{ r.reason }}</span></div> }
+                @if (r.state === S.approved) { <div class="crumb">Approved by {{ r.decidedByName }}, {{ when(r.decidedAt) }}</div> }
+                @if (r.isChange) {
+                  <table class="cmp">
+                    <thead><tr><th>Field</th><th>{{ r.state === S.approved ? 'Before' : 'In the books' }}</th><th>{{ r.state === S.approved ? 'Changed to' : 'After approval' }}</th></tr></thead>
+                    <tbody>
+                      @for (c of d.fields; track $index) { <tr><td>{{ c.field }}@if (c.sub) { <small>{{ c.sub }}</small> }</td><td>{{ c.old }}</td><td><span class="new">{{ c.new }}</span></td></tr> }
+                      @empty { <tr><td colspan="3" class="muted">Nothing is different.</td></tr> }
+                    </tbody>
+                  </table>
+                } @else {
+                  <dl class="sum">
+                    @for (c of d.fields; track $index) { <div><dt>{{ c.field }}</dt><dd>{{ c.sub ? c.sub + '\n' : '' }}{{ c.new }}</dd></div> }
+                    @if (d.partyBalance != null) { <div><dt>{{ d.partyBalance > 0 ? 'They owe today' : 'They are owed today' }}</dt><dd>{{ money(d.partyBalance < 0 ? -d.partyBalance : d.partyBalance) }}</dd></div> }
+                  </dl>
+                }
+                @if (d.bills.length) {
+                  <table class="cmp bl">
+                    <thead><tr><th>Bills settled</th><th class="num">Pending</th><th class="num">Paid now</th></tr></thead>
+                    <tbody>@for (b of d.bills; track $index) { <tr><td>{{ b.refNo }}@if (b.billDate) { · {{ dmy(b.billDate) }} }</td><td class="num">{{ b.pending == null ? '—' : money(b.pending) }}</td><td class="num">{{ money(b.paid) }}</td></tr> }</tbody>
+                  </table>
+                }
+                @if (r.kind === 'R' && (r.state === S.waiting || r.state === S.sentBack)) {
+                  <div class="note">@if (r.isChange) { The books keep {{ r.oldAmount == null ? r.voucherNo : money(r.oldAmount) }} until the change is approved. } @else { Not in the books yet. It gets its number and posts when it is approved. }</div>
+                }
+                <div class="btns">
+                  <button type="button" class="open" (click)="openVoucher(r)"><span class="material-icons" aria-hidden="true">open_in_new</span>Open</button>
+                  @if (canCorrect()) {
+                    @if (r.kind === 'R') { <button type="button" class="btn" (click)="withdraw()">Withdraw</button> }
+                    <button type="button" class="btn" [class.navy]="r.state === S.sentBack" (click)="openVoucher(r, true)">Correct</button>
+                  }
+                  @if (canDecide()) {
+                    <button type="button" class="btn" (click)="askReason()">Send back</button>
+                    <button type="button" class="btn navy" (click)="approve()">Approve</button>
+                  }
+                </div>
+                @if (r.state === S.waiting && !r.canDecide) { <div class="hint">The {{ r.roleName || 'approver' }} role approves it.</div> }
+              }
+            } @else if (detailError()) { <p class="muted">{{ detailError() }} <button type="button" class="btn sm" (click)="select(s, false)">Try again</button></p> }
+            @else { <p class="muted">Loading…</p> }
+          </div>
+        } @else if (!loading() && !error()) { <div class="card muted">Pick a voucher to see it here.</div> }
+      </aside>
+    </div>
+  </section>
+</div>

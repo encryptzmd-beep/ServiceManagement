@@ -23,6 +23,8 @@ import { DialogService } from '../../Services/dialog-service';
 import { HsnMode } from '../../Models/HsnModels';
 import { ItemErpSummary } from '../../Models/ItemModels';
 
+import { APPROVAL_TYPES } from '../finance-approvals-component/approval-rules';
+
 export type FinanceTab = 'general' | 'branches' | 'costs' | 'inventory' | 'parties' | 'numbering' | 'approvals' | 'custom';
 
 export const FINANCE_TABS: { id: FinanceTab; label: string; icon: string; hint: string }[] = [
@@ -531,9 +533,15 @@ export class FinanceSettingsComponent {
     this.api.getApprovalRules().subscribe(r => { if (r.success && r.data) this.rules.set(r.data); });
   }
 
+  /** The types a rule can be for; an old rule of another type keeps its name until it is taken away. */
+  ruleTypes(r: ApprovalRuleDto): { voucherTypeId: number; name: string }[] {
+    const own = this.seriesList().types.find(t => t.voucherTypeId === r.voucherTypeId);
+    return [...APPROVAL_TYPES.map(t => ({ voucherTypeId: t.id, name: t.name })), ...(own && !APPROVAL_TYPES.some(t => t.id === own.voucherTypeId) ? [own] : [])];
+  }
+
   addRule(): void {
     if (!this.isOwner()) return;
-    const type = this.seriesList().types[0]?.voucherTypeId ?? 1;
+    const type = APPROVAL_TYPES[0].id;
     const role = this.seriesList().roles[0]?.roleId ?? 0;
     this.rules.update(list => [...list, { approvalRuleId: 0, voucherTypeId: type, locationId: 0, minAmount: 0, approverRoleId: role, isActive: true }]);
     this.rulesDirty.set(true);

@@ -487,6 +487,9 @@ export interface VoucherDto {
   /** The duplicate or recurring run that made it (read only). */
   batchId?: number | null;
   batchNo?: string | null;
+  /** Save: the waiting request (Approvals) this corrects, and its copy that was opened. */
+  approvalId?: number | null;
+  approvalVersion?: number | null;
   lines: VoucherLineDto[];
 }
 
@@ -511,7 +514,8 @@ export interface VoucherRowDto {
   instrumentType?: number | null; instrumentNo?: string | null;
 }
 export interface VoucherPageDto { rows: VoucherRowDto[]; hasMore: boolean; }
-export interface VoucherSavedDto { voucherId: number; voucherNo?: string | null; }
+/** approvalId: it waits for approval and is not in the books. */
+export interface VoucherSavedDto { voucherId: number; voucherNo?: string | null; approvalId?: number | null; }
 /** One version: C created, U changed, X cancelled. Snapshot is the voucher as it then was (JSON). */
 export interface VoucherAuditDto { auditId: number; version: number; action: string; snapshot?: string | null; changedByName?: string | null; changedAt: string; ip?: string | null; }
 /** A ledger's balance at the caller's branch; Dr is plus. */
@@ -694,7 +698,7 @@ export interface DuplicatePreviewDto {
   /** The bill-wise parties of the voucher: each copy goes to them On account. */
   billWise: string[]; rows: DuplicateRowDto[]; count: number; total: number;
 }
-export interface BatchResultDto { batchId: number; batchNo?: string | null; count: number; total: number; voucherNos: string[]; skipped: number; }
+export interface BatchResultDto { batchId: number; batchNo?: string | null; count: number; total: number; voucherNos: string[]; skipped: number; /** Copies that wait for approval (not in count). */ waiting?: number; }
 /** frequency 1 Day, 2 Week, 3 Month, 4 Quarter, 5 Year. autoPost false = Ask me first (the default). */
 export interface RecurringScheduleDto {
   scheduleId: number; version?: number | null; locationId?: number; name: string; voucherId: number; voucherNo?: string | null; voucherTypeId?: number;
@@ -710,6 +714,8 @@ export interface VoucherBatchDto {
   batchId: number; batchNo?: string | null; source: number; sourceVoucherId?: number | null; sourceVoucherNo?: string | null; scheduleId?: number | null;
   scheduleName?: string | null; madeAt: string; madeByName?: string | null; status: number; undoReason?: string | null; undoneAt?: string | null;
   undoneByName?: string | null; voucherCount: number; total: number; vouchers: BatchVoucherDto[];
+  /** Copies that wait for approval: in no total, withdrawn when the batch is undone. */
+  waiting?: number;
 }
 
 /** Finance › Settings › Books Lock (page 26). Dates come as yyyy-MM-ddT00:00:00. */

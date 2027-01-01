@@ -29,9 +29,10 @@ export function batchFrom(b: Pick<VoucherBatchDto, 'source' | 'sourceVoucherNo' 
 }
 
 /** "JV/0013, JV/0014" (the first three, then "+ n more"). */
-export function batchVouchers(b: Pick<VoucherBatchDto, 'vouchers'>): string {
+export function batchVouchers(b: Pick<VoucherBatchDto, 'vouchers' | 'waiting'>): string {
   const nos = b.vouchers.map(v => v.voucherNo ?? '');
-  return nos.length > 3 ? `${nos.slice(0, 3).join(', ')} + ${nos.length - 3} more` : nos.join(', ');
+  const made = nos.length > 3 ? `${nos.slice(0, 3).join(', ')} + ${nos.length - 3} more` : nos.join(', ');
+  return [made, b.waiting ? `${b.waiting} waiting for approval` : ''].filter(x => x).join(', ');
 }
 
 /** "{month}" in a narration, as it will read on a date. */

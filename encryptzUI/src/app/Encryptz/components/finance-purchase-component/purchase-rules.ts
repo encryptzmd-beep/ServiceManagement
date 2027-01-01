@@ -128,7 +128,7 @@ export function billDifference(typed: number | null | undefined, total: number):
 
 interface Snap {
   voucherNo?: string; voucherDate?: string; supplier?: string; billNo?: string; billDate?: string; dueDate?: string; purchaseLedger?: string;
-  placeOfSupply?: string; reverseCharge?: boolean; reference?: string; narration?: string; amount?: number; reason?: string; project?: string;
+  placeOfSupply?: string; reverseCharge?: boolean; reference?: string; narration?: string; amount?: number; reason?: string; event?: string; project?: string;
   items?: { lineNum: number; item: string; from?: string; qty: number; free?: number; unit: string; rate: number; discountPct?: number; gstRate?: number; godown?: string; batch?: string; amount: number }[];
   charges?: { lineNum: number; ledger: string; amount: number; addToCost?: boolean }[];
 }
@@ -148,6 +148,8 @@ export function purchaseHistory(rows: VoucherAuditDto[]): { items: FinanceAuditD
     const s = parse(r.snapshot);
     const list: { field: string; old: string; new: string }[] = [];
     if (r.action === 'X') list.push({ field: 'Cancelled', old: '', new: v(s.reason) });
+    // approved in Approvals: nothing of the bill changed
+    else if (s.event) list.push({ field: s.event, old: '', new: s.reason ? v(s.reason) : '' });
     else {
       const p: Snap = prev ?? {};
       const add = (field: string, o: unknown, n: unknown) => { if (r.action === 'C' || v(o) !== v(n)) list.push({ field, old: v(o), new: v(n) }); };

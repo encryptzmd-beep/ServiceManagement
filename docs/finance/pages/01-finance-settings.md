@@ -42,7 +42,7 @@ Left tab list (keyboard: Alt+1 … Alt+7, Ctrl+A save, Esc back). Each tab saves
    - On the Sales Invoice the series is chosen in the header (Alt+S cycles series); the number follows that series.
    - Back-dated entry is governed by user permissions (page "Users & permissions"), shown here as a note.
 7. **Approvals & printing**
-   - Approvals on/off; rules per voucher type: amount above X needs approval by role Y.
+   - Approvals on/off; rules for Purchase Order, Purchase, Payment and Journal: an amount from X needs approval by role Y. Off = no voucher waits (the switch counts since ProjectDB 137; see page 59).
    - UPI ID and payee name for the QR on invoices; print template per voucher type (from the print template list).
 
 Phone (390px): tab list becomes a dropdown at the top; forms stack in one column; the numbering grid becomes cards; the tree becomes an indented list.

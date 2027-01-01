@@ -125,6 +125,9 @@ describe('FinanceRecurringComponent', () => {
     expect(c.liveVouchers(three)).toBe('JV/0013, JV/0014 and JV/0015');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', altKey: true }));
     expect(api.recurringActive).not.toHaveBeenCalled();             // not while the undo box is open
+    const held = { ...c.batches()[0], vouchers: [], waiting: 2 };
+    expect(c.canUndo(held)).toBe(true); expect(c.canUndo({ ...held, waiting: 0 })).toBe(false);   // copies waiting for approval can be undone too
+    expect(c.batchVouchers(held)).toBe('2 waiting for approval');
     c.confirmUndo();
     expect(api.undoBatch).not.toHaveBeenCalled();                    // no reason yet
     c.undoReason.set('Wrong month'); c.confirmUndo();

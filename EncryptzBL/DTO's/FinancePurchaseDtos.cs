@@ -131,6 +131,9 @@ namespace EncryptzBL.DTO_s
         public int? NextId { get; set; }
         /// <summary>Save: "save anyway" after the duplicate bill number question.</summary>
         public bool ConfirmDuplicate { get; set; }
+        /// <summary>Save: the waiting request (fin.ApprovalRequest) this corrects, and its copy that was opened.</summary>
+        public int? ApprovalId { get; set; }
+        public long? ApprovalVersion { get; set; }
         public List<PurchaseItemDto> Items { get; set; } = new();
         public List<PurchaseChargeDto> Charges { get; set; } = new();
         public List<PurchasePostingDto> Postings { get; set; } = new();
@@ -244,6 +247,8 @@ namespace EncryptzBL.DTO_s
         public string? VoucherNo { get; set; }
         /// <summary>The supplier's bill number is on another bill: ask, then save again with ConfirmDuplicate.</summary>
         public bool NeedsConfirm { get; set; }
+        /// <summary>It waits for approval and is not in the books: the request in Approvals.</summary>
+        public int? ApprovalId { get; set; }
         /// <summary>Not refusals: the same bill number saved anyway, negative stock, a GST rate not verified.</summary>
         public List<string> Warnings { get; set; } = new();
     }

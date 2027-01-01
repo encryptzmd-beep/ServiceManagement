@@ -38,6 +38,9 @@ namespace EncryptzBL.DTO_s
         /// <summary>The duplicate or recurring run that made it (read only: a save never sets it).</summary>
         public int? BatchId { get; set; }
         public string? BatchNo { get; set; }
+        /// <summary>Save: the waiting request (fin.ApprovalRequest) this corrects, and its copy that was opened.</summary>
+        public int? ApprovalId { get; set; }
+        public long? ApprovalVersion { get; set; }
         public List<VoucherLineDto> Lines { get; set; } = new();
     }
 
@@ -187,6 +190,8 @@ namespace EncryptzBL.DTO_s
     {
         public int VoucherId { get; set; }
         public string? VoucherNo { get; set; }
+        /// <summary>It waits for approval and is not in the books: the request in Approvals.</summary>
+        public int? ApprovalId { get; set; }
     }
 
     /// <summary>One version of a voucher (History): C created, U changed, X cancelled.</summary>

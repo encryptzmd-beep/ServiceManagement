@@ -357,6 +357,7 @@ export class FinanceRecurringComponent {
   }
   liveTotal(b: VoucherBatchDto): number { return b.vouchers.filter(v => v.status !== 3).reduce((s, v) => s + (+v.amount || 0), 0); }
   liveCount(b: VoucherBatchDto): number { return b.vouchers.filter(v => v.status !== 3).length; }
+  canUndo(b: VoucherBatchDto): boolean { return this.liveCount(b) > 0 || !!b.waiting; }
   confirmUndo(): void {
     const b = this.undoOf();
     const reason = this.undoReason().trim();

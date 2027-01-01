@@ -347,6 +347,8 @@ namespace EncryptzBL.Infrastructure.Finance
         public Task<ApiResponse<int>> SaveApprovalRule(int companyId, int userId, string? ip, ApprovalRuleDto dto) => Guard(async () =>
         {
             if (dto == null || dto.VoucherTypeId <= 0) return ApiResponse<int>.Fail("Choose the voucher type.");
+            // an old rule of another type may be taken away, not made: no save would look at it
+            if (dto.IsActive && !ApprovalRules.Types.Contains(dto.VoucherTypeId)) return ApiResponse<int>.Fail("Approvals are for Purchase Order, Purchase, Payment and Journal.");
             if (dto.MinAmount < 0) return ApiResponse<int>.Fail("The amount cannot be negative.");
             if (dto.ApproverRoleId <= 0) return ApiResponse<int>.Fail("Choose who approves.");
             var a = Answer(await GetDataTableAsync("fin.sp_ApprovalRule_Save", new[]

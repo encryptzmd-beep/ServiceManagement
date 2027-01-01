@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using EncryptzBL.Common;
 using EncryptzBL.Common.Finance;
 using EncryptzBL.DTO_s;
@@ -38,8 +39,9 @@ namespace EncryptzBL.Infrastructure.Finance
         public const string NoBranch = "Choose a branch at the top of the screen first.";
 
         private readonly IFinanceService _finance;
+        private readonly ApprovalGate _gate;
 
-        public FinanceVoucherService(DbHelper db, IFinanceService finance) : base(db) { _finance = finance; }
+        public FinanceVoucherService(DbHelper db, IFinanceService finance) : base(db) { _finance = finance; _gate = new ApprovalGate(db); }
 
         private static SqlParameter In(string name, object? value) => SqlParameterHelper.Input(name, value ?? DBNull.Value);
 
@@ -208,12 +210,28 @@ namespace EncryptzBL.Infrastructure.Finance
         });
 
         public Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto)
-            => SaveCore(companyId, locationId, userId, ip, type, dto, null);
+            => SaveGated(companyId, locationId, userId, ip, type, dto, null);
+
+        /// <summary>A Payment or Journal above the amount of a rule waits for approval instead (ProjectDB 137).</summary>
+        private Task<ApiResponse<VoucherSavedDto>> SaveGated(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto, int? batchId) => Guard(() =>
+        {
+            if (dto == null || ApprovalGate.InScope) return SaveCore(companyId, locationId, userId, ip, type, dto!, batchId);
+            int request = dto.ApprovalId ?? 0;
+            var call = new GateCall(companyId, locationId, userId, ip, type, dto.VoucherId, request, dto.ApprovalVersion, batchId, JsonSerializer.Serialize(dto, ApprovalRules.Json));
+            return _gate.Run(call, () => SaveCore(companyId, locationId, userId, ip, type, dto, batchId), s => s.VoucherId, async id =>
+            {
+                if (await Read(companyId, id) is not { } v) return null;
+                // a payment: whom it is paid to; a journal: its first line
+                var of = type == VoucherRules.Payment ? v.Lines.Skip(1).ToList() : v.Lines;
+                var first = of.FirstOrDefault();
+                return new GateVoucher(v.Amount, v.VoucherDate!.Value.Date, first?.LedgerId, first?.LedgerName + (of.Count > 1 ? $" + {of.Count - 1} more" : ""), null, v.Narration, ApprovalRules.View(v, dto));
+            }, id => new VoucherSavedDto { VoucherId = dto.VoucherId, ApprovalId = id });
+        });
 
         public Task<ApiResponse<VoucherSavedDto>> SaveInBatch(int companyId, int locationId, int userId, string? ip, VoucherDto dto, int batchId)
         {
             if (dto != null) dto.VoucherId = 0;
-            return SaveCore(companyId, locationId, userId, ip, dto?.VoucherTypeId ?? 0, dto!, batchId);
+            return SaveGated(companyId, locationId, userId, ip, dto?.VoucherTypeId ?? 0, dto!, batchId);
         }
 
         public Task<ApiResponse<VoucherSavedDto>> SaveBounce(int companyId, int locationId, int userId, string? ip, VoucherDto dto, string bounceOf)
@@ -254,7 +272,8 @@ namespace EncryptzBL.Infrastructure.Finance
                 In("@NoteReason", dto.NoteReason), In("@BatchId", batchId),
             };
             if (bounceOf != null) values.Add(In("@BounceOf", bounceOf));      // only then: a database before ProjectDB 132 does not know it
-            var dt = await GetDataTableAsync("fin.sp_Voucher_Save", values.ToArray());
+            var dt = ApprovalGate.InScope ? await GetDataTableByQueryAsync(ApprovalGate.Call("fin.sp_Voucher_Save", values), values.ToArray())
+                                          : await GetDataTableAsync("fin.sp_Voucher_Save", values.ToArray());
             if (dt.Rows.Count == 0) return ApiResponse<VoucherSavedDto>.Fail("Could not save. Please try again");
             var r = dt.Rows[0];
             if (Convert.ToInt32(r["Success"]) != 1) return ApiResponse<VoucherSavedDto>.Fail(r["Message"]?.ToString() ?? "");

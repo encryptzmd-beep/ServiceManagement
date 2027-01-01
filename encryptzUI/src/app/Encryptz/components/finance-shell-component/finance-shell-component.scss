@@ -187,3 +187,7 @@
   .tp-h { padding-top: 6px; }
   .tp-f { border-radius: 0; padding-bottom: 14px; .keys { display: none; } }
 }
+
+/* how many vouchers wait for the person's approval */
+.wt { flex: none; min-width: 18px; padding: 0 5px; border-radius: 9px; font-size: 10.5px; line-height: 17px; font-weight: 700; text-align: center; background: var(--fin-warn-tint); color: var(--fin-warn-ink); border: 1px solid var(--fin-warn-line); }
+.ri { position: relative; .wt { position: absolute; top: 1px; right: 1px; } }

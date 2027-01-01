@@ -58,6 +58,7 @@ describe('FinanceVoucherComponent (Journal)', () => {
       newVoucher: vi.fn(() => ok(NEW_INFO)),
       listVouchers: vi.fn(() => ok({ rows: ROWS, hasMore: false })),
       listLedgers: vi.fn(() => ok({ rows: LEDGERS, hasMore: false })),
+      approvalsWaiting: vi.fn(() => ok([])),
       getVoucher: vi.fn(() => ok(structuredClone(SAVED))),
       saveVoucher: vi.fn(() => ok({ voucherId: 13, voucherNo: 'JV/26-27/0013' }, 'JV/26-27/0013 saved.')),
       cancelVoucher: vi.fn(() => ok(12, 'JV/26-27/0012 cancelled.')),
@@ -436,6 +437,49 @@ describe('FinanceVoucherComponent (Journal)', () => {
       return fixture;
     };
     beforeEach(() => { localStorage.removeItem('fin.payment.from.1'); localStorage.removeItem('fin.receipt.in.1'); });
+
+    const WAITS = (x: any = {}) => ({ row: { kind: 'R', id: 31, voucherTypeId: 4, typeName: 'Payment', locationId: 1, state: 1, isChange: false, version: 77, isMine: true, canDecide: false, roleName: 'Manager', amount: 185000, ...x },
+      voucher: { ...structuredClone(SAVED), voucherId: 0, version: null, voucherNo: null, voucherTypeId: 4, seriesId: 4, lines: [
+        { lineNum: 1, ledgerId: 28, ledgerName: 'Federal Bank — Current A/c', ledgerKind: 2, trackBy: 0, drCr: 'C', amount: 185000, allocations: [] }, { lineNum: 2, ledgerId: 70, ledgerName: 'Kerala Electricals Supply', ledgerKind: 1, trackBy: 0, drCr: 'D', amount: 185000, allocations: [] }] }, fields: [], bills: [] });
+
+    it('a payment that waits for approval is shown as such: no number, no cancel, only the person who entered it corrects it', async () => {
+      api.approval = vi.fn(() => ok(WAITS()));
+      const f = await payment(), c = f.componentInstance as any;
+      c.openFromRoute('approval31'); f.detectChanges();
+      const text = el(f).textContent!;
+      expect(text).toContain('Waiting for approval by Manager.'); expect(text).toContain('On approval');
+      expect([c.isNew(), c.canCancel(), c.canEdit(), c.label()]).toEqual([false, false, true, 'Payment']);
+      expect(c.voucherPrint().blocks[0].text).toContain('WAITING FOR APPROVAL');
+      // corrected: the request goes with it, and it waits again
+      c.onEdit(); c.setAmount(1, 'D', 150000);
+      api.saveVoucher = vi.fn(() => ok({ voucherId: 0, approvalId: 31 }, 'The payment is waiting for approval by Manager.'));
+      c.onSave();
+      expect(api.saveVoucher.mock.calls[0][0]).toMatchObject({ voucherId: 0, approvalId: 31, approvalVersion: 77 });
+      expect(api.approval).toHaveBeenCalledTimes(2); expect(c.mode()).toBe('view');
+      // someone else's
+      api.approval = vi.fn(() => ok(WAITS({ isMine: false, state: 2, reason: 'Pay less', decidedByName: 'Leo Joseph', decidedAt: '2027-01-01T11:15:00' })));
+      c.openFromRoute('approval31'); f.detectChanges();
+      expect(c.canEdit()).toBe(false); expect(el(f).textContent).toContain('Sent back by Leo Joseph, 01-01-2027 11:15: Pay less');
+    });
+
+    it('a saved payment that needs approval opens as waiting; once approved it opens from the books', async () => {
+      const f = await payment(), c = f.componentInstance as any, nav = vi.spyOn(c.router, 'navigate');
+      c.openFromRoute('new');
+      c.pickLedger(0, c.ledgers().find((l: any) => l.ledgerId === 1)); c.pickLedger(1, c.ledgers().find((l: any) => l.ledgerId === 71)); c.setAmount(1, 'D', 90000);
+      api.saveVoucher = vi.fn(() => ok({ voucherId: 0, approvalId: 32 }, 'Waiting.'));
+      c.onSave();
+      expect(nav.mock.calls.at(-1)).toMatchObject([[], { queryParams: { open: null, approval: 32 } }]);
+      api.approval = vi.fn(() => ok(WAITS({ state: 3, voucherId: 88 }))); c.openFromRoute('approval32');
+      expect(nav.mock.calls.at(-1)).toMatchObject([[], { queryParams: { open: 88, approval: null } }]);
+    });
+
+    it('warns when a payment to the same supplier is waiting already', async () => {
+      api.approvalsWaiting = vi.fn(() => ok([{ requestId: 31, amount: 185000, voucherDate: '2026-12-31', state: 1 }]));
+      const f = await payment(), c = f.componentInstance as any;
+      c.openFromRoute('new'); c.pickLedger(1, c.ledgers().find((l: any) => l.ledgerId === 70)); f.detectChanges();
+      expect(api.approvalsWaiting).toHaveBeenCalledWith(4, 70, 0);
+      expect(el(f).textContent).toContain('1,85,000.00 to Kerala Electricals Supply is waiting for approval already.');
+    });
 
     it('from the ledger report: the ledger is filled where it belongs, and Esc goes back to the report on the same row', async () => {
       const f = await payment();

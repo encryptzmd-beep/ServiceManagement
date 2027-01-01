@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 
 namespace EncryptzBL.Common
@@ -13,8 +14,10 @@ namespace EncryptzBL.Common
 
         public MainDbHelper(IConfiguration configuration)
         {
-            _connectionString = configuration.GetConnectionString("MainConnection")
+            var main = configuration.GetConnectionString("MainConnection")
                 ?? throw new InvalidOperationException("ConnectionStrings:MainConnection is not configured.");
+            // never part of a transaction on the tenant's database (ApprovalGate): two databases in one would need MSDTC
+            _connectionString = new SqlConnectionStringBuilder(main) { Enlist = false }.ConnectionString;
         }
 
         protected override string ConnectionString => _connectionString;

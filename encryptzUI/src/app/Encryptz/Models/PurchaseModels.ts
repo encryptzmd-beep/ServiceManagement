@@ -49,6 +49,8 @@ export interface Purchase {
   placeOfSupply?: string | null; isReverseCharge: boolean; createdByName?: string | null;
   billRef?: string | null; settled?: number; previousId?: number | null; nextId?: number | null;
   confirmDuplicate?: boolean;
+  /** Save: the waiting request (Approvals) this corrects, and its copy that was opened. */
+  approvalId?: number | null; approvalVersion?: number | null;
   items: PurchaseItem[]; charges: PurchaseCharge[]; postings?: PurchasePosting[]; hsn?: HsnRow[];
   /** The purchase returns (Debit Notes with items) of this bill: it is not changed or cancelled while there are any. */
   returns?: GrvBill[];
@@ -67,7 +69,7 @@ export interface PurchaseRow {
 }
 export interface PurchasePage { allCount: number; total: number; rows: PurchaseRow[]; hasMore: boolean; }
 export interface PurchaseListQuery { showCancelled?: boolean; from?: string | null; to?: string | null; search?: string | null; skip?: number; take?: number; }
-export interface PurchaseSaved { voucherId: number; voucherNo: string | null; needsConfirm: boolean; warnings: string[]; }
+export interface PurchaseSaved { voucherId: number; voucherNo: string | null; needsConfirm: boolean; warnings: string[]; /** It waits for approval and is not in the books. */ approvalId?: number | null; }
 
 /** A line a bill can pick: kind 12 goods received not billed, 10 an order line not received. */
 export interface PurchaseOpenLine {

@@ -147,7 +147,7 @@ export function periodRange(p: Period, today: Date, range: { from: string; to: s
 interface SnapLine { lineNum: number; ledger?: string; drCr?: string; amount?: number; costCentre?: string | null; project?: string | null; lineNarration?: string | null;
   instrument?: string | null; instrumentNo?: string | null; instrumentDate?: string | null; drawnOn?: string | null;
   allocations?: { type?: string; refNo?: string | null; amount?: number }[] | null; }
-interface Snap { voucherNo?: string; voucherDate?: string; reference?: string | null; narration?: string | null; amount?: number; lines?: SnapLine[]; reason?: string; }
+interface Snap { voucherNo?: string; voucherDate?: string; reference?: string | null; narration?: string | null; amount?: number; lines?: SnapLine[]; reason?: string; event?: string; }
 
 function parse(s: string | null | undefined): Snap {
   try { return (JSON.parse(s || '{}') ?? {}) as Snap; } catch { return {}; }
@@ -177,6 +177,9 @@ export function voucherHistory(rows: VoucherAuditDto[], type = 0): { items: Fina
     const v = (x: unknown) => (x === null || x === undefined || x === '' ? '—' : String(x));
     if (r.action === 'X') {
       list.push({ field: 'Reason', old: '', new: v(s.reason) });
+    } else if (s.event) {
+      // approved in Approvals: nothing of the voucher changed
+      list.push({ field: s.event, old: '', new: s.reason ? v(s.reason) : '' });
     } else {
       const p: Snap = prev ?? {};
       const add = (field: string, o: unknown, n: unknown) => { if (r.action === 'C' || v(o) !== v(n)) list.push({ field, old: v(o), new: v(n) }); };

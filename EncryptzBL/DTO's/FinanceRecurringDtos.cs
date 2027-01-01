@@ -48,6 +48,8 @@ namespace EncryptzBL.DTO_s
         public decimal Total { get; set; }
         public List<string> VoucherNos { get; set; } = new();
         public int Skipped { get; set; }
+        /// <summary>Copies that wait for approval (not in Count).</summary>
+        public int Waiting { get; set; }
     }
 
     /// <summary>A recurring schedule: a saved voucher made again every day / week / month / quarter / year.</summary>
@@ -130,6 +132,8 @@ namespace EncryptzBL.DTO_s
         public string? UndoneByName { get; set; }
         public int VoucherCount { get; set; }
         public decimal Total { get; set; }
+        /// <summary>Copies that wait for approval (or were sent back); they are in no total.</summary>
+        public int Waiting { get; set; }
         public List<BatchVoucherDto> Vouchers { get; set; } = new();
     }
 

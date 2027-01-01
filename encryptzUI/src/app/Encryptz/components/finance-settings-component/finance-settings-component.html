@@ -499,20 +499,20 @@
           @case ('approvals') {
             <h2>Approvals &amp; printing</h2><div class="sub">Who approves big vouchers, and what is printed on invoices.</div>
             <div class="card"><h3>Approvals</h3>
-              <div class="row"><div class="t"><b>Approvals</b><small>When on, vouchers matching a rule wait for approval before they post.</small></div>
+              <div class="row"><div class="t"><b>Approvals</b><small>When on, a voucher at or above the amount of a rule waits for approval before it posts (Finance › Audit › Approvals). Off: no voucher waits.</small></div>
                 <button type="button" class="sw" role="switch" [class.on]="on('Approval.Enabled')" [attr.aria-checked]="on('Approval.Enabled')" [disabled]="!isOwner()" (click)="set('Approval.Enabled', !on('Approval.Enabled'))" aria-label="Approvals"></button></div>
               <div class="table-wrap"><table class="list">
-                <thead><tr><th>Voucher type</th><th>Branch</th><th>Amount above</th><th>Approved by role</th><th></th></tr></thead>
+                <thead><tr><th>Voucher type</th><th>Branch</th><th>Amount from</th><th>Approved by role</th><th></th></tr></thead>
                 <tbody>
                   @for (r of rules(); track $index; let i = $index) {
                     @if (r.isActive) {
                       <tr>
                         <td><select class="inp" [disabled]="!isOwner()" [ngModel]="r.voucherTypeId" (ngModelChange)="editRule(i, { voucherTypeId: +$event })" aria-label="Voucher type">
-                          @for (t of seriesList().types; track t.voucherTypeId) { <option [ngValue]="t.voucherTypeId">{{ t.name }}</option> }</select></td>
+                          @for (t of ruleTypes(r); track t.voucherTypeId) { <option [ngValue]="t.voucherTypeId">{{ t.name }}</option> }</select></td>
                         <td><select class="inp" [disabled]="!isOwner()" [ngModel]="r.locationId" (ngModelChange)="editRule(i, { locationId: +$event })" aria-label="Branch">
                           <option [ngValue]="0">All branches</option>
                           @for (b of branchesForSeries(); track b.locationId) { <option [ngValue]="b.locationId">{{ b.locationName }}</option> }</select></td>
-                        <td><input class="inp num" type="number" min="0" [disabled]="!isOwner()" [ngModel]="r.minAmount" (ngModelChange)="editRule(i, { minAmount: +$event })" aria-label="Amount above" /></td>
+                        <td><input class="inp num" type="number" min="0" [disabled]="!isOwner()" [ngModel]="r.minAmount" (ngModelChange)="editRule(i, { minAmount: +$event })" aria-label="Amount from" /></td>
                         <td><select class="inp" [disabled]="!isOwner()" [ngModel]="r.approverRoleId" (ngModelChange)="editRule(i, { approverRoleId: +$event })" aria-label="Approved by role">
                           @for (ro of seriesList().roles; track ro.roleId) { <option [ngValue]="ro.roleId">{{ ro.roleName }}</option> }</select></td>
                         <td>@if (isOwner()) { <button type="button" class="btn sm danger" (click)="removeRule(i)" title="Remove the rule">✕</button> }</td>
@@ -522,6 +522,7 @@
                 </tbody>
               </table></div>
               @if (isOwner()) { <button type="button" class="btn sm" (click)="addRule()">+ Add rule</button> }
+              <div class="hint">Voucher types to choose: Purchase Order, Purchase, Payment, Journal. A rule of one branch goes before one of all branches with the same amount; the highest amount reached decides.</div>
             </div>
             <div class="card"><h3>Printing</h3>
               <div class="grid">

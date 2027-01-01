@@ -9,6 +9,7 @@ import { PlatformNoticesComponent } from '../platform-notices-component/platform
 import { FinanceMe } from '../../Models/FinanceModels';
 import { FinanceService } from '../../Services/finance-service';
 import { FINANCE_THEME_ATTR, FINANCE_THEME_KEY, FINANCE_THEMES, FinanceTheme, financeTheme, nextTheme } from './finance-theme';
+import { FinanceApprovalCount } from '../finance-approvals-component/finance-approval-count';
 import { FINANCE_MENU, FinanceMenuGroup, FinanceMenuItem, financeGroupOf, pageOwnsKey } from './finance-menu';
 
 const isNumberBox = (t: EventTarget | null): t is HTMLInputElement => t instanceof HTMLInputElement && t.type === 'number';
@@ -43,6 +44,9 @@ export class FinanceShellComponent {
   private host = inject(ElementRef<HTMLElement>);
   private doc = inject(DOCUMENT);
   private finance = inject(FinanceService);
+
+  private approvals = inject(FinanceApprovalCount);
+  private countPath = '';
 
   readonly menu = FINANCE_MENU;
   /** The group whose sub-menu is open beside the icons (collapsed menu only). */
@@ -86,9 +90,11 @@ export class FinanceShellComponent {
       },
       error: () => this.me.set(null),
     });
+    this.countWaiting();
     this.router.events
       .pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => {
+        this.countWaiting();
         this.activeGroup.set(financeGroupOf(this.router.url));
         const g = this.activeGroup();
         if (g && !this.openGroups().has(g)) this.openGroups.update(s => new Set([...s, g]));
@@ -150,6 +156,17 @@ export class FinanceShellComponent {
   /** Shown to everyone, unless the item needs a right the caller lacks. */
   visible(i: FinanceMenuItem): boolean { return !i.right || !!this.me()?.[i.right]?.view; }
   soonOf(g: FinanceMenuGroup): FinanceMenuItem[] { return g.items.filter(i => !i.path); }
+
+  /** How many vouchers wait for the person, beside Approvals and on its group. */
+  waitingOf(i: FinanceMenuItem): number { return i.count === 'approvals' ? this.approvals.count() : 0; }
+  waitingIn(g: FinanceMenuGroup): number { return g.items.reduce((s, i) => s + this.waitingOf(i), 0); }
+  /** Asked when a page opens, and when a voucher was just put to wait. */
+  private countWaiting(): void {
+    const path = this.router.url.split('?')[0] + (/[?&]approval=\d+/.exec(this.router.url)?.[0] ?? '');
+    if (path === this.countPath) return;
+    this.countPath = path;
+    this.approvals.refresh();
+  }
 
   closeFlyout(): void { this.flyout.set(null); }
 

@@ -15,11 +15,12 @@ import { FINANCE_THEME_ATTR, FINANCE_THEME_KEY, financeTheme, nextTheme } from '
 
 describe('FinanceShellComponent', () => {
   let rights: any = {};
+  let waiting = 0;
   let saveTheme = vi.fn((t: string) => of({ success: true, message: '', data: t }));
   const create = () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ imports: [FinanceShellComponent], providers: [provideRouter([]),
-      { provide: FinanceService, useValue: { me: () => of({ success: true, message: '', data: { userId: 1, isOwner: false, enabled: true, ...rights } }), saveTheme: (t: string) => saveTheme(t) } }] });
+      { provide: FinanceService, useValue: { me: () => of({ success: true, message: '', data: { userId: 1, isOwner: false, enabled: true, ...rights } }), saveTheme: (t: string) => saveTheme(t), approvalCount: () => of({ success: true, message: '', data: waiting }) } }] });
     TestBed.overrideComponent(FinanceShellComponent, {
       set: { imports: [FakeHeader, FakeFooter, FakeNotices], schemas: [NO_ERRORS_SCHEMA] },
     });
@@ -29,9 +30,19 @@ describe('FinanceShellComponent', () => {
   };
 
   beforeEach(() => {
-    localStorage.removeItem(FINANCE_PIN_KEY); localStorage.removeItem(FINANCE_THEME_KEY); rights = {};
+    localStorage.removeItem(FINANCE_PIN_KEY); localStorage.removeItem(FINANCE_THEME_KEY); rights = {}; waiting = 0;
     document.documentElement.removeAttribute(FINANCE_THEME_ATTR);
     saveTheme = vi.fn((t: string) => of({ success: true, message: '', data: t }));
+  });
+
+  it('shows how many vouchers wait for the person, on Audit and beside Approvals; nothing when none do', () => {
+    let f = create();
+    expect(f.nativeElement.querySelector('.wt')).toBeNull();
+    waiting = 4; f = create();
+    const el = f.nativeElement as HTMLElement, badge = el.querySelector('.rail .wt')!;
+    expect(badge.textContent).toBe('4'); expect(badge.closest('.ri')!.textContent).toContain('Audit');
+    f.componentInstance.openGroup(FINANCE_MENU.find(g => g.id === 'audit')!); f.detectChanges();
+    expect([...el.querySelectorAll('.fly .fi')].find(a => a.querySelector('.wt'))!.textContent).toContain('Approvals');
   });
 
   it('starts collapsed: icons only, no sub-menu open', () => {

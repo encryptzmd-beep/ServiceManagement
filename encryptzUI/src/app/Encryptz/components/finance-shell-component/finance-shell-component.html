@@ -9,6 +9,7 @@
           [attr.aria-expanded]="flyout()?.id === g.id" [title]="g.label" (click)="openGroup(g)">
           <span class="material-icons">{{ g.icon }}</span>
           <span class="ri-label">{{ g.label }}</span>
+          @if (waitingIn(g); as n) { <span class="wt" [attr.aria-label]="n + ' waiting for your approval'">{{ n > 99 ? '99+' : n }}</span> }
         </button>
       }
       <button type="button" class="ri theme" [class.open]="themeOpen()" aria-haspopup="dialog" [attr.aria-expanded]="themeOpen()"
@@ -47,12 +48,13 @@
             } @else {
               <button type="button" class="fg" [class.open]="isOpen(g)" [class.here]="activeGroup() === g.id" [attr.aria-expanded]="isOpen(g)" (click)="toggleGroup(g)">
                 <span class="tile"><span class="material-icons" aria-hidden="true">{{ g.icon }}</span></span>{{ g.label }}
+                @if (!isOpen(g) && waitingIn(g); as n) { <span class="wt" title="Waiting for your approval">{{ n > 99 ? '99+' : n }}</span> }
                 <span class="cnt">{{ readyOf(g).length || 'soon' }}</span><span class="material-icons chev" aria-hidden="true">chevron_right</span>
               </button>
               @if (isOpen(g)) {
                 <div class="fm-items">
                   @for (i of readyOf(g); track i.label) {
-                    <a class="ti" [routerLink]="i.path" routerLinkActive="a">{{ i.label }}@if (i.key) { <kbd>{{ i.key }}</kbd> }</a>
+                    <a class="ti" [routerLink]="i.path" routerLinkActive="a">{{ i.label }}@if (waitingOf(i); as n) { <span class="wt" title="Waiting for your approval">{{ n > 99 ? '99+' : n }}</span> }@if (i.key) { <kbd>{{ i.key }}</kbd> }</a>
                   }
                   @if (soonOf(g).length; as n) {
                     <span class="more" [title]="'Not built yet: ' + soonNames(g)"><span class="material-icons" aria-hidden="true">schedule</span>{{ n }} {{ readyOf(g).length ? 'more ' : '' }}coming soon</span>
@@ -80,6 +82,7 @@
             <a class="fi" role="menuitem" [routerLink]="i.path" routerLinkActive="on" (click)="closeFlyout()">
               <span class="i"><span class="material-icons" aria-hidden="true">{{ i.icon || 'chevron_right' }}</span></span>
               <span class="t">{{ i.label }}@if (i.hint) { <small>{{ i.hint }}</small> }</span>
+              @if (waitingOf(i); as n) { <span class="wt" title="Waiting for your approval">{{ n > 99 ? '99+' : n }}</span> }
               @if (i.key) { <kbd>{{ i.key }}</kbd> }
             </a>
           }

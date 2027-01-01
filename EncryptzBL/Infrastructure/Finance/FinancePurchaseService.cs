@@ -33,12 +33,14 @@ namespace EncryptzBL.Infrastructure.Finance
         private readonly IFinanceVoucherService _vouchers;
         private readonly IFinanceGstService _gst;
         private readonly IFinanceService _finance;
+        private readonly ApprovalGate _gate;
 
         public FinancePurchaseService(DbHelper db, IFinanceVoucherService vouchers, IFinanceGstService gst, IFinanceService finance) : base(db)
         {
             _vouchers = vouchers;
             _gst = gst;
             _finance = finance;
+            _gate = new ApprovalGate(db);
         }
 
         private static SqlParameter In(string name, object? value) => SqlParameterHelper.Input(name, value ?? DBNull.Value);
@@ -197,7 +199,27 @@ namespace EncryptzBL.Infrastructure.Finance
             return ApiResponse<PurchaseComputedDto>.Ok(bill, bill.Problems.Count == 0 ? "OK" : bill.Problems[0]);
         });
 
+        /// <summary>A purchase above the amount of a rule waits for approval instead (ProjectDB 137).</summary>
         public Task<ApiResponse<PurchaseSavedDto>> Save(int companyId, int locationId, int userId, string? ip, PurchaseDto dto) => Guard(async () =>
+        {
+            if (dto == null || ApprovalGate.InScope) return await SaveCore(companyId, locationId, userId, ip, dto!);
+            var request = dto.ApprovalId ?? 0;
+            // the same bill may be waiting already, where the check of the save does not see it
+            if (!dto.ConfirmDuplicate && dto.PartyLedgerId is > 0 && !string.IsNullOrWhiteSpace(dto.PartyRefNo)
+                && (await _gate.Waiting(companyId, locationId, PurchaseRules.Purchase, dto.PartyLedgerId.Value, dto.PartyRefNo.Trim(), request)).FirstOrDefault() is { } same)
+                return new ApiResponse<PurchaseSavedDto>
+                {
+                    Success = false, Data = new PurchaseSavedDto { NeedsConfirm = true },
+                    Message = $"Bill {same.PartyRefNo} of this supplier, entered by {same.MadeByName}, is waiting for approval already. Save this one too?",
+                };
+            var call = new GateCall(companyId, locationId, userId, ip, PurchaseRules.Purchase, dto.VoucherId, request, dto.ApprovalVersion, null, JsonSerializer.Serialize(dto, ApprovalRules.Json));
+            return await _gate.Run(call, () => SaveCore(companyId, locationId, userId, ip, dto), s => s.VoucherId, async id =>
+                await Read(companyId, id) is not { } p ? null
+                    : new GateVoucher(p.Amount, p.VoucherDate!.Value.Date, p.PartyLedgerId, p.PartyName, p.PartyRefNo, p.Narration, ApprovalRules.View(p, dto)),
+                id => new PurchaseSavedDto { VoucherId = dto.VoucherId, ApprovalId = id });
+        });
+
+        private Task<ApiResponse<PurchaseSavedDto>> SaveCore(int companyId, int locationId, int userId, string? ip, PurchaseDto dto) => Guard(async () =>
         {
             if (dto == null) return ApiResponse<PurchaseSavedDto>.Fail("Nothing to save.");
             if (locationId <= 0) return ApiResponse<PurchaseSavedDto>.Fail(FinanceVoucherService.NoBranch);
@@ -231,7 +253,7 @@ namespace EncryptzBL.Infrastructure.Finance
             var template = series == null ? "{N}" : FinanceRules.NumberTemplate(VoucherRules.FormatOf(series, date), date);
             var period = series == null ? "ALL" : VoucherRules.PeriodKey(series.RestartOn, date);
 
-            var dt = await GetDataTableAsync("fin.sp_Purchase_Save", new[]
+            var values = new[]
             {
                 In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherId", dto.VoucherId), In("@Version", dto.Version),
                 In("@SeriesId", dto.SeriesId), In("@VoucherDate", date), In("@PeriodKey", period), In("@Template", template),
@@ -242,7 +264,9 @@ namespace EncryptzBL.Infrastructure.Finance
                 In("@Amount", bill.Total), In("@Items", PurchaseRules.ItemsJson(dto.Items)), In("@Charges", PurchaseRules.ChargesJson(dto.Charges)),
                 In("@Ledger", PurchaseRules.LedgerJson(ledger)), In("@Gst", PurchaseRules.GstJson(bill.Hsn)),
                 In("@ConfirmDuplicate", dto.ConfirmDuplicate), In("@UserId", userId), In("@Ip", ip),
-            });
+            };
+            var dt = ApprovalGate.InScope ? await GetDataTableByQueryAsync(ApprovalGate.Call("fin.sp_Purchase_Save", values), values)
+                                          : await GetDataTableAsync("fin.sp_Purchase_Save", values);
             if (dt.Rows.Count == 0) return ApiResponse<PurchaseSavedDto>.Fail("Could not save. Please try again");
             var r = dt.Rows[0];
             if (Convert.ToInt32(r["Success"]) != 1)

@@ -28,6 +28,9 @@ import {
 import { DialogService } from '../../Services/dialog-service';
 import { voucherPrintDoc } from './voucher-print';
 import { FinanceDuplicateDialogComponent } from './finance-duplicate-dialog';
+import { APPROVAL_STATE, ApprovalRow, ApprovalWaiting } from '../../Models/ApprovalModels';
+import { FinanceApprovalStripComponent } from '../finance-approvals-component/finance-approval-strip';
+import { waitingText } from '../finance-approvals-component/approval-rules';
 
 const PAGE = 100;
 /** The FinanceMe right of each voucher type (route data voucherType). */
@@ -50,7 +53,7 @@ export function isKey(e: KeyboardEvent, key: string): boolean {
 @Component({
   selector: 'app-finance-voucher',
   standalone: true,
-  imports: [FormsModule, DatePipe, LowerCasePipe, UpperCasePipe, NgTemplateOutlet, TransactionToolbarComponent, FinanceHistoryComponent, LedgerPopupComponent, FinanceDuplicateDialogComponent],
+  imports: [FormsModule, DatePipe, LowerCasePipe, UpperCasePipe, NgTemplateOutlet, TransactionToolbarComponent, FinanceHistoryComponent, LedgerPopupComponent, FinanceDuplicateDialogComponent, FinanceApprovalStripComponent],
   templateUrl: './finance-voucher-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', './finance-voucher-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -201,7 +204,13 @@ export class FinanceVoucherComponent {
   });
 
   readonly editing = computed(() => this.mode() !== 'view');
-  readonly isNew = computed(() => (this.form()?.voucherId ?? 0) === 0);
+  /** ?approval=12: a voucher (or a change of one) that waits for approval and is not in the books. */
+  readonly waiting = signal<ApprovalRow | null>(null);
+  readonly isNew = computed(() => (this.form()?.voucherId ?? 0) === 0 && !(this.waiting() && this.mode() === 'view'));
+  /** Payment: what waits for approval already, per party on the lines. */
+  private partyWaiting = signal<ReadonlyMap<number, ApprovalWaiting[]>>(new Map());
+  readonly waitingNotes = computed(() => !this.editing() ? [] : [...new Map(this.lines().slice(1).map(l => [l.ledgerId, l.ledgerName ?? ''] as const))]
+    .map(([id, name]) => waitingText(this.partyWaiting().get(id) ?? [], name)).filter(Boolean));
   readonly cancelled = computed(() => this.form()?.status === VOUCHER_STATUS.cancelled);
   /** A new array on every change (rev), so the totals and the panel follow each keystroke. */
   readonly lines = computed(() => { this.rev(); return [...(this.form()?.lines ?? [])]; });
@@ -249,18 +258,23 @@ export class FinanceVoucherComponent {
 
   // ── toolbar ──
   readonly toolbarMode = computed<TransactionMode>(() => this.view() === 'list' ? 'view' : this.mode() === 'new' ? 'edit' : this.mode());
-  readonly label = computed(() => this.view() === 'list' ? this.typeName : this.isNew() ? `New ${this.typeName.toLowerCase()}` : this.form()?.voucherNo ?? this.typeName);
+  readonly label = computed(() => this.view() === 'list' ? this.typeName : this.waiting() ? (this.form()?.voucherNo ? `Change of ${this.form()!.voucherNo}` : this.typeName) : this.isNew() ? `New ${this.typeName.toLowerCase()}` : this.form()?.voucherNo ?? this.typeName);
   readonly caption = computed(() => this.view() === 'list' ? 'Finance › Vouchers' : `Finance › Vouchers › ${this.typeName}`);
   /** The voucher on screen is in the locked period: read only. */
-  readonly locked = computed(() => !!this.form() && !this.isNew() && this.mode() === 'view' && isLockedDay(this.form()!.voucherDate, this.lockedUpTo()));
-  readonly canEdit = computed(() => this.canChange() && (this.view() === 'list'
+  readonly locked = computed(() => !!this.form() && !this.waiting() && !this.isNew() && this.mode() === 'view' && isLockedDay(this.form()!.voucherDate, this.lockedUpTo()));
+  readonly canEdit = computed(() => this.view() === 'form' && this.waiting() ? this.canCorrect() : this.canChange() && (this.view() === 'list'
     ? !!this.selectedRow() && this.selectedRow()!.status !== VOUCHER_STATUS.cancelled && !isLockedDay(this.selectedRow()!.voucherDate, this.lockedUpTo())
     : this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked()));
+  /** What waits is corrected by the person who entered it. */
+  private canCorrect(): boolean {
+    const w = this.waiting();
+    return !!w && this.mode() === 'view' && w.isMine && (w.state === APPROVAL_STATE.waiting || w.state === APPROVAL_STATE.sentBack) && (w.isChange ? this.canChange() : this.canAdd());
+  }
   readonly canSave = computed(() => this.view() === 'form' && this.editing() && (this.isNew() ? this.canAdd() : this.canChange()));
   readonly canCancel = computed(() => {
     if (!this.canVoid()) return false;
     if (this.view() === 'list') { const r = this.selectedRow(); return !!r && r.status !== VOUCHER_STATUS.cancelled && !isLockedDay(r.voucherDate, this.lockedUpTo()); }
-    return this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked();
+    return this.mode() === 'view' && !!this.form() && !this.waiting() && !this.isNew() && !this.cancelled() && !this.locked();
   });
   readonly position = computed(() => this.view() === 'list' || this.editing()
     ? { prev: null, next: null }
@@ -286,7 +300,8 @@ export class FinanceVoucherComponent {
         this.loadLedgers();
         this.loadList();
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
-          if (p.get('open') !== this.openKey) { this.readFrom(p); this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
+          const key = p.get('open') ?? (Number(p.get('approval')) > 0 ? 'approval' + Number(p.get('approval')) : null);
+          if (key !== this.openKey) { this.readFrom(p); this.openKey = key; this.openFromRoute(key); }
         });
       },
       error: () => { this.error.set('Could not load Finance. Please try again.'); this.loading.set(false); },
@@ -320,7 +335,10 @@ export class FinanceVoucherComponent {
   toggleCancelled(): void { this.showCancelled.set(!this.showCancelled()); this.loadList(); }
   pick(i: number): void { this.cursor.set(i); }
   open(id: number | 'new' | null, replaceUrl = false): Promise<boolean> {
-    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id }, queryParamsHandling: 'merge', replaceUrl });
+    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id, approval: null }, queryParamsHandling: 'merge', replaceUrl });
+  }
+  private openWaiting(id: number): Promise<boolean> {
+    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: null, approval: id, edit: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   /** Every voucher of the filters, page by page (Excel and the list print). */
@@ -393,7 +411,7 @@ export class FinanceVoucherComponent {
     const back = p.get('back');
     // only a page of this app (a path, never another site)
     this.backTo.set(back && /^\/finance\//.test(back) ? { url: back, name: p.get('backName') || 'Report' } : null);
-    const open = p.get('open');
+    const open = p.get('open') ?? p.get('approval');
     if (open && open !== 'new') {
       this.editNext = this.editNext || p.get('edit') === '1';
       this.cancelNext = p.get('cancel') === '1';
@@ -471,6 +489,7 @@ export class FinanceVoucherComponent {
     this.conflict.set('');
     this.cancelAsk.set(false);
     this.history.set(null);
+    this.waiting.set(null);
     if (!id) { this.view.set('list'); this.form.set(null); this.mode.set('view'); return; }
     this.view.set('form');
     if (id === 'new') {
@@ -480,8 +499,37 @@ export class FinanceVoucherComponent {
       else this.applyPrefill();
       return;
     }
-    this.loadVoucher(Number(id), this.editNext && this.canChange());
+    if (id.startsWith('approval')) this.loadWaiting(Number(id.slice(8)), this.editNext);
+    else this.loadVoucher(Number(id), this.editNext && this.canChange());
     this.editNext = false;
+  }
+
+  /** What waits for approval, as it was typed; the person who entered it can correct it. */
+  private loadWaiting(id: number, edit = false): void {
+    this.busy.set(true);
+    this.api.approval('R', id).subscribe({
+      next: r => {
+        this.busy.set(false);
+        const row = r.data?.row, v = r.data?.voucher as VoucherDto | undefined;
+        if (!r.success || !row || !v || row.voucherTypeId !== this.type || row.state === APPROVAL_STATE.withdrawn) { this.toasts.flash(r.message || 'Not found.', 'error'); this.open(null, true); return; }
+        // approved in the meantime: it is in the books
+        if (row.state === APPROVAL_STATE.approved) { if (row.voucherId) this.open(row.voucherId, true); else this.open(null, true); return; }
+        v.voucherDate = ymd(v.voucherDate);
+        v.lines = (v.lines ?? []).map(l => ({ ...l, amount: +l.amount, instrumentDate: l.instrumentDate ? ymd(l.instrumentDate) : null, allocations: (l.allocations ?? []).map(a => ({ ...a, amount: +a.amount })) }));
+        v.approvalId = row.id;
+        v.approvalVersion = row.version;
+        this.waiting.set(row);
+        this.mode.set('view');
+        this.setForm(v, edit && this.canCorrect() ? 'edit' : 'view');
+        if (v.voucherId) this.loadHistory(v.voucherId); else this.history.set([]);
+      },
+      error: () => { this.busy.set(false); this.toasts.flash('Could not open the voucher.', 'error'); },
+    });
+  }
+  /** Payment: is another one for this party waiting already? */
+  private askWaiting(ledgerId: number): void {
+    if (this.type !== VOUCHER_TYPE.payment || !ledgerId) return;
+    this.api.approvalsWaiting(this.type, ledgerId, this.waiting()?.id ?? 0).subscribe({ next: r => this.partyWaiting.set(new Map([...this.partyWaiting(), [ledgerId, r.success && r.data ? r.data : []]])), error: () => undefined });
   }
 
   private loadVoucher(id: number, edit = false): void {
@@ -516,8 +564,10 @@ export class FinanceVoucherComponent {
     this.loadBalances();
     if (this.isCashBank) { this.bills.set(new Map()); v.lines.slice(1).filter(l => l.ledgerId && (l.isBillWise || l.ledgerKind === 1)).forEach(l => this.loadBills(l.ledgerId)); }
     if (this.isNote) { this.bills.set(new Map()); if (v.lines[0]?.ledgerId) this.loadBills(v.lines[0].ledgerId); }
+    if (mode !== 'view') this.partiesWaiting();
     if (mode !== 'view') this.focusLine(this.isHeadered && v.lines[0]?.ledgerId ? 1 : 0, this.isHeadered ? 'ledger' : 'side');
   }
+  private partiesWaiting(): void { new Set(this.form()?.lines.slice(1).map(l => l.ledgerId)).forEach(id => this.askWaiting(id)); }
 
   private startNew(): void {
     const info = this.info();
@@ -721,6 +771,7 @@ export class FinanceVoucherComponent {
     if (this.isCashBank && i === 0) localStorage.setItem(this.lastInKey(f.locationId), String(r.ledgerId));
     if (this.isCashBank && i > 0 && r.ledgerKind === 1) this.loadBills(r.ledgerId);
     if (this.isNote && i === 0) this.loadBills(r.ledgerId);
+    if (i > 0) this.askWaiting(r.ledgerId);
     l.costCentreId = null; l.costCentreName = null; l.finProjectId = null; l.projectName = null;
     // the branch's default cost centre / project is offered
     const opts = this.trackOptions(l);
@@ -950,14 +1001,14 @@ export class FinanceVoucherComponent {
   }
 
   onEdit(): void {
-    if (!this.canChange()) return;
+    if (this.waiting() ? !this.canCorrect() : !this.canChange()) return;
     if (this.view() === 'list') {
       const r = this.selectedRow();
       if (r && r.status !== VOUCHER_STATUS.cancelled) { this.editNext = true; this.open(r.voucherId); }
       return;
     }
     const f = this.form();
-    if (f && !this.cancelled()) { this.mode.set('edit'); this.original.set(JSON.stringify(f)); this.focusLine(0, 'ledger'); }
+    if (f && !this.cancelled()) { this.mode.set('edit'); this.original.set(JSON.stringify(f)); this.partiesWaiting(); this.focusLine(0, 'ledger'); }
   }
 
   async onDiscard(): Promise<void> {
@@ -989,7 +1040,15 @@ export class FinanceVoucherComponent {
           return;
         }
         this.toasts.flash(r.message || `${r.data.voucherNo} saved.`);
-        const id = r.data.voucherId;
+        const id = r.data.voucherId, waits = r.data.approvalId;
+        if (waits) {
+          // not in the books: no number, nothing posted
+          this.original.set(JSON.stringify(this.form()));
+          if (this.backTo()) { this.goBack(); return; }
+          this.partyWaiting.set(new Map());
+          if (this.waiting()?.id === waits) this.loadWaiting(waits); else this.openWaiting(waits);
+          return;
+        }
         if (this.backTo()) { this.original.set(JSON.stringify(this.form())); this.goBack(id); return; }
         this.loadList();
         this.refreshInfo();
@@ -1004,7 +1063,9 @@ export class FinanceVoucherComponent {
   reload(): void {
     const id = this.form()?.voucherId;
     this.conflict.set('');
-    if (id) this.loadVoucher(id, true);
+    const w = this.waiting();
+    if (w) this.loadWaiting(w.id, true);
+    else if (id) this.loadVoucher(id, true);
   }
 
   private refreshInfo(): void {
@@ -1065,7 +1126,11 @@ export class FinanceVoucherComponent {
     else if (this.view() === 'list') this.printer.print(() => this.listPrint());
   }
 
-  private voucherPrint(): FinancePrintDoc { return voucherPrintDoc(this.form()!, this.typeName, this.branchName()); }
+  private voucherPrint(): FinancePrintDoc {
+    const f = this.form()!, doc = voucherPrintDoc(this.waiting() ? { ...f, voucherNo: f.voucherNo ?? 'On approval' } : f, this.typeName, this.branchName());
+    if (this.waiting()) doc.blocks.unshift({ kind: 'note', text: f.voucherNo ? 'WAITING FOR APPROVAL · This change is not in the books.' : 'WAITING FOR APPROVAL · Not in the books.' });
+    return doc;
+  }
 
   private async listPrint(): Promise<FinancePrintDoc> {
     const rows = await this.allRows();
@@ -1088,7 +1153,7 @@ export class FinanceVoucherComponent {
 
   openDuplicate(): void {
     const f = this.form();
-    if (!f || this.isNew() || this.editing()) return;
+    if (!f || this.waiting() || this.isNew() || this.editing()) return;
     if (this.cancelled()) { this.toasts.flash('A cancelled voucher cannot be copied.', 'error'); return; }
     if (!this.canDuplicate()) { this.toasts.flash(`You need Create on Finance › Recurring and on Finance › ${this.typeName} to copy vouchers. Ask the owner to tick them in Users & Roles.`, 'error'); return; }
     this.dupOpen.set(true);

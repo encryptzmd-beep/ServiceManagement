@@ -1756,7 +1756,7 @@
     <li><strong>Inventory</strong>: stock reduces on Invoice or Despatch, negative stock Allow / Warn / Block, costing weighted average or FIFO, batches / expiry / serials allowed, <strong>Multiple godowns</strong> (off by default: all stock in each branch's default godown; on: godowns are added in Finance › Masters › Godowns). The card <strong>Items from products and spare parts</strong> (owner: Create items) makes the Finance items; see Finance: items.</li>
     <li><strong>Parties &amp; credit</strong>: credit limit Warn or Block, default credit days, overdue warning. <strong>Customer ledgers</strong>: every customer gets one Finance ledger for the whole tenant, under Sundry Debtors. The card shows how many customers there are, how many have a ledger, how many need a ledger name, and how many are portal or service only (they get their ledger when first used in Finance). <strong>Create ledgers</strong> (owner) makes a ledger for every customer used in billing (a sales order or a quotation) that has none; pressing it again never makes a second one. A customer whose name is already a ledger is listed with who has the name; type another name in its box and Save.</li>
     <li><strong>Numbering</strong>: the number series of every voucher type per branch; a type can have many (B2B, Retail, Counter 1 …). A number is built from parts: prefix, branch code, financial year (27-28, 2027-28, 2728 or none), month, number (3–6 digits), suffix, with a separator; the parts are dragged into order (or Ctrl+← / Ctrl+→). The next number is shown live, and below it the first number of the next year (or month). <strong>No number comes twice</strong>: a series that restarts every year without the year in its number (SI/0001) keeps that look in the year it was made; in every other year the year is added by itself (SI/27-28/0001, or 2728 when the number would pass 16 characters). A series that restarts every month gets the month too. Numbers already given do not change. When a person has typed a number ahead, the automatic numbering passes over it and takes the next free one; "next" on a new voucher shows that number. <strong>Start number</strong>: the first number of every year (or month). Raised in the middle of a year, the numbering jumps forward to it at once; the page shows which numbers are left out, and Voucher Number Gaps gets the reason "Start number changed to …". A lower start number never goes back: it counts from the next year. <strong>A series whose longest number can be over 16 characters cannot be saved</strong> (GST rule). Restart yearly, monthly or never; method automatic, automatic with override or manual; renumbering on/off; one default per type and branch; which roles may use it; a person can get their own default series.</li>
-    <li><strong>Approvals &amp; printing</strong>: approvals on/off with rules (voucher type, branch, amount above, approving role); UPI ID and payee name for the QR on invoices.</li>
+    <li><strong>Approvals &amp; printing</strong>: approvals on/off with rules for Purchase Order, Purchase, Payment and Journal (branch, amount from, approving role; off = no voucher waits, see <a href="#fin-approvals">Approvals</a>); UPI ID and payee name for the QR on invoices.</li>
   </ol>
   <p class="muted">Phone: the tabs are a dropdown, the forms one column, the series list cards.</p>
   <div class="test"><h4>Test</h4><ul>
@@ -3005,7 +3005,7 @@
     <li>The items below their reorder level can be brought in at once: <a href="#fin-stock-analysis">Stock Analysis</a> › Reorder opens an order with the supplier and the lines filled in.</li>
   </ol>
   <h3>Approval</h3>
-  <p>If Finance Settings › Approvals has a rule for Purchase Order and the order value is at or above its amount, the saved order is <strong>Waiting for approval</strong>: a yellow bar names the approver role. A person with that role (or the tenant admin) presses <strong>Approve</strong> (Alt+O) or <strong>Send back with a reason</strong> (the order stays waiting; the reason shows on it). An approved order that is changed keeps its approval when the value does not rise, no rate goes up and no line is added; otherwise it waits again.</p>
+  <p>If Approvals is switched on in Finance Settings with a rule for Purchase Order and the order value is at or above its amount, the saved order is <strong>Waiting for approval</strong>: a yellow bar names the approver role. A person with that role (or the tenant admin) presses <strong>Approve</strong> (Alt+O) or <strong>Send back with a reason</strong> (the order stays waiting; the reason shows on it). An approved order that is changed keeps its approval when the value does not rise, no rate goes up and no line is added; otherwise it waits again.</p>
   <h3>After the order</h3>
   <ul>
     <li>Status: <strong>Open</strong>, <strong>Waiting for approval</strong>, <strong>Partly received</strong>, <strong>Received</strong>, <strong>Closed</strong> (short-closed) or <strong>Cancelled</strong>. A saved order shows Ordered, Received and Pending for each line, with a progress bar.</li>
@@ -4272,6 +4272,42 @@
     <li>Print is on the letterhead. All four themes. Phone (390px): cards, no sideways scrolling of the page.</li>
   </ul></div>
 </section>
+
+<section id="fin-approvals" data-app="Finance">
+  <h2>62zzh. Finance: Approvals (big vouchers wait for a yes)</h2>
+  <p class="where">Finance › Audit › Approvals (<code>/finance/audit/approvals</code>)</p>
+  <p>Big vouchers can wait until someone approves them. The owner switches it on in Finance Settings › Approvals &amp; printing and adds rules: voucher type (Purchase Order, Purchase, Payment or Journal), branch, amount from, and the role that approves (Admin, Manager, Storekeeper and so on). While the switch is off, no voucher waits.</p>
+  <h3>What happens</h3>
+  <ol>
+    <li>A person saves a payment, purchase or journal at or above the amount of a rule. Everything is checked as always. Then it is <strong>waiting for approval</strong>: it has no number, nothing is posted and no stock moves.</li>
+    <li>The number of waiting vouchers shows on <strong>Audit</strong> in the menu of everyone who can approve them.</li>
+    <li>The approver opens Approvals, picks a voucher and reads it on the right: the amounts, the bills a payment settles with what is pending today, and what the supplier is owed. Then <strong>Approve</strong> (Alt+O) or <strong>Send back</strong> (Alt+B) with a reason.</li>
+    <li><strong>Approved</strong>: the voucher gets its number and is in the books, entered by the person who typed it. If the books refuse it (locked, the bill was paid meanwhile), the message says why and it keeps waiting.</li>
+    <li><strong>Sent back</strong>: the person who entered it finds it under Sent back with the reason, and can <strong>Correct</strong> it (it waits again) or <strong>Withdraw</strong> it.</li>
+  </ol>
+  <ul>
+    <li><strong>A change of a voucher that is in the books</strong> waits too when the old or the new amount reaches the rule. The list says "Change of JV/0012", and the right side shows each field in the books and after approval. The books keep the old voucher until then. Only one change of a voucher can wait.</li>
+    <li><strong>A purchase order</strong> gets its number at once, as before, because it posts nothing. It can be approved here or on its own page.</li>
+    <li><strong>Who sees what</strong>: the approver role and the tenant admin see what they can approve, in the branches they may open. Everyone else sees only the vouchers they entered. No right has to be ticked for this page.</li>
+    <li>With more than one rule, the one with the highest amount reached decides; a rule of the branch goes before one for all branches.</li>
+    <li>The Payment page warns when a payment to the same supplier is waiting already. A purchase asks before it is saved when the same bill number is waiting.</li>
+    <li>Copies made with Duplicate or Recurring wait too: the run says "2 waiting for approval" under Recurring › Batches, and Undo batch withdraws them. A bounced cheque needs no approval. Cancelling a voucher needs none.</li>
+    <li>A voucher opens only in its own branch: change the branch at the top first. Print and Excel take every voucher of the filters.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Switch off: a payment above the amount of a rule gets its number at once.</li>
+    <li>Switch on, rule Payment from 50,000: a payment of 49,999 posts; one of 50,000 waits, without a number, and the ledger of the supplier is unchanged.</li>
+    <li>Approve it: it has the next number, the ledger shows it, and the Audit Trail has "Approved" with the approver.</li>
+    <li>Send one back: without a reason it is refused. The person who entered it sees the reason, corrects it, and it waits again. Withdraw another: it is gone from Waiting and was never in the books.</li>
+    <li>Change a posted journal above the amount: the books keep the old one; the approver sees old and new; after approval the same number has the new amounts.</li>
+    <li>A purchase with stock: the stock comes in only when it is approved.</li>
+    <li>Sign in as a person without the approver role: no Approve button, and only their own vouchers. A person of one branch does not see the vouchers of another.</li>
+    <li>Two people approve the same voucher at the same time: one voucher is made, the other person gets a message.</li>
+    <li>Post a recurring journal above the amount: Batches says "1 waiting for approval"; Undo batch withdraws it.</li>
+    <li>Lock the books past the date of a waiting voucher and approve it: it is refused with the reason and keeps waiting.</li>
+    <li>On a phone: tap a voucher, it opens in place of the list with Approve and Send back; Back returns. The list alone has no Approve button, so nothing is approved unread. On a tablet the first Alt+O opens the voucher, the second approves it.</li>
+  </ul></div>
+</section>
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -5506,6 +5542,7 @@
     <tr><td>2026-12-31</td><td>Finance, voucher numbers (tenant script 134): a series that restarts every year or month without it in the number no longer stops in the new year ("Number … is already used"): the year (month) is added by itself, SI/27-28/0001. An automatic number that was typed by hand before is passed over. Finance Settings › Numbering shows the first number of the next year. Numbers already given do not change.</td></tr>
     <tr><td>2026-12-31</td><td>Finance Settings › Numbering (tenant script 135): a start number raised in the middle of the year is used from the next voucher on (before, it was shown but not used); the numbers left out are explained in Voucher Number Gaps. "next" on a new voucher and in Duplicate no longer shows a number that was typed by hand before.</td></tr>
     <tr><td>2027-01-01</td><td>Finance › Audit › Audit Trail (tenant script 136): a new list Vouchers beside Masters: every voucher entered, changed, approved or cancelled, by whom and when, with the old and the new value of each field and all its versions; counts of changes, changed amounts, cancelled vouchers and changes on a later day. Filters by date, voucher type, branch, user and action; Find; Excel; Print. Only the branches the person may open. Same right as before (Finance Audit Trail).</td></tr>
+    <tr><td>2027-01-01</td><td>Finance › Audit › Approvals (new page; tenant script 137): every voucher that waits for approval in one list: approve, or send back with a reason; the person who entered it corrects or withdraws it. Rules can now be for Purchase, Payment and Journal besides Purchase Order; these three stay out of the books (no number, posting or stock) until they are approved, and a change of a posted voucher waits while the books keep the old one. The number waiting shows on the Finance menu. The Approvals switch in Finance Settings now works: when it is off no voucher waits (before, a purchase order waited even then). The list of roles in a rule, and in a number series, was empty and now has the roles of the tenant. No new right.</td></tr>
   </table>
 </section>
 
