@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { DashboardStats, Complaint, ComplaintCustomer } from '../../Models/ApiModels';
 import { CustomerAuthService } from '../../Services/customer-auth-service';
+import { environment } from '../../../../environments/environment';
 
 
 @Component({
@@ -285,7 +286,7 @@ export class CustomerHomeComponent implements OnInit {
   loadDashboardData(): void {
     const customer = this.authService.currentCustomer();
     if (customer) {
-      this.http.get(`/api/customer/dashboard/${customer.customerId}`)
+      this.http.get(`${environment.apiUrl}/api/customer/dashboard/${customer.customerId}`)
         .subscribe({
           next: (data: any) => {
             this.stats.set(data.stats);

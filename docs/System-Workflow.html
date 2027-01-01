@@ -221,6 +221,7 @@
     <li><a href="#pc-online-payments">Platform console: online payments</a></li>
     <li><a href="#pc-upgrades">Platform console: upgrade requests</a></li>
     <li><a href="#pc-scripts">Platform console: database scripts</a></li>
+    <li><a href="#pc-qc-site">The QC site (qc.encryptz.in)</a></li>
     <li><a href="#pc-dbmaint">Platform console: DB maintenance</a></li>
     <li><a href="#pc-flags">Platform console: feature flags</a></li>
     <li><a href="#pc-delete">Platform console: deleting a tenant</a></li>
@@ -5046,6 +5047,23 @@
   </ul></div>
 </section>
 
+<section id="pc-qc-site" data-app="Platform console">
+  <h2>81b. The QC site (qc.encryptz.in)</h2>
+  <p class="where">https://qc.encryptz.in</p>
+  <p>The QC site is a copy of the system for testing a release before it goes to the live site. It runs on the same server as the live site, with its own two databases (EZQC_MainDB and EZQC_PersonalDB) and its own keys. Its database login cannot open a live database, so nothing done there reaches a real tenant.</p>
+  <ol>
+    <li>The release branch is merged.</li>
+    <li>The database scripts are run on the QC databases first, with the QC database tool (<code>tools/qc-db</code>). It refuses any database whose name does not start with EZQC_.</li>
+    <li>The site is deployed from the Server Manager, application <strong>Encryptz ERP QC</strong>, with the Angular configuration <strong>qc</strong>. The live site keeps <strong>production</strong>.</li>
+    <li>The release is tested there. Only then is the live site deployed.</li>
+  </ol>
+  <p><strong>Tenant codes on QC start with QC</strong> (for example QCZELOVA): a tenant's database is named after its code, and the live tenants are on the same database server.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Open https://qc.encryptz.in and sign in with a wrong password: the page says the sign-in is not valid. "The server does not have this service (error 404)" means the site was built with the wrong Angular configuration.</li>
+    <li>An account of the live site cannot sign in on the QC site.</li>
+  </ul></div>
+</section>
+
 <section id="pc-dbmaint" data-app="Platform console">
   <h2>79b. Platform console: DB maintenance</h2>
   <p class="where">Platform console › Databases › DB maintenance (<code>/platform/db-maintenance</code>), permission scripts.run; Including tested drafts also scripts.publish; DB tools tenants.database</p>
@@ -5648,6 +5666,7 @@
     <tr><td>2027-01-01</td><td>Finance › Gateway (new page, Alt+G): the first page of Finance, in place of Finance Settings. Cash, bank, to receive and to pay, each as in its report; what needs attention (cash below zero, openings, approvals, overdue bills, recurring, items to buy, expiry, stock cost); the voucher keys; the last vouchers entered. A person sees only what they have the right for. No new right and no script.</td></tr>
     <tr><td>2027-01-01</td><td>Finance › Search everything (new, Ctrl+K on any Finance page; tenant script 138): one box for ledgers, items, serial numbers, vouchers (number, party, bill, cheque, amount) and pages, of the branch chosen and only what the person may view. Find a page in the menu finds pages as before; Ctrl+K no longer opens the menu. Something not saved is asked about before the page is left.</td></tr>
     <tr><td>2027-01-01</td><td>Finance › Masters › Items: the names in the list are readable on a laptop. The columns follow the room the list has: the group moves under the name, and MRP, then HSN/SAC and Source, then Unit and Stock are shown only in the panel when there is no room. Wide screens, phone cards, Print and Excel are as before (no script).</td></tr>
+    <tr><td>2027-01-01</td><td>The QC site (qc.encryptz.in): a separate site with its own databases, to test a release before the live site. New build configuration "qc" and a tool that makes its databases. The live site is built as before (no script).</td></tr>
   </table>
 </section>
 
